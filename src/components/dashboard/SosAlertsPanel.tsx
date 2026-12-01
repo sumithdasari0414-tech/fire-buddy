@@ -39,16 +39,25 @@ export function SosAlertsPanel() {
   const { t } = useI18n();
   const [alerts, setAlerts] = useState<SosAlert[]>([]);
   const [loading, setLoading] = useState(true);
+  const [accessError, setAccessError] = useState<string | null>(null);
 
   useEffect(() => {
     let mounted = true;
     const load = async () => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('sos_alerts')
         .select('*')
         .order('created_at', { ascending: false })
         .limit(50);
-      if (mounted && data) setAlerts(data as SosAlert[]);
+      if (!mounted) return;
+      if (error) {
+        // SOS records are restricted to trusted backend code until a verified
+        // staff identity exists for this backend. Show that honestly.
+        setAccessError('SOS feed unavailable: staff access to SOS records is not set up yet.');
+        setLoading(false);
+        return;
+      }
+      if (data) setAlerts(data as SosAlert[]);
       setLoading(false);
     };
     load();
@@ -79,6 +88,16 @@ export function SosAlertsPanel() {
     const { error } = await supabase.from('sos_alerts').update({ status }).eq('id', id);
     if (error) toast.error(error.message);
   };
+
+  if (accessError) {
+    return (
+      <div className="flex flex-col h-full items-center justify-center p-6 text-center" role="status">
+        <Siren className="w-6 h-6 text-muted-foreground mb-2" />
+        <p className="text-sm font-semibold">{accessError}</p>
+        <p className="text-xs text-muted-foreground mt-1 max-w-sm">No SOS records are shown. This protects callers' names, phone numbers and locations.</p>
+      </div>
+    );
+  }
 
   const active = alerts.filter(a => ['active', 'acknowledged', 'dispatched'].includes(a.status));
 

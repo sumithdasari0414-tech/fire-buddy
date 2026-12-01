@@ -8,6 +8,13 @@
       "when": 1796130056121,
       "tag": "0000_lock_down_sos_alerts",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796130271811,
+      "tag": "0001_sos_alerts_backend_only",
+      "breakpoints": true
     }
   ]
 }
