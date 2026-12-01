@@ -31,6 +31,7 @@ export type Database = {
           status: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           accuracy?: number | null
           address?: string | null
