@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { LANGUAGES, Lang, translations } from './translations';
 import { invokeStaffFunction } from '@/integrations/supabase/invokeStaffFunction';
+import { subscribeStaff } from '@/integrations/firebase/staffAuth';
 
 type Ctx = {
   lang: Lang;
@@ -25,6 +26,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const [machine, setMachine] = useState<Record<string, string>>({});
   const [translating, setTranslating] = useState(false);
   const [fallback, setFallback] = useState(false);
+  const [staffReady, setStaffReady] = useState(false);
+
+  useEffect(() => subscribeStaff((staff) => setStaffReady(staff.emailVerified && staff.role !== null)), []);
 
   useEffect(() => {
     localStorage.setItem('fw.lang', lang);
@@ -34,6 +38,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     if (lang === 'en') { setMachine({}); return; }
     const cached: Record<string, string> = JSON.parse(localStorage.getItem(cacheKey(lang)) || '{}');
     setMachine(cached);
+    if (!staffReady) { setTranslating(false); setFallback(true); return; }
     const curated = translations[lang] || {};
     const missing = Object.keys(translations.en).filter(k => !curated[k] && !cached[k]);
     if (!missing.length) return;
@@ -59,7 +64,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       }
     })();
     return () => { cancelled = true; };
-  }, [lang]);
+  }, [lang, staffReady]);
 
   const t = (key: string, vars?: Record<string, string | number>) => {
     let str = translations[lang]?.[key] ?? machine[key] ?? translations.en[key] ?? key;
