@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from "vitest";
 
 vi.mock("@/integrations/firebase/client", () => ({ db: {}, isFirebaseConfigured: false }));
+vi.mock("@/integrations/firebase/contacts", () => ({ auth: { currentUser: null }, ensureUser: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 vi.mock("@/integrations/supabase/invokeStaffFunction", () => ({ invokeStaffFunction: vi.fn() }));
 
