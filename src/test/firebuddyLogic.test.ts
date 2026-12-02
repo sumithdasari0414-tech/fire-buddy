@@ -41,6 +41,14 @@ describe("Firestore incident mapping", () => {
   it("defaults unknown severity to medium", () => {
     expect(mapFirestoreIncident({ id: "b", severity: "extreme" }).severity).toBe("medium");
   });
+  it("does not fabricate missing coordinates, false-alarm scores, or spread predictions", () => {
+    const mapped = mapFirestoreIncident({ id: "missing-data", status: "unverified" });
+    expect(mapped.locationVerified).toBe(false);
+    expect(Number.isNaN(mapped.location.lat)).toBe(true);
+    expect(Number.isNaN(mapped.location.lng)).toBe(true);
+    expect(mapped.falseAlarmScore).toBeNull();
+    expect(mapped.spreadPrediction).toBe("unknown");
+  });
 });
 
 describe("vehicle telemetry validation", () => {

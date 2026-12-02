@@ -7,6 +7,8 @@ export interface Incident {
   location: {
     lat: number;
     lng: number;
+    /** False when provider/source did not supply a verified coordinate. */
+    locationVerified?: boolean;
     street: string;
     city: string;
     pincode: string;
@@ -15,8 +17,8 @@ export interface Incident {
   timestamp: string;
   status: LifecycleStatus;
   description: string;
-  falseAlarmScore: number;
-  spreadPrediction: 'contained' | 'slow' | 'moderate' | 'rapid';
+  falseAlarmScore: number | null;
+  spreadPrediction: 'contained' | 'slow' | 'moderate' | 'rapid' | 'unknown';
   affectedArea: string;
   buildingType: string;
   detectionSource: 'camera' | 'sensor' | 'manual' | 'phone';
