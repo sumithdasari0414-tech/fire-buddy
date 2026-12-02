@@ -1,9 +1,9 @@
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
-const from = vi.fn();
+const mocks = vi.hoisted(() => ({ from: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({
-  supabase: { from },
+  supabase: { from: mocks.from },
 }));
 vi.mock('@/i18n/I18nProvider', () => ({
   useI18n: () => ({ t: (key: string) => key }),
@@ -23,6 +23,6 @@ describe('SOS alerts panel before trusted staff identity is available', () => {
   });
 
   it('does not query the SOS table from the client', () => {
-    expect(from).not.toHaveBeenCalled();
+    expect(mocks.from).not.toHaveBeenCalled();
   });
 });
