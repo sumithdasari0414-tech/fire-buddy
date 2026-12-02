@@ -152,9 +152,7 @@ export function FireDetectionPanel({ onFireDetected, demoMode }: {
           <button onClick={() => setVoiceEnabled(!voiceEnabled)} className="p-1.5 rounded bg-secondary hover:bg-muted transition-colors">
             {voiceEnabled ? <Volume2 className="w-3.5 h-3.5 text-success" /> : <VolumeX className="w-3.5 h-3.5 text-muted-foreground" />}
           </button>
-          <StatusBadge variant={state.cameraStatus === 'online' ? 'success' : state.cameraStatus === 'processing' ? 'warning' : 'critical'}>
-            CAM {state.cameraStatus}
-          </StatusBadge>
+          <StatusBadge variant="warning">DEMO ONLY — NO LIVE CAMERA</StatusBadge>
         </div>
       </div>
 
@@ -168,8 +166,8 @@ export function FireDetectionPanel({ onFireDetected, demoMode }: {
             {!state.isFireDetected ? (
               <div className="text-center">
                 <Eye className="w-12 h-12 text-muted-foreground mx-auto mb-2 opacity-30" />
-                <p className="text-xs font-mono text-muted-foreground">CAMERA FEED — MONITORING</p>
-                <p className="text-[10px] text-muted-foreground mt-1">No fire detected</p>
+                <p className="text-xs font-mono text-muted-foreground">SIMULATED CAMERA FEED — NO LIVE INPUT</p>
+                <p className="text-[10px] text-muted-foreground mt-1">No real camera is connected</p>
               </div>
             ) : (
               <motion.div
@@ -332,15 +330,15 @@ export function FireDetectionPanel({ onFireDetected, demoMode }: {
         {/* Human Safety Messages */}
         {state.isFireDetected && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-2">
-            <div className="bg-success/10 border border-success/30 rounded-lg p-3 text-center">
+            <div className="bg-warning/10 border border-warning/30 rounded-lg p-3 text-center">
               <p className="text-sm font-bold text-warning">DEMO ONLY — NO HELP HAS BEEN CONTACTED</p>
               <p className="text-xs text-muted-foreground mt-1">This is a software simulation. It does not monitor real cameras, detect an actual fire, or notify emergency services. For a real fire, evacuate and call your local emergency number from a safe location.</p>
             </div>
             <div className="bg-info/10 border border-info/30 rounded-lg p-3">
               <p className="text-xs font-bold text-info mb-1">🧘 Stay Calm — Follow These Steps:</p>
               <ol className="text-[11px] text-muted-foreground space-y-0.5 list-decimal list-inside">
-                <li>Stay low and move to the nearest exit</li>
                 <li>If there is smoke, stay low while moving towards a safe exit</li>
+                <li>Alert others only if you can do so without delaying your escape</li>
                 <li>Do not use elevators; do not re-enter the building</li>
                 <li>Close doors behind you as you leave</li>
                 <li>Once outside, move away from the building</li>
