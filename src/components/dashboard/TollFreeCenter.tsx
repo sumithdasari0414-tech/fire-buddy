@@ -52,6 +52,7 @@ export function TollFreeCenter() {
     const phones = ['NOT CONNECTED', 'NOT CONNECTED', 'NOT CONNECTED', 'NOT CONNECTED', 'NOT CONNECTED'];
     const idx = Math.floor(Math.random() * names.length);
     
+    const demoSeverities: EmergencyCaller['severity'][] = ['medium', 'high', 'critical'];
     const newCaller: EmergencyCaller = {
       id: `CALL-${String(totalCalls + 1).padStart(3, '0')}`,
       name: names[idx],
@@ -64,7 +65,7 @@ export function TollFreeCenter() {
       callTime: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
       duration: '00:00',
       status: 'active',
-      severity: ['medium', 'high', 'critical'][Math.floor(Math.random() * 3)] as any,
+      severity: demoSeverities[Math.floor(Math.random() * demoSeverities.length)],
       description: 'Incoming emergency call — location trace in progress...',
       locationType: Math.random() > 0.4 ? 'gps' : 'tower',
       accuracy: Math.random() > 0.4 ? '±5m' : '±50m',
@@ -400,7 +401,7 @@ export function TollFreeCenter() {
                 <AlertTriangle className="w-3 h-3" /> DEMO SEVERITY — NO DISPATCH
               </h3>
               <div className="flex items-center gap-2 mb-2">
-                <StatusBadge variant={activeCaller.severity as any} pulse={activeCaller.severity === 'critical'}>
+                <StatusBadge variant={activeCaller.severity} pulse={activeCaller.severity === 'critical'}>
                   {activeCaller.severity.toUpperCase()}
                 </StatusBadge>
                 <span className="text-xs">

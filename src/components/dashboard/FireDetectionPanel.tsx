@@ -60,13 +60,17 @@ export function FireDetectionPanel({ demoMode = true }: {
           try {
             oscillator.stop();
             ctx.close();
-          } catch {}
+          } catch (error) {
+            console.debug('[demo-alarm] Audio context was already closed.', error);
+          }
           setAlarmPlaying(false);
         }
       };
 
       setTimeout(() => alarmRef.current?.stop(), 5000);
-    } catch {}
+    } catch (error) {
+      console.warn('[demo-alarm] Audio playback is unavailable in this browser.', error);
+    }
   }, [alarmPlaying]);
 
   const stopAlarm = useCallback(() => {
