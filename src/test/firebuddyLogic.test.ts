@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 
 vi.mock("@/integrations/firebase/client", () => ({ db: {}, isFirebaseConfigured: false }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
+vi.mock("@/integrations/supabase/invokeStaffFunction", () => ({ invokeStaffFunction: vi.fn() }));
 
 import { GeoPoint } from "firebase/firestore";
 import { nextStatus, setIncidentStatus } from "@/integrations/firebase/lifecycle";
