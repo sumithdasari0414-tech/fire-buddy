@@ -18,8 +18,8 @@ This tracker is the source of truth for engineering completion. A task is comple
 | Supabase SOS table lockdown | Migration and disposable PostgreSQL check added | Consolidated migration workflow; owner applies migration to the correct hosted project and verifies grants, RLS, policies and Realtime state |
 | SOS browser UI | Locked unavailable | Keep unavailable until trusted identity bridge and server-side authorization are implemented and independently tested |
 | Firebase–Supabase identity bridge | Not implemented | Verify Firebase ID tokens server-side, check revocation and verified email, map claims to explicit permissions, reject wrong-role and stale tokens |
-| Edge Function access control | Incomplete | Review every function; define public vs staff-only access; authenticate and authorize sensitive calls server-side |
-| Provider abuse protection | Incomplete | Durable rate limits, quotas, payload bounds, timeouts, concurrency limits, provider cost controls and abuse monitoring |
+| Edge Function access control | Implemented in code; not yet verified/deployed | Shared Firebase Admin middleware now verifies token revocation, verified email and role on routing, route-matrix, nearby-services, FIRMS and translation endpoints; app sends Firebase ID tokens. Exact-head tests and staging verification remain required |
+| Provider abuse protection | Partial | Firestore-backed per-user/minute quotas and request-size limits added for those endpoints; provider timeouts, global/IP abuse controls, concurrency caps, cost alerts and staging monitoring remain |
 | Secret management | Owner action required | Rotate any potentially exposed values; store replacement secrets only in provider secret stores; never commit them |
 | Provider integrations | Partial | Contract tests, invalid-response tests, provider outage tests and owner-controlled credentials for Maps, FIRMS and translation providers |
 
@@ -33,6 +33,10 @@ This tracker is the source of truth for engineering completion. A task is comple
 - `translate-ui`
 
 Do not treat the Supabase publishable key as proof of staff identity. Do not trust a role supplied in a request body. Provider keys must remain server-side. Rate limiting must use a durable/shared mechanism rather than process-local memory if it is intended to protect a distributed deployment.
+
+### Phase A implementation notes
+
+See `docs/PHASE_A_BACKEND_SECURITY_IMPLEMENTATION.md`. The shared middleware fails closed if Firebase Admin configuration or the rate-limit transaction is unavailable. Supabase `verify_jwt=false` is set only for the five endpoints that independently verify Firebase tokens. `firebase-roles` retains gateway JWT verification and validates the Firebase token in its request body. These configuration and code changes are not active until the owner deploys the updated Supabase project configuration and Edge Functions.
 
 ## Phase B — Core feature verification
 
