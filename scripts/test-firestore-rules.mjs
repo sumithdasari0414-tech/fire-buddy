@@ -15,7 +15,7 @@ import {
 } from 'firebase/firestore';
 
 const projectId = 'demo-firebuddy-rules';
-const rules = await readFile('firestore.rules.proposed', 'utf8');
+const rules = await readFile('firestore.rules', 'utf8');
 const env = await initializeTestEnvironment({
   projectId,
   firestore: { rules },
