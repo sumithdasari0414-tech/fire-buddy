@@ -155,7 +155,7 @@ export function TollFreeCenter() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
             <Shield className="w-4 h-4 text-primary" />
-            <span className="text-xs font-mono text-muted-foreground">SIMULATION MODE — {city?.name?.toUpperCase()} SECTOR</span>
+            <span className="text-xs font-mono text-muted-foreground">DEMO ONLY — SYNTHETIC DATA — NO REAL CALLS, GPS TRACES OR DISPATCHES</span>
           </div>
 
           <AnimatePresence mode="wait">
