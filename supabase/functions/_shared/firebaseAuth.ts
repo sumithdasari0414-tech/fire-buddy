@@ -55,7 +55,7 @@ export async function authorizeStaff(
   } catch {
     return { principal: null, response: deny(400, 'Request body could not be read') };
   }
-  const match = /^Bearer\\s+(.+)$/i.exec(req.headers.get('authorization') ?? '');
+  const match = /^Bearer\s+(.+)$/i.exec(req.headers.get('authorization') ?? '');
   if (!match) return { principal: null, response: deny(401, 'Firebase sign-in is required') };
   if (match[1].length > 8_192) return { principal: null, response: deny(401, 'Firebase sign-in is invalid') };
   const app = firebaseApp();
