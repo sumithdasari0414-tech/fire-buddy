@@ -1,8 +1,11 @@
 // Secure proxy to Google Cloud Translation v2. Key stays server-side.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { authorizeStaff } from '../_shared/firebaseAuth.ts';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  const authorization = await authorizeStaff(req, 'translate-ui', undefined, 10);
+  if (authorization.response) return authorization.response;
   const json = (b: unknown, s = 200) =>
     new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
   try {

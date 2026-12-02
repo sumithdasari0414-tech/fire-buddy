@@ -5,6 +5,7 @@
 // reaches the browser. No results are invented: whatever Google returns is what
 // the client sees, and an empty list stays empty.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { authorizeStaff } from '../_shared/firebaseAuth.ts';
 
 const GATEWAY_URL = 'https://connector-gateway.lovable.dev/google_maps';
 
@@ -30,6 +31,8 @@ function parsePoint(raw: unknown): LatLng | null {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  const authorization = await authorizeStaff(req, 'nearby-emergency-services', undefined, 12);
+  if (authorization.response) return authorization.response;
 
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {

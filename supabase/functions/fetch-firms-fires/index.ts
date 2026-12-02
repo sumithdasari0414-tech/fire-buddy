@@ -3,6 +3,7 @@
 // parses the CSV response, deduplicates detections and returns normalised JSON.
 // FIRMS_MAP_KEY is read from server-side secrets and never reaches the browser.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { authorizeStaff } from '../_shared/firebaseAuth.ts';
 
 // Hyderabad + outskirts bounding box: west,south,east,north
 const AREA = '78.10,17.10,78.90,17.75';
@@ -78,6 +79,8 @@ function parseCsv(csv: string, source: string): Detection[] {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  const authorization = await authorizeStaff(req, 'fetch-firms-fires', undefined, 4);
+  if (authorization.response) return authorization.response;
 
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {

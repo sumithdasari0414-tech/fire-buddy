@@ -3,6 +3,7 @@
 // between two verified coordinates using the Google Maps Routes API through the
 // Lovable connector gateway. The API key never reaches the browser.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { authorizeStaff } from '../_shared/firebaseAuth.ts';
 
 const GATEWAY_URL = 'https://connector-gateway.lovable.dev/google_maps';
 
@@ -21,6 +22,8 @@ function parsePoint(raw: unknown): LatLng | null {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  const authorization = await authorizeStaff(req, 'compute-route', undefined, 30);
+  if (authorization.response) return authorization.response;
 
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
