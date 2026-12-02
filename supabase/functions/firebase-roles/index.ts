@@ -101,7 +101,8 @@ Deno.serve(async (req) => {
       });
       if (!acquired) return json({ error: 'First-admin bootstrap has already been claimed or requires operator review.' }, 409);
 
-      await auth.setCustomUserClaims(caller.uid, { ...(caller as { [key: string]: unknown }).customClaims, role: 'admin' });
+      const firstAdminUser = await auth.getUser(caller.uid);
+      await auth.setCustomUserClaims(caller.uid, { ...(firstAdminUser.customClaims ?? {}), role: 'admin' });
       await writeAudit(db, {
         action: 'role.bootstrap_admin',
         actor: caller.uid,
