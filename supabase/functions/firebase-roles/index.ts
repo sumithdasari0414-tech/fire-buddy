@@ -93,6 +93,9 @@ Deno.serve(async (req) => {
   // setRole
   let target;
   try { target = await auth.getUserByEmail(body.email); } catch { return json({ error: 'No account with that email.' }, 404); }
+  if (body.role !== null && (!target.emailVerified || target.disabled)) {
+    return json({ error: 'A staff role can only be assigned to an enabled account with a verified email.' }, 409);
+  }
   if (target.uid === caller.uid && body.role !== 'admin') return json({ error: 'Admins cannot remove their own admin role.' }, 400);
   const claims: Record<string, unknown> = {};
   if (body.role) claims.role = body.role;
