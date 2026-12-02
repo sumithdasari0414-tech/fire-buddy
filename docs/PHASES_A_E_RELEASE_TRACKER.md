@@ -1,0 +1,118 @@
+# FireBuddy — Phases A–E Engineering Completion Tracker
+
+**Last updated:** 2026-12-02  
+**Working branch:** `chatgpt/phases-a-e-consolidation`  
+**Consolidation PR:** https://github.com/sumithdasari0414-tech/fire-buddy/pull/9  
+**Release verdict:** NOT READY for production or real emergency operations.
+
+This tracker is the source of truth for engineering completion. A task is complete only when its implementation, automated evidence, and required environment verification are all recorded. A source file or a passing isolated test is not sufficient proof of operational readiness.
+
+## Phase A — Backend security and integrations
+
+| Workstream | Current status | Acceptance evidence still required |
+|---|---|---|
+| Remove tracked root environment file | Implemented on consolidation branch | Merge after review; owner must rotate/revoke exposed credentials and coordinate Git-history cleanup |
+| Ignore local environment files | Implemented on consolidation branch | Verify ignore behaviour on developer machines |
+| Firestore least-privilege rules | Implemented on consolidation branch | Consolidated emulator workflow must pass; test every actual app workflow; owner deploys and verifies rules in the intended Firebase project |
+| Firestore role assignment | Partial | Owner-controlled bootstrap; prevent role self-escalation; test revoked/expired tokens and disabled/unverified accounts |
+| Supabase SOS table lockdown | Migration and disposable PostgreSQL check added | Consolidated migration workflow; owner applies migration to the correct hosted project and verifies grants, RLS, policies and Realtime state |
+| SOS browser UI | Locked unavailable | Keep unavailable until trusted identity bridge and server-side authorization are implemented and independently tested |
+| Firebase–Supabase identity bridge | Not implemented | Verify Firebase ID tokens server-side, check revocation and verified email, map claims to explicit permissions, reject wrong-role and stale tokens |
+| Edge Function access control | Incomplete | Review every function; define public vs staff-only access; authenticate and authorize sensitive calls server-side |
+| Provider abuse protection | Incomplete | Durable rate limits, quotas, payload bounds, timeouts, concurrency limits, provider cost controls and abuse monitoring |
+| Secret management | Owner action required | Rotate any potentially exposed values; store replacement secrets only in provider secret stores; never commit them |
+| Provider integrations | Partial | Contract tests, invalid-response tests, provider outage tests and owner-controlled credentials for Maps, FIRMS and translation providers |
+
+### Edge Functions requiring explicit review
+
+- `firebase-roles`
+- `compute-route`
+- `route-matrix`
+- `nearby-emergency-services`
+- `fetch-firms-fires`
+- `translate-ui`
+
+Do not treat the Supabase publishable key as proof of staff identity. Do not trust a role supplied in a request body. Provider keys must remain server-side. Rate limiting must use a durable/shared mechanism rather than process-local memory if it is intended to protect a distributed deployment.
+
+## Phase B — Core feature verification
+
+The following feature areas exist in the source tree, but their complete end-to-end behaviour has not been accepted against a controlled Firebase/Supabase test environment.
+
+- Incident ingestion, deduplication, verification, acknowledgement, assignment, escalation, rejection and closure.
+- Role-specific access for viewer, responder, dispatcher and admin.
+- Staff profiles, station membership, disabled accounts and verified-email requirements.
+- Vehicle ownership, location reporting, stale GPS fixes, assignment, offline recovery and reconnect behaviour.
+- Dispatch request, approval, rejection, cancellation, completion and duplicate prevention.
+- Emergency-services directory: provider results, deduplication, caching, partial provider failure and stale data labelling.
+- FIRMS ingestion: provider schema validation, acquisition timestamps, coordinates, confidence, duplicate suppression and provider outage handling.
+- Route calculation and matrix: invalid coordinates, no-route outcomes, partial results, timeouts and quota exhaustion.
+- Notifications and communications: provider identity, retries, delivery receipts, failure visibility and idempotency.
+- Emergency contacts: per-user ownership, validation, read/update/delete boundaries and privacy.
+- Audit trail: actor identity, append-only behaviour, required event coverage and surfaced write failures.
+
+**Acceptance:** synthetic-data integration tests must exercise the complete lifecycle under each role. No real caller or incident data may be used for development acceptance.
+
+## Phase C — Reliability and recovery
+
+Not yet accepted. Implement and verify:
+
+1. Idempotency keys for incident ingestion, dispatch requests and outbound notifications.
+2. Transaction boundaries or compensating actions for multi-document lifecycle changes.
+3. Bounded retries with exponential backoff and jitter.
+4. Dead-letter handling, operator visibility and safe replay without duplicate effects.
+5. Outbox processing with durable delivery state and reconciliation.
+6. Provider timeouts, circuit breakers, concurrency caps and partial-failure behaviour.
+7. Offline/reconnect handling for mobile clients and stale-location indicators.
+8. Health/readiness checks and actionable structured logs.
+9. Backup schedule, restore drill and recovery-point/recovery-time evidence.
+10. Duplicate event and duplicate notification regression tests.
+
+No recovery capability is complete merely because a retry helper exists; demonstrate recovery from injected failures in a disposable environment.
+
+## Phase D — Frontend, accessibility and mobile QA
+
+Demo-safety changes are included in the consolidation branch. Full UI acceptance remains outstanding.
+
+- Test responsive layouts at narrow phone, large phone, tablet and desktop breakpoints.
+- Verify navigation, forms, dialogs, maps, tables and status panels at touch-sized controls.
+- Verify loading, empty, stale, permission-denied, offline and provider-error states.
+- Ensure no dashboard metric implies live operational data when it is synthetic or unavailable.
+- Verify keyboard navigation, visible focus, semantic labels, screen-reader announcements and contrast.
+- Check map controls, geolocation permission denial, coordinate precision and stale GPS presentation.
+- Test long translations, text scaling, orientation changes and reduced-motion preferences.
+- Measure initial bundle, route-level loading, rendering and network request volume.
+- Run browser E2E on Chromium and at least one additional engine where supported; repeat critical flows in mobile viewport emulation and on a real device.
+
+## Phase E — Staging and production preparation
+
+Repository preparation is not deployment approval.
+
+### Staging entry criteria
+
+- [ ] Consolidation PR merged only after exact-commit CI is green and owner review is complete.
+- [ ] Separate staging Firebase and Supabase projects are identified.
+- [ ] Owner rotates/revokes potentially exposed credentials and stores replacements in provider secret stores.
+- [ ] Firestore rules deployed to staging and verified with role-based emulator/integration tests.
+- [ ] Supabase migrations applied to staging and effective RLS/grants/Realtime settings independently inspected.
+- [ ] Firebase/Supabase identity bridge deployed and tested with valid, expired, revoked and wrong-role tokens.
+- [ ] Provider quotas, rate limits, monitoring and cost alerts configured.
+- [ ] Synthetic-only staging dataset loaded; production data excluded.
+- [ ] Browser/mobile E2E, accessibility, performance and recovery drills pass.
+- [ ] Rollback and restore procedures rehearsed and documented.
+- [ ] Product owner signs off on the non-operational scope and known limitations.
+
+### Production entry criteria
+
+- [ ] All staging entry criteria pass with evidence.
+- [ ] Production Firebase/Supabase projects and environments are confirmed by the account owner.
+- [ ] All secrets rotated, least-privilege and independently verified.
+- [ ] Production rules and migrations reviewed against the exact release commit.
+- [ ] Monitoring, alert routing, incident response ownership and on-call coverage exist.
+- [ ] Backup and restore evidence is current.
+- [ ] Security review and privacy/data-retention review are signed off.
+- [ ] Controlled rollout, rollback trigger and release owner are documented.
+- [ ] Any real emergency-service, telephony, dispatch or notification integration has separate provider authorization, operational testing and human procedures.
+
+## Non-negotiable safety boundary
+
+Until the above criteria are met, FireBuddy must remain a clearly labelled, non-operational demonstration. SOS intake, live caller tracking, real dispatch, responder mobilization and real emergency notifications must remain disabled. A passing build or test suite does not establish that the product is safe to operate in an emergency.
