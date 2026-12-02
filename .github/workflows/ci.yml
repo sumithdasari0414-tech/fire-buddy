@@ -39,3 +39,5 @@ jobs:
         run: bun install --frozen-lockfile
       - name: Run ${{ matrix.check }}
         run: ${{ matrix.command }}
+
+# Keep the CI runtime pinned so build, lint and test results are reproducible.
