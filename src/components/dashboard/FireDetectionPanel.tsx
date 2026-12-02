@@ -60,13 +60,18 @@ export function FireDetectionPanel({ onFireDetected, demoMode }: {
           try {
             oscillator.stop();
             ctx.close();
-          } catch {}
+          } catch (error) {
+            console.warn('[fire-detection] Could not stop alarm audio:', error);
+          }
           setAlarmPlaying(false);
         }
       };
 
       setTimeout(() => alarmRef.current?.stop(), 5000);
-    } catch {}
+    } catch (error) {
+      console.warn('[fire-detection] Audio alarm is unavailable:', error);
+      setAlarmPlaying(false);
+    }
   }, [alarmPlaying]);
 
   const stopAlarm = useCallback(() => {
