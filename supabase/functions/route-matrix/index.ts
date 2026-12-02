@@ -50,14 +50,18 @@ Deno.serve(async (req) => {
     const { origins: rawOrigins, destination: rawDestination } = (body ?? {}) as Record<string, unknown>;
     const destination = parsePoint(rawDestination);
     if (!destination) return json({ error: 'destination must be a valid {lat,lng} coordinate' }, 400);
-    if (!Array.isArray(rawOrigins) || rawOrigins.length === 0) {
-      return json({ error: 'origins must be a non-empty array' }, 400);
+    if (!Array.isArray(rawOrigins) || rawOrigins.length === 0 || rawOrigins.length > MAX_ORIGINS) {
+      return json({ error: `origins must contain between 1 and ${MAX_ORIGINS} entries` }, 400);
     }
 
-    const parsed = rawOrigins.slice(0, MAX_ORIGINS).map((o) => {
+    const parsed = rawOrigins.map((o) => {
       const rec = (o ?? {}) as Record<string, unknown>;
-      return { key: String(rec.key ?? ''), point: parsePoint(rec.point ?? rec) };
+      const key = typeof rec.key === 'string' ? rec.key.trim() : '';
+      return { key, point: parsePoint(rec.point ?? rec) };
     });
+    if (parsed.some((origin) => !/^[A-Za-z0-9_-]{1,80}$/.test(origin.key))) {
+      return json({ error: 'Every origin must have a valid key' }, 400);
+    }
     const routable = parsed.filter((p) => p.point);
     if (routable.length === 0) {
       return json({ error: 'no origins had valid coordinates' }, 400);
