@@ -116,3 +116,7 @@ Repository preparation is not deployment approval.
 ## Non-negotiable safety boundary
 
 Until the above criteria are met, FireBuddy must remain a clearly labelled, non-operational demonstration. SOS intake, live caller tracking, real dispatch, responder mobilization and real emergency notifications must remain disabled. A passing build or test suite does not establish that the product is safe to operate in an emergency.
+
+
+## Validation note
+The exact consolidated head must pass its own CI and emulator workflows before any merge decision. Historical green runs from component branches are supporting evidence only.
