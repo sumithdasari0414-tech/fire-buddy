@@ -4,7 +4,7 @@
 // detection is then stored in the Firestore `incidents` collection using a
 // deterministic document id so re-runs never create duplicates.
 import { GeoPoint, Timestamp, doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
-import { supabase } from '@/integrations/supabase/client';
+import { invokeStaffFunction } from '@/integrations/supabase/invokeStaffFunction';
 import { db, isFirebaseConfigured } from './client';
 
 export interface FirmsDetection {
@@ -37,8 +37,7 @@ export function severityFromFrp(frp: number | null, confidence: string): 'low' |
 
 /** Call the secure backend function and return deduplicated detections. */
 export async function fetchFirmsDetections(days = 1): Promise<FirmsFetchResult> {
-  const { data, error } = await supabase.functions.invoke('fetch-firms-fires', { body: { days } });
-  if (error) throw new Error(error.message || 'NASA FIRMS request failed');
+  const data = await invokeStaffFunction<FirmsFetchResult>('fetch-firms-fires', { days });
   if (!data || !Array.isArray(data.detections)) throw new Error('NASA FIRMS returned no usable data');
   return {
     detections: data.detections as FirmsDetection[],
