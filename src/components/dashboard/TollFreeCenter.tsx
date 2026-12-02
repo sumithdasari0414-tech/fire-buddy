@@ -9,8 +9,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 
-const TOLL_FREE_NUMBER = '1800-120-FIRE';
-const TOLL_FREE_DISPLAY = '1800-120-3473';
+const TOLL_FREE_NUMBER = 'NOT CONNECTED';
+const TOLL_FREE_DISPLAY = 'DEMO ONLY — NO LIVE NUMBER';
 
 type CallState = 'idle' | 'ringing' | 'connected' | 'tracing' | 'traced';
 
@@ -83,7 +83,7 @@ export function TollFreeCenter() {
     clearInterval(ringRef.current);
     setIsRinging(false);
     setCallState('connected');
-    toast.success('Call connected — initiating location trace');
+    toast.success('Demo call connected — simulated location animation only');
     
     // Start tracing after 1 second
     setTimeout(() => {
@@ -105,7 +105,7 @@ export function TollFreeCenter() {
             setSelectedCaller(simulatedCall.id);
             setTotalCalls(t => t + 1);
             setCallQueue(q => Math.max(0, q - 1));
-            toast.success(`Location traced: ${simulatedCall.address}`, { duration: 5000 });
+            toast.success('Synthetic demo coordinates generated — no caller location was accessed', { duration: 5000 });
           }
           return 100;
         }
@@ -139,14 +139,14 @@ export function TollFreeCenter() {
             <Phone className="w-4 h-4 text-primary" />
           </div>
           <div>
-            <h2 className="text-sm font-bold tracking-tight">TOLL-FREE EMERGENCY LINE</h2>
+            <h2 className="text-sm font-bold tracking-tight">CALL HANDLING DEMONSTRATION</h2>
             <p className="text-xs font-mono text-muted-foreground">{TOLL_FREE_DISPLAY} ({TOLL_FREE_NUMBER})</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
-          <StatusBadge variant="info">{totalCalls} TOTAL</StatusBadge>
-          <StatusBadge variant="warning">{callQueue} QUEUE</StatusBadge>
-          <StatusBadge variant="success" pulse>ACTIVE</StatusBadge>
+          <StatusBadge variant="info">{totalCalls} DEMO CALLS</StatusBadge>
+          <StatusBadge variant="warning">{callQueue} DEMO QUEUE</StatusBadge>
+          <StatusBadge variant="warning">SIMULATION ONLY</StatusBadge>
         </div>
       </div>
 
@@ -186,7 +186,7 @@ export function TollFreeCenter() {
                   <PhoneCall className="w-4 h-4 text-success" />
                 </motion.div>
                 <div>
-                  <p className="text-xs font-bold text-success">INCOMING CALL</p>
+                  <p className="text-xs font-bold text-success">SIMULATED INCOMING CALL</p>
                   <p className="text-[10px] font-mono text-muted-foreground">{simulatedCall?.phone}</p>
                 </div>
                 <button onClick={answerCall} className="ml-2 px-3 py-1.5 bg-success/20 border border-success/30 rounded-lg text-success text-xs font-mono hover:bg-success/30 transition-colors">
@@ -230,7 +230,7 @@ export function TollFreeCenter() {
                 className="flex items-center gap-3"
               >
                 <Navigation className="w-3.5 h-3.5 text-success" />
-                <span className="text-xs font-mono text-success">LOCATION LOCKED — DISPATCHING</span>
+                <span className="text-xs font-mono text-warning">SYNTHETIC LOCATION — NO DISPATCH</span>
                 <button onClick={endCall} className="px-3 py-1.5 bg-muted border border-border rounded-lg text-xs font-mono hover:bg-secondary transition-colors">
                   END CALL
                 </button>
@@ -280,11 +280,11 @@ export function TollFreeCenter() {
               <div className="flex items-center gap-3">
                 <Phone className="w-5 h-5 text-primary" />
                 <div>
-                  <p className="text-sm font-bold">{TOLL_FREE_DISPLAY}</p>
-                  <p className="text-[10px] font-mono text-muted-foreground">Toll-Free Emergency Hotline — {city?.name} {city?.state}</p>
+                  <p className="text-sm font-bold">DEMO LINE — NOT CONNECTED</p>
+                  <p className="text-[10px] font-mono text-muted-foreground">Synthetic demonstration only — no phone service is connected</p>
                 </div>
               </div>
-              <StatusBadge variant="success" pulse>24/7 ACTIVE</StatusBadge>
+              <StatusBadge variant="warning">OFFLINE DEMO</StatusBadge>
             </div>
 
             {/* Caller identity */}
@@ -321,7 +321,7 @@ export function TollFreeCenter() {
               </div>
             </motion.div>
 
-            {/* Exact location — traced */}
+            {/* Synthetic location generated for demonstration only */}
             <motion.div
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
@@ -329,7 +329,7 @@ export function TollFreeCenter() {
               className="bg-secondary rounded-lg p-4 border border-border"
             >
               <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-3 flex items-center gap-1">
-                <Navigation className="w-3 h-3" /> TRACED CALLER LOCATION
+                <Navigation className="w-3 h-3" /> SYNTHETIC DEMO LOCATION — NOT A CALLER
               </h3>
 
               <div className="flex items-start gap-3 mb-3">
@@ -397,23 +397,23 @@ export function TollFreeCenter() {
               }`}
             >
               <h3 className="text-xs font-mono uppercase tracking-wider mb-2 flex items-center gap-1">
-                <AlertTriangle className="w-3 h-3" /> SEVERITY & AUTO-DISPATCH
+                <AlertTriangle className="w-3 h-3" /> DEMO SEVERITY — NO DISPATCH
               </h3>
               <div className="flex items-center gap-2 mb-2">
                 <StatusBadge variant={activeCaller.severity as any} pulse={activeCaller.severity === 'critical'}>
                   {activeCaller.severity.toUpperCase()}
                 </StatusBadge>
                 <span className="text-xs">
-                  {activeCaller.severity === 'critical' ? 'All units dispatched — Code Red' :
-                   activeCaller.severity === 'high' ? 'Fire engine + ambulance dispatched' :
-                   activeCaller.severity === 'medium' ? 'Fire engine dispatched' :
-                   'Verification call initiated'}
+                  {activeCaller.severity === 'critical' ? 'Demo priority: critical — no units contacted' :
+                   activeCaller.severity === 'high' ? 'Demo priority: high — no units contacted' :
+                   activeCaller.severity === 'medium' ? 'Demo priority: medium — no units contacted' :
+                   'Demo verification state — no call initiated'}
                 </span>
               </div>
               <div className="mt-2 p-2 bg-muted/50 rounded-lg">
                 <div className="flex items-center gap-2 text-xs">
                   <PhoneForwarded className="w-3 h-3 text-success" />
-                  <span className="font-mono text-success">Auto-dispatch triggered for nearest station in {city?.name}</span>
+                  <span className="font-mono text-warning">Simulation only: no station was contacted and no dispatch occurred.</span>
                 </div>
               </div>
             </motion.div>
@@ -428,11 +428,11 @@ export function TollFreeCenter() {
               <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-3">CALL TRACE TIMELINE</h3>
               <div className="space-y-2">
                 {[
-                  { time: activeCaller.callTime, event: `Call received on ${TOLL_FREE_DISPLAY}`, detail: 'Toll-free line activated', icon: Phone },
-                  { time: activeCaller.callTime, event: 'Caller ID captured', detail: `${activeCaller.phone} — ${activeCaller.name}`, icon: User },
-                  { time: activeCaller.callTime, event: `${activeCaller.locationType === 'gps' ? 'GPS' : 'Cell tower'} trace initiated`, detail: `Accuracy: ${activeCaller.accuracy}`, icon: Signal },
-                  { time: activeCaller.callTime, event: 'Location locked', detail: activeCaller.address, icon: MapPin },
-                  { time: activeCaller.callTime, event: 'Auto-dispatch triggered', detail: `Severity: ${activeCaller.severity.toUpperCase()} — units en route`, icon: PhoneForwarded },
+                  { time: activeCaller.callTime, event: 'Synthetic demo call created', detail: 'No real phone call was received', icon: Phone },
+                  { time: activeCaller.callTime, event: 'Synthetic demo identity', detail: 'No real caller identity or phone number accessed', icon: User },
+                  { time: activeCaller.callTime, event: 'Synthetic coordinates generated', detail: 'No GPS or cell-tower trace occurred', icon: Signal },
+                  { time: activeCaller.callTime, event: 'Demo location displayed', detail: 'Fictional address and coordinates', icon: MapPin },
+                  { time: activeCaller.callTime, event: 'Dispatch simulation skipped', detail: 'No emergency services or response units contacted', icon: PhoneForwarded },
                 ].map((log, i) => (
                   <div key={i} className="flex items-start gap-2 py-1.5 border-b border-border last:border-0">
                     <span className="text-[10px] font-mono text-muted-foreground w-16 flex-shrink-0">{log.time}</span>
