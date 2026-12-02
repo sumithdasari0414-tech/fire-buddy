@@ -7,6 +7,7 @@ import {
 import {
   collection,
   doc,
+  GeoPoint,
   getDoc,
   getDocs,
   serverTimestamp,
@@ -44,6 +45,8 @@ try {
       'external reference': null,
       'requested at': new Date('2026-01-01T00:00:00.000Z'),
     });
+    await setDoc(doc(db, 'vehicles/vehicle-1'), { location: new GeoPoint(17.3, 78.4), 'updated at': new Date('2026-01-01T00:00:00.000Z') });
+    await setDoc(doc(db, 'vehicles/vehicle-2'), { location: new GeoPoint(17.3, 78.4), 'updated at': new Date('2026-01-01T00:00:00.000Z') });
     await setDoc(doc(db, 'emergencyContacts/contact-1'), {
       ownerUid: 'owner-1',
       name: 'Synthetic contact',
@@ -122,8 +125,47 @@ try {
       'dispatcher id': 'dispatcher-1',
       'decided at': serverTimestamp(),
     })));
-  await check('admin can read stations', () =>
-    assertSucceeds(getDocs(collection(admin, 'stations'))));
+  await check('responder can update only their assigned vehicle location', () =>
+    assertSucceeds(updateDoc(doc(responder, 'vehicles/vehicle-1'), {
+      location: new GeoPoint(17.4, 78.5),
+      'updated at': serverTimestamp(),
+      'speed kmh': 45,
+    })));
+  await check('responder cannot update another vehicle location', () =>
+    assertFails(updateDoc(doc(responder, 'vehicles/vehicle-2'), {
+      location: new GeoPoint(17.4, 78.5),
+      'updated at': serverTimestamp(),
+    })));
+  await check('responder cannot create station alerts', () =>
+    assertFails(setDoc(doc(responder, 'alerts/alert-1'), {
+      status: 'notified',
+      acknowledged: false,
+      location: new GeoPoint(17.4, 78.5),
+      'created at': serverTimestamp(),
+    })));
+  await check('dispatcher can create a station alert', () =>
+    assertSucceeds(setDoc(doc(dispatcher, 'alerts/alert-1'), {
+      status: 'notified',
+      acknowledged: false,
+      location: new GeoPoint(17.4, 78.5),
+      'created at': serverTimestamp(),
+    })));
+  await check('responder can add a bounded emergency-service cache entry', () =>
+    assertSucceeds(setDoc(doc(responder, 'emergencyServices/place-1'), {
+      'place id': 'place-1',
+      name: 'Synthetic station',
+      category: 'fire_station',
+      address: 'Synthetic test address',
+      phone: null,
+      'maps uri': null,
+      location: new GeoPoint(17.4, 78.5),
+      'seen at': serverTimestamp(),
+      'incident ids': [],
+    })));
+  await check('admin can read and create station registry entries', async () => {
+    await assertSucceeds(getDocs(collection(admin, 'stations')));
+    await assertSucceeds(setDoc(doc(admin, 'stations/station-1'), { name: 'Synthetic station' }));
+  });
   await check('anonymous user cannot read private emergency contacts', () =>
     assertFails(getDoc(doc(anonymous, 'emergencyContacts/contact-1'))));
   await check('only the contact owner can read a personal emergency contact', () =>
