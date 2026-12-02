@@ -31,6 +31,16 @@ Do not publish either rules file merely because it exists in the repository.
 
 ## Other backend verification required
 
+The current Edge Function source review found that `firebase-roles` verifies a Firebase ID token, but the provider-proxy functions below do not perform equivalent application-level caller identity/role checks in their handlers:
+
+- `compute-route`
+- `fetch-firms-fires`
+- `nearby-emergency-services`
+- `route-matrix`
+- `translate-ui`
+
+Supabase Edge Function gateway JWT verification alone is not staff authorization when the browser can call the function with the public Supabase anon key. These provider-backed endpoints therefore need a deliberate access model, server-side rate limiting/quotas, strict input bounds, abuse monitoring and provider-cost controls. Do not assume that keeping provider keys in server secrets is sufficient protection against cost exhaustion. The correct identity requirement must match the product workflow; do not blindly require dispatcher/admin access for harmless public-map features, and never accept a client-supplied role as proof.
+
 - Review every Supabase Edge Function for caller authentication, authorization, input validation, rate limiting, provider-cost abuse, safe error responses and secret isolation.
 - Verify Firebase custom-claim bootstrap is configured for the correct owner-controlled account and cannot be claimed by an unintended account.
 - Run Firestore Emulator and Supabase local integration tests using synthetic data.
