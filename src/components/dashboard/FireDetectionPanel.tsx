@@ -115,7 +115,7 @@ export function FireDetectionPanel({ onFireDetected, demoMode }: {
         startAlarm();
       }
       if (tick === 4) speak('Fire confirmed. Severity escalating. Please evacuate immediately.');
-      if (tick === 6) speak('Emergency services have been notified. Help is on the way. Stay calm and move to the nearest exit.');
+      if (tick === 6) speak('Demo simulation only. No emergency services have been notified. For a real fire, leave the building and call your local emergency number from a safe place.');
 
       if (tick >= 10) {
         if (intervalRef.current) clearInterval(intervalRef.current);
@@ -226,11 +226,11 @@ export function FireDetectionPanel({ onFireDetected, demoMode }: {
             className={`rounded-lg p-4 text-center ${state.isFireDetected ? 'bg-critical/20 border border-critical/40 glow-red' : 'bg-success/10 border border-success/30'}`}
           >
             <p className={`text-lg font-bold font-mono ${state.isFireDetected ? 'text-critical' : 'text-success'}`}>
-              {state.isFireDetected ? '🚨 FIRE DETECTED — EMERGENCY 🚨' : '✅ SAFE — NO FIRE DETECTED'}
+              {state.isFireDetected ? 'DEMO EVENT — SIMULATED FIRE SIGNAL' : 'DEMO READY — LIVE MONITORING NOT CONNECTED'}
             </p>
             {state.isFireDetected && (
               <p className="text-xs text-muted-foreground mt-1">
-                Emergency services notified • Persistence: {state.persistenceSeconds}s • Confidence: {state.confidence.toFixed(0)}%
+                Simulation only — no sensor input or emergency notification • Persistence: {state.persistenceSeconds}s • Demo confidence: {state.confidence.toFixed(0)}%
               </p>
             )}
           </motion.div>
@@ -333,15 +333,15 @@ export function FireDetectionPanel({ onFireDetected, demoMode }: {
         {state.isFireDetected && (
           <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-2">
             <div className="bg-success/10 border border-success/30 rounded-lg p-3 text-center">
-              <p className="text-sm font-bold text-success">💚 Help is on the way</p>
-              <p className="text-xs text-muted-foreground mt-1">Emergency services have been notified and are responding.</p>
+              <p className="text-sm font-bold text-warning">DEMO ONLY — NO HELP HAS BEEN CONTACTED</p>
+              <p className="text-xs text-muted-foreground mt-1">This is a software simulation. It does not monitor real cameras, detect an actual fire, or notify emergency services. For a real fire, evacuate and call your local emergency number from a safe location.</p>
             </div>
             <div className="bg-info/10 border border-info/30 rounded-lg p-3">
               <p className="text-xs font-bold text-info mb-1">🧘 Stay Calm — Follow These Steps:</p>
               <ol className="text-[11px] text-muted-foreground space-y-0.5 list-decimal list-inside">
                 <li>Stay low and move to the nearest exit</li>
-                <li>Cover your nose and mouth with a wet cloth</li>
-                <li>Do not use elevators</li>
+                <li>If there is smoke, stay low while moving towards a safe exit</li>
+                <li>Do not use elevators; do not re-enter the building</li>
                 <li>Close doors behind you as you leave</li>
                 <li>Once outside, move away from the building</li>
               </ol>
