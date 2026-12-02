@@ -1,0 +1,95 @@
+name: Supabase migration checks
+
+on:
+  pull_request:
+    paths:
+      - "supabase/migrations/**"
+      - ".github/workflows/supabase-migration-check.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "supabase/migrations/**"
+      - ".github/workflows/supabase-migration-check.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  postgres-migrations:
+    name: Apply migrations and verify SOS lockdown
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test-password
+          POSTGRES_DB: firebuddy_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d firebuddy_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      PGPORT: 5432
+      PGUSER: postgres
+      PGPASSWORD: test-password
+      PGDATABASE: firebuddy_test
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Enable logical replication and prepare Supabase roles
+        run: |
+          docker exec "$(docker ps --filter ancestor=postgres:16 --format '{{.Names}}' | head -n 1)" bash -lc "echo 'wal_level=logical' >> \$PGDATA/postgresql.conf"
+          docker restart "$(docker ps --filter ancestor=postgres:16 --format '{{.Names}}' | head -n 1)"
+          for attempt in {1..20}; do pg_isready && break; sleep 2; done
+          psql -v ON_ERROR_STOP=1 -c "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE PUBLICATION supabase_realtime;"
+      - name: Apply migrations and simulate Supabase browser grants
+        run: |
+          for migration in supabase/migrations/*.sql; do
+            echo "Applying ${migration}"
+            psql -v ON_ERROR_STOP=1 -f "${migration}"
+            if [[ "${migration}" == *20260513105724* ]]; then
+              # Supabase commonly grants browser roles table access by default;
+              # simulate those grants so the lockdown migration must revoke them.
+              psql -v ON_ERROR_STOP=1 -c "GRANT ALL PRIVILEGES ON TABLE public.sos_alerts TO anon, authenticated;"
+            fi
+          done
+      - name: Assert browser access to SOS records is denied
+        run: |
+          psql -v ON_ERROR_STOP=1 <<'SQL'
+          DO $$
+          BEGIN
+            IF NOT (SELECT relrowsecurity FROM pg_class WHERE oid = 'public.sos_alerts'::regclass) THEN
+              RAISE EXCEPTION 'SOS RLS is not enabled';
+            END IF;
+            IF NOT (SELECT relforcerowsecurity FROM pg_class WHERE oid = 'public.sos_alerts'::regclass) THEN
+              RAISE EXCEPTION 'SOS FORCE ROW LEVEL SECURITY is not enabled';
+            END IF;
+            IF EXISTS (
+              SELECT 1 FROM pg_policies
+              WHERE schemaname = 'public' AND tablename = 'sos_alerts'
+            ) THEN
+              RAISE EXCEPTION 'Unexpected client-accessible SOS RLS policy remains';
+            END IF;
+            IF has_table_privilege('anon', 'public.sos_alerts', 'SELECT')
+              OR has_table_privilege('anon', 'public.sos_alerts', 'INSERT')
+              OR has_table_privilege('anon', 'public.sos_alerts', 'UPDATE')
+              OR has_table_privilege('authenticated', 'public.sos_alerts', 'SELECT')
+              OR has_table_privilege('authenticated', 'public.sos_alerts', 'INSERT')
+              OR has_table_privilege('authenticated', 'public.sos_alerts', 'UPDATE') THEN
+              RAISE EXCEPTION 'Browser role still has SOS table privileges';
+            END IF;
+            IF EXISTS (
+              SELECT 1 FROM pg_publication_tables
+              WHERE pubname = 'supabase_realtime'
+                AND schemaname = 'public'
+                AND tablename = 'sos_alerts'
+            ) THEN
+              RAISE EXCEPTION 'SOS table remains in Realtime publication';
+            END IF;
+          END $$;
+          SQL

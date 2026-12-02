@@ -19,8 +19,12 @@ function asString(v: unknown, fallback = ""): string {
   return typeof v === "string" && v.trim() ? v : fallback;
 }
 
-function asNumber(v: unknown, fallback = 0): number {
-  return typeof v === "number" && Number.isFinite(v) ? v : fallback;
+function asOptionalPercent(v: unknown): number | null {
+  return typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 100 ? v : null;
+}
+
+function asSpreadPrediction(v: unknown): Incident["spreadPrediction"] {
+  return v === "contained" || v === "slow" || v === "moderate" || v === "rapid" ? v : "unknown";
 }
 
 function asTimestamp(v: unknown): Date | null {
@@ -81,8 +85,9 @@ export function mapFirestoreIncident(doc: FirestoreIncident): Incident {
     type: "fire",
     severity,
     location: {
-      lat: geo?.latitude ?? 0,
-      lng: geo?.longitude ?? 0,
+      lat: geo?.latitude ?? Number.NaN,
+      lng: geo?.longitude ?? Number.NaN,
+      locationVerified: geo !== null,
       street: locationName,
       city: asString(doc["city"], ""),
       pincode: asString(doc["pincode"], ""),
@@ -91,8 +96,8 @@ export function mapFirestoreIncident(doc: FirestoreIncident): Incident {
     timestamp: formatTimestamp(incidentDate),
     status,
     description: asString(doc["description"], title),
-    falseAlarmScore: asNumber(doc["false alarm score"], status === "unverified" ? 25 : 5),
-    spreadPrediction: "moderate",
+    falseAlarmScore: asOptionalPercent(doc["false alarm score"]),
+    spreadPrediction: asSpreadPrediction(doc["spread prediction"] ?? doc["spreadPrediction"]),
     affectedArea: asString(doc["affected area"], "—"),
     buildingType: fireType ? `${fireType.charAt(0).toUpperCase()}${fireType.slice(1)}` : "—",
     detectionSource: "manual",
