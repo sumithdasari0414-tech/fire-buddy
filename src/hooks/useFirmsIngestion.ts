@@ -28,9 +28,9 @@ export function useFirmsIngestion(days = 1): FirmsIngestionState {
   const running = useRef(false);
 
   useEffect(() => subscribeStaff((staff) => {
-    const allowed = staff.emailVerified && staff.role !== null;
+    const allowed = staff.emailVerified && (staff.role === 'dispatcher' || staff.role === 'admin');
     setAuthorized(allowed);
-    if (!allowed) setError('Sign in with a verified staff account to access the satellite feed.');
+    if (!allowed) setError('A verified dispatcher or admin account is required to ingest satellite detections.');
   }), []);
 
   const sync = useCallback(async () => {

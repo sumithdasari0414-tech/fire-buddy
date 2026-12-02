@@ -79,7 +79,7 @@ function parseCsv(csv: string, source: string): Detection[] {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-  const authorization = await authorizeStaff(req, 'fetch-firms-fires', undefined, 4);
+  const authorization = await authorizeStaff(req, 'fetch-firms-fires', ['dispatcher', 'admin'], 4);
   if (authorization.response) return authorization.response;
 
   const json = (body: unknown, status = 200) =>
@@ -108,14 +108,14 @@ Deno.serve(async (req) => {
   for (const source of SOURCES) {
     const url = `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${key}/${source}/${AREA}/${days}`;
     try {
-      const res = await fetch(url);
+      const res = await fetch(url, { signal: AbortSignal.timeout(12_000) });
       const text = await res.text();
       if (!res.ok) {
         failures.push(`${source}: HTTP ${res.status}`);
         continue;
       }
       if (/invalid|error/i.test(text.slice(0, 200)) && !text.toLowerCase().includes('latitude')) {
-        failures.push(`${source}: ${text.slice(0, 120)}`);
+        failures.push(`${source}: invalid provider response`);
         continue;
       }
       detections.push(...parseCsv(text, source));

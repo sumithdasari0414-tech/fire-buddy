@@ -79,6 +79,7 @@ Deno.serve(async (req) => {
             'places.googleMapsUri',
           ].join(','),
         },
+        signal: AbortSignal.timeout(12_000),
         body: JSON.stringify({
           includedTypes,
           maxResultCount: category === 'other' ? 3 : 5,
@@ -94,8 +95,7 @@ Deno.serve(async (req) => {
       });
 
       if (!res.ok) {
-        const details = await res.text();
-        console.error(`Places searchNearby failed for ${category} [${res.status}]: ${details}`);
+        console.error(`Places searchNearby failed for ${category} [${res.status}]`);
         failures.push(`${category}: ${res.status}`);
         continue;
       }

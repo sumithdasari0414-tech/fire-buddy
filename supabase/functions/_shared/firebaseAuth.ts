@@ -45,7 +45,7 @@ export async function authorizeStaff(
   maxPerMinute = 30,
 ): Promise<{ principal: StaffPrincipal | null; response: Response | null }> {
   if (req.method !== 'POST') return { principal: null, response: deny(405, 'Method not allowed') };
-  if (Number(req.headers.get('content-length') ?? 0) > 32_768) {
+  if (Number(req.headers.get('content-length') ?? 0) > 131_072) {
     return { principal: null, response: deny(413, 'Request too large') };
   }
   const match = /^Bearer\s+(.+)$/i.exec(req.headers.get('authorization') ?? '');

@@ -21,9 +21,10 @@ Deno.serve(async (req) => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ q: texts, source: 'en', target, format: 'text' }),
+      signal: AbortSignal.timeout(12_000),
     });
     const data = await res.json();
-    if (!res.ok) return json({ error: data?.error?.message ?? `Google error ${res.status}` }, 502);
+    if (!res.ok) return json({ error: 'Translation provider request failed' }, 502);
     return json({ translations: data.data.translations.map((t: { translatedText: string }) => t.translatedText) });
   } catch (e) {
     return json({ error: (e as Error).message }, 500);

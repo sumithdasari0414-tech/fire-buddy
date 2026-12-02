@@ -71,6 +71,7 @@ Deno.serve(async (req) => {
         'Content-Type': 'application/json',
         'X-Goog-FieldMask': 'originIndex,destinationIndex,distanceMeters,duration,condition',
       },
+      signal: AbortSignal.timeout(12_000),
       body: JSON.stringify({
         origins: routable.map((o) => ({
           waypoint: { location: { latLng: { latitude: o.point!.lat, longitude: o.point!.lng } } },
@@ -86,9 +87,8 @@ Deno.serve(async (req) => {
     });
 
     if (!res.ok) {
-      const details = await res.text();
-      console.error(`Route matrix failed [${res.status}]: ${details}`);
-      return json({ error: 'Routing request failed', status: res.status, details }, res.status);
+      console.error(`Route matrix failed [${res.status}]`);
+      return json({ error: 'Routing request failed', status: res.status }, res.status);
     }
 
     const rows = (await res.json()) as Array<Record<string, unknown>>;

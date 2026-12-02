@@ -65,6 +65,7 @@ Deno.serve(async (req) => {
           'routes.legs.steps.navigationInstruction',
         ].join(','),
       },
+      signal: AbortSignal.timeout(12_000),
       body: JSON.stringify({
         origin: { location: { latLng: { latitude: origin.lat, longitude: origin.lng } } },
         destination: { location: { latLng: { latitude: destination.lat, longitude: destination.lng } } },
@@ -77,9 +78,8 @@ Deno.serve(async (req) => {
     });
 
     if (!res.ok) {
-      const details = await res.text();
-      console.error(`Routes API failed [${res.status}]: ${details}`);
-      return json({ error: 'Routing request failed', status: res.status, details }, res.status);
+      console.error(`Routes API failed [${res.status}]`);
+      return json({ error: 'Routing request failed', status: res.status }, res.status);
     }
 
     const data = await res.json();
