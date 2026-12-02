@@ -115,7 +115,7 @@ export function CommandOverview({ onSelectIncident, onNavigate }: {
                 className="w-full flex items-center justify-between p-3 bg-secondary rounded-lg border border-border hover:border-primary/30 transition-colors text-left"
               >
                 <div className="flex items-center gap-3">
-                  <StatusBadge variant={inc.severity as any} pulse={inc.severity === 'critical'}>
+                  <StatusBadge variant={inc.severity} pulse={inc.severity === 'critical'}>
                     {inc.severity}
                   </StatusBadge>
                   <div>
