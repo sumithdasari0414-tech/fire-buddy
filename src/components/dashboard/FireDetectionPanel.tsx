@@ -10,7 +10,7 @@ const INITIAL_STATE: DetectionState = {
   spreadRate: 'none', cameraStatus: 'online', lastDetection: 'N/A',
 };
 
-export function FireDetectionPanel({ onFireDetected, demoMode }: {
+export function FireDetectionPanel({ demoMode = true }: {
   onFireDetected?: (state: DetectionState) => void;
   demoMode?: boolean;
 }) {
@@ -107,14 +107,13 @@ export function FireDetectionPanel({ onFireDetected, demoMode }: {
       };
 
       setState(newState);
-      onFireDetected?.(newState);
 
       // Voice alerts at key moments
       if (tick === 2) {
-        speak('Warning. Fire detected. Analyzing severity.');
+        speak('Demo alert. Simulated fire signal. No live camera input is connected.');
         startAlarm();
       }
-      if (tick === 4) speak('Fire confirmed. Severity escalating. Please evacuate immediately.');
+      if (tick === 4) speak('Demo simulation. A synthetic fire signal is being displayed. This is not a real detection.');
       if (tick === 6) speak('Demo simulation only. No emergency services have been notified. For a real fire, leave the building and call your local emergency number from a safe place.');
 
       if (tick >= 10) {
@@ -122,14 +121,14 @@ export function FireDetectionPanel({ onFireDetected, demoMode }: {
         setIsSimulating(false);
       }
     }, 1000);
-  }, [onFireDetected, speak, startAlarm]);
+  }, [speak, startAlarm]);
 
   const resetDetection = useCallback(() => {
     if (intervalRef.current) clearInterval(intervalRef.current);
     setIsSimulating(false);
     stopAlarm();
     setState(INITIAL_STATE);
-    speak('All clear. Fire detection system reset. Monitoring resumed.');
+    speak('Demo reset. Simulation is ready. No live monitoring is active.');
   }, [stopAlarm, speak]);
 
   useEffect(() => {
@@ -152,7 +151,7 @@ export function FireDetectionPanel({ onFireDetected, demoMode }: {
           <button onClick={() => setVoiceEnabled(!voiceEnabled)} className="p-1.5 rounded bg-secondary hover:bg-muted transition-colors">
             {voiceEnabled ? <Volume2 className="w-3.5 h-3.5 text-success" /> : <VolumeX className="w-3.5 h-3.5 text-muted-foreground" />}
           </button>
-          <StatusBadge variant="warning">DEMO ONLY — NO LIVE CAMERA</StatusBadge>
+          <StatusBadge variant="warning">{demoMode ? 'DEMO ONLY — NO LIVE CAMERA' : 'LIVE CAMERA NOT CONNECTED'}</StatusBadge>
         </div>
       </div>
 
