@@ -1,0 +1,41 @@
+name: Firestore rules emulator tests
+
+on:
+  pull_request:
+    paths:
+      - "firestore.rules.proposed"
+      - "firebase.json"
+      - "scripts/test-firestore-rules.mjs"
+      - ".github/workflows/firestore-rules-emulator.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "firestore.rules.proposed"
+      - "firebase.json"
+      - "scripts/test-firestore-rules.mjs"
+      - ".github/workflows/firestore-rules-emulator.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  firestore-rules:
+    name: Verify role-based Firestore access in emulator
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - name: Install emulator test dependencies
+        run: npm install --no-save --package-lock=false --ignore-scripts @firebase/rules-unit-testing firebase firebase-tools
+      - name: Run Firestore emulator access-control tests
+        run: npx firebase emulators:exec --only firestore --project demo-firebuddy-rules --non-interactive "node scripts/test-firestore-rules.mjs"
