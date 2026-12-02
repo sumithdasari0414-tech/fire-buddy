@@ -47,11 +47,16 @@ jobs:
           docker restart "$(docker ps --filter ancestor=postgres:16 --format '{{.Names}}' | head -n 1)"
           for attempt in {1..20}; do pg_isready && break; sleep 2; done
           psql -v ON_ERROR_STOP=1 -c "CREATE ROLE anon NOLOGIN; CREATE ROLE authenticated NOLOGIN; CREATE PUBLICATION supabase_realtime;"
-      - name: Apply all SQL migrations in order
+      - name: Apply migrations and simulate Supabase browser grants
         run: |
           for migration in supabase/migrations/*.sql; do
             echo "Applying ${migration}"
             psql -v ON_ERROR_STOP=1 -f "${migration}"
+            if [[ "${migration}" == *20260513105724* ]]; then
+              # Supabase commonly grants browser roles table access by default;
+              # simulate those grants so the lockdown migration must revoke them.
+              psql -v ON_ERROR_STOP=1 -c "GRANT ALL PRIVILEGES ON TABLE public.sos_alerts TO anon, authenticated;"
+            fi
           done
       - name: Assert browser access to SOS records is denied
         run: |
