@@ -45,11 +45,19 @@ export async function authorizeStaff(
   maxPerMinute = 30,
 ): Promise<{ principal: StaffPrincipal | null; response: Response | null }> {
   if (req.method !== 'POST') return { principal: null, response: deny(405, 'Method not allowed') };
-  if (Number(req.headers.get('content-length') ?? 0) > 131_072) {
-    return { principal: null, response: deny(413, 'Request too large') };
+  // Enforce the limit against the actual stream, not only the caller-controlled header.
+  // clone() leaves the original request body available to the Edge Function handler.
+  try {
+    const bodyBytes = await req.clone().arrayBuffer();
+    if (bodyBytes.byteLength > 131_072) {
+      return { principal: null, response: deny(413, 'Request too large') };
+    }
+  } catch {
+    return { principal: null, response: deny(400, 'Request body could not be read') };
   }
-  const match = /^Bearer\s+(.+)$/i.exec(req.headers.get('authorization') ?? '');
+  const match = /^Bearer\\s+(.+)$/i.exec(req.headers.get('authorization') ?? '');
   if (!match) return { principal: null, response: deny(401, 'Firebase sign-in is required') };
+  if (match[1].length > 8_192) return { principal: null, response: deny(401, 'Firebase sign-in is invalid') };
   const app = firebaseApp();
   if (!app) return { principal: null, response: deny(503, 'Identity service is not configured') };
   let decoded: DecodedIdToken;
