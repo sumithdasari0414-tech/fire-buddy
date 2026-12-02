@@ -8,6 +8,7 @@ The current caller-handling and fire-detection panels are demonstrations only.
 - Incoming callers, names, phone values, call timestamps, addresses and coordinates are synthetic.
 - No caller identity is received, no phone number is looked up, and no GPS or cell-tower trace is performed.
 - No fire camera, CCTV feed, sensor network or live AI detection provider is connected by the demo panel.
+- Synthetic fire signals are not passed to the operational incident callback, so the simulation cannot create real incident records.
 - No emergency services, fire station, ambulance, police service, CAD system or responder is contacted.
 - No dispatch, acknowledgement, notification or incident report is created by the demo simulation.
 
