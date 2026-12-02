@@ -1,22 +1,28 @@
-import { describe, it, expect, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { describe, it, expect, vi } from 'vitest';
+import { render, screen } from '@testing-library/react';
 
-const channel = { on: () => channel, subscribe: () => channel };
-vi.mock("@/integrations/supabase/client", () => ({
-  supabase: {
-    from: () => ({ select: () => ({ order: () => ({ limit: async () => ({ data: null, error: { code: "42501", message: "permission denied for table sos_alerts" } }) }) }) }),
-    channel: () => channel,
-    removeChannel: () => {},
-  },
+const mocks = vi.hoisted(() => ({ from: vi.fn() }));
+vi.mock('@/integrations/supabase/client', () => ({
+  supabase: { from: mocks.from },
 }));
-vi.mock("@/i18n/I18nProvider", () => ({ useI18n: () => ({ t: (k: string) => k }) }));
+vi.mock('@/i18n/I18nProvider', () => ({
+  useI18n: () => ({ t: (key: string) => key }),
+}));
 
-import { SosAlertsPanel } from "@/components/dashboard/SosAlertsPanel";
+import { SosAlertsPanel } from '@/components/dashboard/SosAlertsPanel';
 
-describe("SOS alerts panel when the backend denies access", () => {
-  it("shows an unavailable state and no SOS records", async () => {
+describe('SOS alerts panel before trusted staff identity is available', () => {
+  it('shows an explicit unavailable state without exposing records', () => {
     render(<SosAlertsPanel />);
-    expect(await screen.findByText(/SOS feed unavailable/)).toBeTruthy();
+
+    expect(screen.getByRole('status')).toBeTruthy();
+    expect(screen.getByText('SOS feed unavailable')).toBeTruthy();
+    expect(screen.getByText(/Trusted staff access has not been configured and verified/)).toBeTruthy();
+    expect(screen.queryByText(/LIVE/)).toBeNull();
     expect(screen.queryByText(/active/)).toBeNull();
+  });
+
+  it('does not query the SOS table from the client', () => {
+    expect(mocks.from).not.toHaveBeenCalled();
   });
 });
