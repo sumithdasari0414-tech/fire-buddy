@@ -64,7 +64,7 @@ export function TollFreeCenter() {
       callTime: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
       duration: '00:00',
       status: 'active',
-      severity: ['medium', 'high', 'critical'][Math.floor(Math.random() * 3)] as any,
+      severity: (['medium', 'high', 'critical'] as const)[Math.floor(Math.random() * 3)],
       description: 'Incoming emergency call — location trace in progress...',
       locationType: Math.random() > 0.4 ? 'gps' : 'tower',
       accuracy: Math.random() > 0.4 ? '±5m' : '±50m',
@@ -400,7 +400,7 @@ export function TollFreeCenter() {
                 <AlertTriangle className="w-3 h-3" /> SEVERITY & AUTO-DISPATCH
               </h3>
               <div className="flex items-center gap-2 mb-2">
-                <StatusBadge variant={activeCaller.severity as any} pulse={activeCaller.severity === 'critical'}>
+                <StatusBadge variant={activeCaller.severity} pulse={activeCaller.severity === 'critical'}>
                   {activeCaller.severity.toUpperCase()}
                 </StatusBadge>
                 <span className="text-xs">
