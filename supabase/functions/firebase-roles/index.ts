@@ -49,11 +49,18 @@ Deno.serve(async (req) => {
     return json({ error: 'A verified staff email account is required.' }, 403);
   }
 
-  const audit = (action: string, detail: string, metadata: Record<string, unknown> = {}) =>
-    getFirestore(app).collection('auditLogs').add({
-      action, actor: caller.uid, 'entity type': 'user', 'entity id': metadata.targetUid ?? caller.uid,
-      detail, metadata, 'created at': FieldValue.serverTimestamp(),
-    }).catch((e) => console.error('audit write failed', e));
+  const audit = async (action: string, detail: string, metadata: Record<string, unknown> = {}): Promise<boolean> => {
+    try {
+      await getFirestore(app).collection('auditLogs').add({
+        action, actor: caller.uid, 'entity type': 'user', 'entity id': metadata.targetUid ?? caller.uid,
+        detail, metadata, 'created at': FieldValue.serverTimestamp(),
+      });
+      return true;
+    } catch (e) {
+      console.error('audit write failed', e);
+      return false;
+    }
+  };
 
   if (body.action === 'bootstrap') {
     const allowed = (Deno.env.get('FIREBASE_BOOTSTRAP_ADMIN_EMAIL') ?? '').trim().toLowerCase();
@@ -66,8 +73,9 @@ Deno.serve(async (req) => {
       page = await auth.listUsers(1000, page.pageToken);
     }
     await auth.setCustomUserClaims(caller.uid, { role: 'admin' });
-    await audit('role.bootstrap_admin', `First admin claimed by ${caller.email}`, { targetUid: caller.uid });
-    return json({ ok: true });
+    const auditLogged = await audit('role.bootstrap_admin', `First admin claimed by ${caller.email}`, { targetUid: caller.uid });
+    if (!auditLogged) return json({ error: 'Admin role was assigned, but its audit record could not be written. Verify the account role before retrying.', roleUpdated: true }, 500);
+    return json({ ok: true, auditLogged: true });
   }
 
   if (caller.role !== 'admin') return json({ error: 'Admin role required.' }, 403);
@@ -85,12 +93,16 @@ Deno.serve(async (req) => {
   // setRole
   let target;
   try { target = await auth.getUserByEmail(body.email); } catch { return json({ error: 'No account with that email.' }, 404); }
+  if (body.role !== null && (!target.emailVerified || target.disabled)) {
+    return json({ error: 'A staff role can only be assigned to an enabled account with a verified email.' }, 409);
+  }
   if (target.uid === caller.uid && body.role !== 'admin') return json({ error: 'Admins cannot remove their own admin role.' }, 400);
   const claims: Record<string, unknown> = {};
   if (body.role) claims.role = body.role;
   if (body.role === 'responder' && body.vehicleId) claims.vehicleId = body.vehicleId;
   await auth.setCustomUserClaims(target.uid, Object.keys(claims).length ? claims : null);
   await auth.revokeRefreshTokens(target.uid); // forces fresh token with new role
-  await audit('role.set', `${target.email} → ${body.role ?? 'none'}`, { targetUid: target.uid, role: body.role, vehicleId: claims.vehicleId ?? null });
-  return json({ ok: true });
+  const auditLogged = await audit('role.set', `${target.email} → ${body.role ?? 'none'}`, { targetUid: target.uid, role: body.role, vehicleId: claims.vehicleId ?? null });
+  if (!auditLogged) return json({ error: 'Role was updated, but its audit record could not be written. Verify the account role before retrying.', roleUpdated: true }, 500);
+  return json({ ok: true, auditLogged: true });
 });
