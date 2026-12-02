@@ -23,20 +23,19 @@ jobs:
       matrix:
         include:
           - check: TypeScript build
-            command: npm run build
+            command: bun run build
           - check: Unit tests
-            command: npm test -- --reporter=dot
+            command: bun run test -- --reporter=dot
           - check: ESLint
-            command: npm run lint
+            command: bun run lint
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          node-version: 22
-          cache: npm
+          bun-version: latest
       - name: Install dependencies
-        run: npm ci
+        run: bun install --frozen-lockfile
       - name: Run ${{ matrix.check }}
         run: ${{ matrix.command }}
