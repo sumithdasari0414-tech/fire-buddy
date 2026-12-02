@@ -48,8 +48,8 @@ export function TollFreeCenter() {
     setCallState('ringing');
     
     // Create a random simulated caller
-    const names = ['Rajesh Kumar', 'Priya Sharma', 'Mohammed Ali', 'Lakshmi Devi', 'Sanjay Patel'];
-    const phones = ['+91 9876543210', '+91 8765432109', '+91 7654321098', '+91 6543210987', '+91 9988776655'];
+    const names = ['Demo Caller A', 'Demo Caller B', 'Demo Caller C', 'Demo Caller D', 'Demo Caller E'];
+    const phones = ['NOT CONNECTED', 'NOT CONNECTED', 'NOT CONNECTED', 'NOT CONNECTED', 'NOT CONNECTED'];
     const idx = Math.floor(Math.random() * names.length);
     
     const newCaller: EmergencyCaller = {
@@ -60,7 +60,7 @@ export function TollFreeCenter() {
         lat: (city?.center.lat || 17.385) + (Math.random() - 0.5) * 0.05,
         lng: (city?.center.lng || 78.4867) + (Math.random() - 0.5) * 0.05,
       },
-      address: `${Math.floor(Math.random() * 500) + 1}, ${['MG Road', 'Jubilee Hills', 'Banjara Hills', 'Ameerpet', 'Begumpet'][Math.floor(Math.random() * 5)]}, ${city?.name || 'Hyderabad'}`,
+      address: `Synthetic demo coordinate — ${city?.name || 'Hyderabad'} (not a real caller address)`,
       callTime: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
       duration: '00:00',
       status: 'active',
