@@ -8,7 +8,7 @@ describe('inspectRequestBodySize', () => {
       method: 'POST',
       body: JSON.stringify({ value: 'ok' }),
     });
-    expect(await inspectRequestBodySize(req, 13)).toBe('ok');
+    expect(await inspectRequestBodySize(req, new TextEncoder().encode(JSON.stringify({ value: 'ok' })).byteLength)).toBe('ok');
     await expect(req.json()).resolves.toEqual({ value: 'ok' });
   });
 
