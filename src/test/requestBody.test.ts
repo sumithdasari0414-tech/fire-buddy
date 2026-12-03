@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { inspectRequestBodySize } from '../_shared/requestBody';
+import { inspectRequestBodySize } from '../../supabase/functions/_shared/requestBody';
 
 describe('inspectRequestBodySize', () => {
   it('accepts a body at the configured limit and preserves it for parsing', async () => {
