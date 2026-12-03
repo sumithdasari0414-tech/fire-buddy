@@ -48,6 +48,44 @@ async function writeAudit(db: ReturnType<typeof getFirestore>, input: {
   });
 }
 
+async function readJsonBody(
+  req: Request,
+  maxBytes: number,
+): Promise<{ value: unknown; error: 'too_large' | 'invalid' | null }> {
+  if (!req.body) return { value: null, error: 'invalid' };
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return { value: null, error: 'too_large' };
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return { value: null, error: 'invalid' };
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return { value: JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)), error: null };
+  } catch {
+    return { value: null, error: 'invalid' };
+  }
+}
+
 async function hasAdmin(auth: ReturnType<typeof getAuth>): Promise<boolean> {
   let page = await auth.listUsers(1000);
   for (;;) {
@@ -66,9 +104,11 @@ Deno.serve(async (req) => {
   const app = admin();
   if (!app) return json({ error: 'Role service is not configured' }, 503);
 
-  let rawBody: unknown;
-  try { rawBody = await req.json(); } catch { return json({ error: 'Invalid JSON body' }, 400); }
-  const parsed = Body.safeParse(rawBody);
+  // Content-Length is advisory; enforce the limit against streamed bytes as well.
+  const bodyResult = await readJsonBody(req, 16_384);
+  if (bodyResult.error === 'too_large') return json({ error: 'Request too large' }, 413);
+  if (bodyResult.error) return json({ error: 'Invalid JSON body' }, 400);
+  const parsed = Body.safeParse(bodyResult.value);
   if (!parsed.success) return json({ error: 'Invalid request' }, 400);
   const body = parsed.data;
   const auth = getAuth(app);
