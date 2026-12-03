@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest';
 import { inspectRequestBodySize } from '../../supabase/functions/_shared/requestBody';
 
