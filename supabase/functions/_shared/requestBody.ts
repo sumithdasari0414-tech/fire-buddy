@@ -22,7 +22,9 @@ export async function inspectRequestBodySize(
       if (done) return 'ok';
       total += value.byteLength;
       if (total > maxBytes) {
-        await reader.cancel();
+        // A cloned request body is a tee; awaiting cancellation can wait for the
+        // untouched original branch. The handler returns immediately on this result.
+        void reader.cancel().catch(() => undefined);
         return 'too_large';
       }
     }
