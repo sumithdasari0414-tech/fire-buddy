@@ -88,10 +88,10 @@ export function mapFirestoreIncident(doc: FirestoreIncident): Incident {
     id: doc.id,
     type: "fire",
     severity,
+    locationVerified: geo !== null,
     location: {
       lat: geo?.latitude ?? Number.NaN,
       lng: geo?.longitude ?? Number.NaN,
-      locationVerified: geo !== null,
       street: locationName,
       city: asString(doc["city"], ""),
       pincode: asString(doc["pincode"], ""),

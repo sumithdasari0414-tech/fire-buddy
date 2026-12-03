@@ -4,11 +4,11 @@ export interface Incident {
   id: string;
   type: 'fire' | 'medical' | 'hazmat';
   severity: 'low' | 'medium' | 'high' | 'critical';
+  /** False when the source did not supply a verified coordinate. */
+  locationVerified?: boolean;
   location: {
     lat: number;
     lng: number;
-    /** False when provider/source did not supply a verified coordinate. */
-    locationVerified?: boolean;
     street: string;
     city: string;
     pincode: string;
