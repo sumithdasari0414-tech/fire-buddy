@@ -45,15 +45,10 @@ export async function authorizeStaff(
   maxPerMinute = 30,
 ): Promise<{ principal: StaffPrincipal | null; response: Response | null }> {
   if (req.method !== 'POST') return { principal: null, response: deny(405, 'Method not allowed') };
-  // Enforce the limit against the actual stream, not only the caller-controlled header.
-  // clone() leaves the original request body available to the Edge Function handler.
-  try {
-    const bodyBytes = await req.clone().arrayBuffer();
-    if (bodyBytes.byteLength > 131_072) {
-      return { principal: null, response: deny(413, 'Request too large') };
-    }
-  } catch {
-    return { principal: null, response: deny(400, 'Request body could not be read') };
+  // Reject obviously oversized requests before identity work; the header is advisory only.
+  const declaredLength = Number(req.headers.get('content-length') ?? 0);
+  if (Number.isFinite(declaredLength) && declaredLength > 131_072) {
+    return { principal: null, response: deny(413, 'Request too large') };
   }
   const match = /^Bearer\s+(.+)$/i.exec(req.headers.get('authorization') ?? '');
   if (!match) return { principal: null, response: deny(401, 'Firebase sign-in is required') };
@@ -78,5 +73,17 @@ export async function authorizeStaff(
     console.error(`[${functionName}] Rate-limit check failed closed:`, error);
     return { principal: null, response: deny(503, 'Request protection is temporarily unavailable') };
   }
+
+  // Inspect the actual body only after identity, role and quota checks. This avoids
+  // buffering arbitrary unauthenticated request bodies in the public Edge Function.
+  try {
+    const bodyBytes = await req.clone().arrayBuffer();
+    if (bodyBytes.byteLength > 131_072) {
+      return { principal: null, response: deny(413, 'Request too large') };
+    }
+  } catch {
+    return { principal: null, response: deny(400, 'Request body could not be read') };
+  }
+
   return { principal: { uid: decoded.uid, email: decoded.email, role }, response: null };
 }
