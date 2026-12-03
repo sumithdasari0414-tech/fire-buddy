@@ -1,3 +1,4 @@
+import { inspectRequestBodySize } from './requestBody.ts';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { cert, getApps, initializeApp } from 'npm:firebase-admin@12/app';
 import { getAuth, type DecodedIdToken } from 'npm:firebase-admin@12/auth';
@@ -35,31 +36,6 @@ async function rateLimit(uid: string, functionName: string, maxPerMinute: number
     tx.set(ref, { window, count: count + 1, updatedAt: FieldValue.serverTimestamp() });
     return true;
   });
-}
-
-async function inspectBodySize(
-  req: Request,
-  maxBytes: number,
-): Promise<'ok' | 'too_large' | 'unreadable'> {
-  if (!req.body) return 'ok';
-  const reader = req.clone().body?.getReader();
-  if (!reader) return 'unreadable';
-  let total = 0;
-  try {
-    for (;;) {
-      const { done, value } = await reader.read();
-      if (done) return 'ok';
-      total += value.byteLength;
-      if (total > maxBytes) {
-        await reader.cancel();
-        return 'too_large';
-      }
-    }
-  } catch {
-    return 'unreadable';
-  } finally {
-    reader.releaseLock();
-  }
 }
 
 /** Fail-closed Firebase ID-token, verified-email, role and quota gate. */
@@ -101,7 +77,7 @@ export async function authorizeStaff(
 
   // Count the actual stream after identity, role and quota checks. Do not call
   // arrayBuffer(): it would allocate the entire untrusted body before checking its size.
-  const bodyStatus = await inspectBodySize(req, 131_072);
+  const bodyStatus = await inspectRequestBodySize(req, 131_072);
   if (bodyStatus === 'too_large') {
     return { principal: null, response: deny(413, 'Request too large') };
   }
