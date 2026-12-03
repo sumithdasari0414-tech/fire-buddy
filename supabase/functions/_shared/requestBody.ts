@@ -12,10 +12,11 @@ export async function inspectRequestBodySize(
     throw new RangeError('maxBytes must be a non-negative safe integer');
   }
   if (!req.body) return 'ok';
-  const reader = req.clone().body?.getReader();
-  if (!reader) return 'unreadable';
+  let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
   let total = 0;
   try {
+    reader = req.clone().body?.getReader();
+    if (!reader) return 'unreadable';
     for (;;) {
       const { done, value } = await reader.read();
       if (done) return 'ok';
@@ -28,6 +29,6 @@ export async function inspectRequestBodySize(
   } catch {
     return 'unreadable';
   } finally {
-    reader.releaseLock();
+    reader?.releaseLock();
   }
 }
