@@ -8,7 +8,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 concurrency:
   group: dependency-audit-${{ github.workflow }}-${{ github.ref }}
@@ -16,62 +16,29 @@ concurrency:
 
 jobs:
   dependency-security:
-    name: Audit and validate locked dependency graph
+    name: Audit committed dependency graph
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.ref || github.ref_name }}
       - name: Set up Bun
         uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.5
-      - name: Resolve dependency graph with reviewed overrides
-        run: bun install
-      - name: Record baseline production audit
-        id: baseline
-        continue-on-error: true
+      - name: Verify committed dependency graph
+        run: bun install --frozen-lockfile
+      - name: Gate high and critical production advisories
         run: bun audit --prod --audit-level=high
-      - name: Generate compatible and direct-range remediation in disposable CI workspace
-        continue-on-error: true
-        run: bun audit fix --latest
-      - name: Typecheck remediation candidate
-        if: always()
-        run: bunx tsc -p tsconfig.app.json --noEmit
-      - name: Run unit tests on remediation candidate
-        if: always()
-        run: bun run test
-      - name: Lint remediation candidate
-        if: always()
-        run: bun run lint
-      - name: Build remediation candidate
-        if: always()
-        run: bun run build
-      - name: Check production dependency advisories after remediation
-        if: always()
-        run: bun audit --prod --audit-level=high
-      - name: Check full dependency graph after remediation
-        if: always()
+      - name: Gate high and critical advisories across the full graph
         run: bun audit --audit-level=high
-      - name: Commit verified dependency remediation to the same-repository PR branch
-        if: success() && github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
-        run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add package.json bun.lock
-          if git diff --cached --quiet; then
-            echo 'No dependency changes to commit.'
-          else
-            git commit -m 'fix: remediate vulnerable dependency graph'
-            git push origin HEAD:${{ github.event.pull_request.head.ref }}
-          fi
-      - name: Upload candidate lockfile and manifest for reviewed adoption
+      - name: Capture full advisory inventory for review
+        if: always()
+        continue-on-error: true
+        run: bun audit --json > dependency-audit.json
+      - name: Upload dependency audit evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: dependency-remediation-candidate
-          path: |
-            bun.lock
-            package.json
-          if-no-files-found: error
+          name: dependency-audit-evidence
+          path: dependency-audit.json
+          if-no-files-found: warn
