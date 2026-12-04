@@ -16,8 +16,12 @@ describe('resolveSupabaseRuntimeConfig', () => {
     expect(resolveSupabaseRuntimeConfig('javascript:alert(1)', 'publishable-key').configured).toBe(false);
   });
 
-  it('accepts a valid HTTPS project URL and non-empty publishable key', () => {
-    expect(resolveSupabaseRuntimeConfig('https://project.supabase.co', 'publishable-key')).toEqual({
+  it('requires explicit staging opt-in even when valid credentials are present', () => {
+    expect(resolveSupabaseRuntimeConfig('https://project.supabase.co', 'publishable-key').configured).toBe(false);
+  });
+
+  it('accepts a valid HTTPS project URL and non-empty publishable key in staging', () => {
+    expect(resolveSupabaseRuntimeConfig('https://project.supabase.co', 'publishable-key', true)).toEqual({
       url: 'https://project.supabase.co',
       publishableKey: 'publishable-key',
       configured: true,
@@ -25,6 +29,6 @@ describe('resolveSupabaseRuntimeConfig', () => {
   });
 
   it('allows local HTTP URLs for local Supabase development', () => {
-    expect(resolveSupabaseRuntimeConfig('http://127.0.0.1:54321', 'local-key').configured).toBe(true);
+    expect(resolveSupabaseRuntimeConfig('http://127.0.0.1:54321', 'local-key', true).configured).toBe(true);
   });
 });
