@@ -4,7 +4,7 @@
 //   - realtime live updates
 //   - auto-retry with exponential backoff on listener failure
 //   - offline / unreachable detection (snapshot cache + navigator.onLine)
-//   - last-good-data caching in localStorage (stale fallback)
+//   - no persistent browser storage for incident records
 //   - proper listener teardown when no subscribers remain
 import { useEffect, useState } from "react";
 import { collection, limit, onSnapshot, query } from "firebase/firestore";
@@ -24,7 +24,16 @@ export interface IncidentsState {
   reload: () => void;
 }
 
-const CACHE_KEY = "firewatch_incidents_cache_v1";
+// Remove the legacy persistent incident cache. Incident details and locations
+// must not survive sign-out, browser restarts, or use of a shared device.
+const LEGACY_CACHE_KEY = "firewatch_incidents_cache_v1";
+if (typeof window !== "undefined") {
+  try {
+    window.localStorage.removeItem(LEGACY_CACHE_KEY);
+  } catch {
+    // Storage may be disabled; no incident data is written to it anymore.
+  }
+}
 const MAX_DOCS = 50;
 const RETRY_BASE_MS = 1000;
 const RETRY_MAX_MS = 30000;
@@ -33,25 +42,6 @@ interface StoreState {
   incidents: Incident[];
   status: FeedStatus;
   error: string | null;
-}
-
-function readCache(): Incident[] {
-  try {
-    const raw = localStorage.getItem(CACHE_KEY);
-    if (!raw) return [];
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? (parsed as Incident[]) : [];
-  } catch {
-    return [];
-  }
-}
-
-function writeCache(incidents: Incident[]) {
-  try {
-    localStorage.setItem(CACHE_KEY, JSON.stringify(incidents));
-  } catch {
-    // storage full / unavailable — non-fatal
-  }
 }
 
 // Module-level shared store.
@@ -95,31 +85,21 @@ function startListener() {
       (snap) => {
         retryAttempt = 0; // healthy connection resets backoff
         const incidents = snap.docs.map((d) => mapFirestoreIncident({ id: d.id, ...d.data() }));
-        writeCache(incidents);
         // fromCache with no network = device offline / Firestore unreachable
         const offline = snap.metadata.fromCache && !navigator.onLine;
         setState({ incidents, status: offline ? "stale" : "live", error: null });
       },
       (err) => {
-        // Listener failed (permissions, network, quota): serve cache, retry.
+        // Do not persist or replay incident records after a failed subscription.
+        // Provider details are not exposed to the UI.
         unsubscribe = null;
-        const cached = readCache();
-        setState({
-          incidents: cached,
-          status: cached.length ? "stale" : "error",
-          error: err instanceof Error ? err.message : "Failed to load incidents",
-        });
+        setState({ incidents: [], status: "error", error: "Incident feed unavailable" });
         scheduleRetry();
       }
     );
-  } catch (err) {
+  } catch {
     unsubscribe = null;
-    const cached = readCache();
-    setState({
-      incidents: cached,
-      status: cached.length ? "stale" : "error",
-      error: err instanceof Error ? err.message : "Failed to load incidents",
-    });
+    setState({ incidents: [], status: "error", error: "Incident feed unavailable" });
     scheduleRetry();
   }
 }
@@ -151,7 +131,7 @@ export function useIncidents(): IncidentsState {
   const reload = () => {
     // Manual retry: tear down and restart the shared listener immediately.
     stopListener();
-    setState({ status: state.incidents.length ? "stale" : "loading", error: null });
+    setState({ status: "loading", error: null });
     startListener();
   };
 
