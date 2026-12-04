@@ -6,6 +6,8 @@
 
 Maintain distinct development, staging and production Firebase/Supabase projects. Never reuse production caller, incident, contact or responder data in development or staging. Keep environment values out of Git and out of client-visible logs.
 
+The browser clients now require the explicit build-time flag `VITE_FIREBUDDY_BACKEND_ENV=staging` before either Firebase or Supabase can connect. Without that flag, Firebase resolves to the isolated `demo-firebuddy-local` placeholder and Supabase resolves to loopback. A complete URL/key pair alone must not activate a backend. The owner must set this flag only in an isolated staging build after verifying both project identifiers; do not set it in a public demo or production build.
+
 ## 2. Credential response
 
 The repository previously contained a tracked root environment file. Its removal from the current branch does not erase Git history or revoke values already exposed. The repository/account owner must:
@@ -18,6 +20,8 @@ The repository previously contained a tracked root environment file. Its removal
 6. Confirm no replacement secret is present in commits, build artifacts, source maps or client bundles.
 
 ## 3. Staging deployment sequence
+
+The public demo must remain on the default backend-disabled configuration. Staging activation is a separate owner-controlled build, not a public toggle or client-side setting.
 
 1. Confirm the target staging project IDs and named owner.
 2. Configure only staging secrets and provider quotas.
