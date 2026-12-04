@@ -27,13 +27,17 @@ export interface IncidentsState {
 // Remove the legacy persistent incident cache. Incident details and locations
 // must not survive sign-out, browser restarts, or use of a shared device.
 const LEGACY_CACHE_KEY = "firewatch_incidents_cache_v1";
-if (typeof window !== "undefined") {
+
+export function clearLegacyIncidentCache(): void {
+  if (typeof window === "undefined") return;
   try {
     window.localStorage.removeItem(LEGACY_CACHE_KEY);
   } catch {
     // Storage may be disabled; no incident data is written to it anymore.
   }
 }
+
+clearLegacyIncidentCache();
 const MAX_DOCS = 50;
 const RETRY_BASE_MS = 1000;
 const RETRY_MAX_MS = 30000;
