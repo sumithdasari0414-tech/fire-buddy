@@ -7,7 +7,7 @@ import {
   signInWithEmailAndPassword, signOut, type User,
 } from 'firebase/auth';
 import { auth } from './contacts';
-import { supabase } from '@/integrations/supabase/client';
+import { isSupabaseConfigured, supabase } from '@/integrations/supabase/client';
 
 export type StaffRole = 'viewer' | 'responder' | 'dispatcher' | 'admin';
 export const ROLES: StaffRole[] = ['viewer', 'responder', 'dispatcher', 'admin'];
@@ -45,6 +45,9 @@ export const resendVerification = () => auth.currentUser && sendEmailVerificatio
 export const refreshClaims = () => auth.currentUser?.getIdToken(true);
 
 async function callRoles(body: Record<string, unknown>) {
+  if (!isSupabaseConfigured) {
+    throw new Error('Backend services are not configured in this environment. Staff administration is unavailable in this demo.');
+  }
   const u = auth.currentUser;
   if (!u || u.isAnonymous) throw new Error('Sign in with a staff account first.');
   const idToken = await u.getIdToken(true);

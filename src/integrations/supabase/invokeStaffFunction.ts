@@ -1,9 +1,12 @@
 import { FunctionsHttpError } from '@supabase/supabase-js';
 import { auth } from '@/integrations/firebase/contacts';
-import { supabase } from './client';
+import { isSupabaseConfigured, supabase } from './client';
 
 /** Invoke a protected Edge Function with a verified Firebase staff ID token. */
 export async function invokeStaffFunction<T>(functionName: string, body: Record<string, unknown>): Promise<T> {
+  if (!isSupabaseConfigured) {
+    throw new Error('Backend services are not configured in this environment. This demo cannot call protected services.');
+  }
   const user = auth.currentUser;
   if (!user || user.isAnonymous) throw new Error('Sign in with a staff account to use this service.');
   if (!user.emailVerified) throw new Error('Verify your staff email before using this service.');
