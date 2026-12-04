@@ -44,7 +44,7 @@ export function subscribeContacts(uid: string, cb: (c: EmergencyContact[]) => vo
       const x = d.data();
       return { id: d.id, name: x.name, phone: x.phone, relation: x.relation || undefined, source: x.source };
     }));
-  }, onErr);
+  }, () => onErr(new Error('Contacts feed unavailable')));
 }
 
 export async function addContact(uid: string, c: Omit<EmergencyContact, 'id'>) {
