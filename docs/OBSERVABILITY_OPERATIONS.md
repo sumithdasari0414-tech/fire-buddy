@@ -76,3 +76,21 @@ Tune thresholds only after collecting baseline staging traffic.
 - a named owner and documented coverage hours.
 
 Until this evidence exists, hosted monitoring and on-call readiness remain NOT VERIFIED.
+
+
+## Additional privacy and diagnostics hardening — 2026-12-04
+
+- The Firestore incident connection diagnostic now reports only a document count and an error category. It no longer prints incident titles or full incident documents.
+- Audit write failures log only a stable error class; audit subscription errors return a generic UI message rather than forwarding raw provider exception text.
+- These source changes reduce accidental disclosure but do not replace a complete repository-wide log review or hosted staging log inspection.
+- Keep diagnostic artifacts short-lived, access-restricted and synthetic-only. Before uploading an artifact, verify it contains no browser storage, authentication state, request headers, tokens, real records or exact locations.
+
+## Performance acceptance — measure, do not infer
+
+The compressed bundle budgets are enforced by CI, but they are not user-experience measurements. In isolated staging, collect at least 30 representative page loads on a controlled device/network profile and report the 75th percentile for:
+- Largest Contentful Paint (LCP): target at or below 2.5 seconds;
+- Interaction to Next Paint (INP): target at or below 200 milliseconds;
+- Cumulative Layout Shift (CLS): target at or below 0.1;
+- initial JavaScript transfer, route-level chunk transfer and failed/duplicate requests.
+
+These are proposed web-performance targets, not measured FireBuddy results. Record device, browser, network profile, build SHA and sample count. Do not collect user-identifiable telemetry for this exercise. Also test a constrained mobile device and a slow network; investigate long tasks, expensive map/chart rendering, excessive listeners and unbounded realtime subscriptions before considering any budget increase.
