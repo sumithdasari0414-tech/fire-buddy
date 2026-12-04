@@ -13,6 +13,7 @@ import {
   setDoc,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from './client';
+import { assertOperationalWritesUnavailable } from './demoSafety';
 import { COLLECTIONS } from './schema';
 
 export interface StoredEmergencyService {
@@ -45,6 +46,7 @@ export async function saveEmergencyServices(
   services: EmergencyServiceInput[],
   incidentId?: string | null,
 ): Promise<void> {
+  assertOperationalWritesUnavailable();
   if (!isFirebaseConfigured || !services.length) return;
   await Promise.all(
     services.map(async (s) => {
