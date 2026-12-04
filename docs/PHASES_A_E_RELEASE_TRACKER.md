@@ -12,7 +12,7 @@ This tracker is the source of truth for engineering completion. A task is comple
 - Removed the hard-coded Firebase project configuration from the browser source; Firebase and Supabase now require explicit staging-only build opt-in.
 - Disabled caller identity/location, dispatch mutation, responder fleet/GPS, emergency-response recommendations, personal contact collection and staff administration in the public demo.
 - Added configuration regression tests and browser checks for the disabled panels and absence of Firebase backend requests.
-- Added desktop and mobile Chromium viewport E2E execution.
+- Added desktop and mobile Chromium viewport E2E execution (16 demo-safety checks passed on the exact current head).\n- Added a Deno workflow for the shared Edge Function claim policy and request-body size utility; its tests pass on the exact current head. This does not yet test Firebase Admin token verification or hosted Edge Function behavior.
 - Added compressed JavaScript budgets: 100 KiB gzip for the entry and 200 KiB gzip per chunk, enforced by CI.
 - Updated backup/restore and observability runbooks. Hosted backups, restore drills, dashboards and alert routing remain owner/environment work.
 

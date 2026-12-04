@@ -1,27 +1,27 @@
 # FireBuddy release-readiness assessment — 2026-12-04
 
 **Working branch:** `chatgpt/phases-a-e-consolidation`  
-**Reviewed code head:** `e6ba8d97de604bc98f4e9d27a3fdc9af453ba25f4` (exact-head workflows all passed)  
+**Reviewed code head:** `caed5851cbc0beb90c8aad3ea02fff384d1bd8ea4` (exact-head workflows all passed)  
 **Consolidation PR:** [#9](https://github.com/sumithdasari0414-tech/fire-buddy/pull/9) (open, draft; not merged)  
 **Operational release verdict:** NOT ACCEPTED.  
 **Public non-operational demo verdict:** CANDIDATE ONLY — requires exact-head CI to pass and owner review of the public build.
 
 ## Exact-head verification
 
-At commit `e6ba8d97de604bc98f4e9d27a3fdc9af453ba25f4`, all four repository workflows completed successfully:
+At commit `caed5851cbc0beb90c8aad3ea02fff384d1bd8ea4`, all five repository workflows completed successfully:
 
 | Check | Result | Evidence |
 |---|---|---|
-| TypeScript build | PASS | CI run 47340134227 |
-| TypeScript typecheck | PASS | CI run 47340134227 |
-| Unit tests, including Firebase/Supabase config and staff-claim policy tests | PASS | CI run 47340134227 |
-| ESLint | PASS | CI run 47340134227 |
-| Compressed JavaScript bundle budgets | PASS | CI run 47340134227 |
-| Firestore rules emulator | PASS | Run 47340134367 |
-| Supabase disposable migration checks | PASS | Run 47340134260 |
-| Chromium demo-safety E2E | PASS (16 tests: 8 desktop, 8 mobile viewport) | Run 47340134350 |
+| TypeScript build | PASS | CI run 47341507091 |
+| TypeScript typecheck | PASS | CI run 47341507091 |
+| Unit tests, including Firebase/Supabase config and staff-claim policy tests | PASS | CI run 47341507091 |
+| ESLint | PASS | CI run 47341507091 |
+| Compressed JavaScript bundle budgets | PASS | CI run 47341507091 |
+| Firestore rules emulator | PASS | Run 47341507038 |
+| Supabase disposable migration checks | PASS | Run 47341507006 |
+| Chromium demo-safety E2E | PASS (16 tests: 8 desktop, 8 mobile viewport) | Run 47341506993 |\n| Deno shared Edge Function policy/request-body tests | PASS (claim-policy allow/deny cases and streamed request-size boundaries) | Run 47341507106 |
 
-The browser suite verifies the demo notice, locked SOS panel, disabled caller/dispatch/fleet/emergency-response/contact/staff surfaces, absence of Firebase backend requests in the public demo, and not-found routing. These results establish repository-level checks only; they do not prove hosted staging, full workflow integrations, real-device QA, backup restoration or operational readiness.
+The browser suite verifies the demo notice, locked SOS panel, disabled caller/dispatch/fleet/emergency-response/contact/staff surfaces, absence of Firebase backend requests in the public demo, and not-found routing. The Deno suite directly tests the shared pure claim-authorization policy and request-body size utility; it does not exercise Firebase Admin token verification/revocation, Firestore quota transactions, or deployed Edge Functions. These results establish repository-level checks only; they do not prove hosted staging, full workflow integrations, real-device QA, backup restoration or operational readiness.
 
 ## Additional repository-side work in this update
 
@@ -51,7 +51,7 @@ The browser suite verifies the demo notice, locked SOS panel, disabled caller/di
 ### Owner/environment actions
 
 - Rotate/revoke any credentials that may have appeared in historical root `.env` content; review provider access logs and coordinate history cleanup.
-- Identify isolated owner-controlled staging Firebase and Supabase projects.
+- Identify isolated owner-controlled staging Firebase and Supabase projects. Verify the Supabase CLI target/project reference in `supabase/config.toml` and any linked-project state before any CLI operation; do not assume the checked-in project reference is staging.
 - Configure staging-only secrets in provider secret stores. Do not send secret values through chat, issues or commits.
 - Build staging with `VITE_FIREBUDDY_BACKEND_ENV=staging` only after confirming the Firebase project ID and Supabase URL are staging, not production.
 - Deploy reviewed Firestore rules, Supabase migrations and Edge Functions to staging only after owner review.
@@ -61,7 +61,7 @@ The browser suite verifies the demo notice, locked SOS panel, disabled caller/di
 
 ### Engineering verification
 
-- Dedicated Deno Edge Function auth tests for valid, expired, revoked, anonymous, unverified, wrong-role and malformed tokens.
+- Full Deno Edge Function auth tests for valid, expired, revoked, anonymous, unverified, wrong-role and malformed Firebase tokens, including middleware integration and quota-store failure/boundary behavior. The new Deno tests currently cover the pure role-claim policy and request-body size helper only.
 - Synthetic integration tests for complete incident lifecycle, role boundaries, vehicle state, audit history, provider contracts and failure cases.
 - Idempotency, concurrency, outbox, retry, dead-letter and recovery tests against a controlled test environment.
 - Broader accessibility, responsive, browser/mobile and real-device QA. Current Playwright tests are demo-safety smoke tests, not comprehensive workflow acceptance.
