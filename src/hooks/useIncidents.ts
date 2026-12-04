@@ -18,7 +18,7 @@ export interface IncidentsState {
   incidents: Incident[];
   loading: boolean;
   error: string | null;
-  /** True when showing cached data because the live feed is unreachable. */
+  /** True only when Firestore serves an offline in-memory snapshot. */
   stale: boolean;
   status: FeedStatus;
   reload: () => void;
@@ -89,7 +89,7 @@ function startListener() {
         const offline = snap.metadata.fromCache && !navigator.onLine;
         setState({ incidents, status: offline ? "stale" : "live", error: null });
       },
-      (err) => {
+      () => {
         // Do not persist or replay incident records after a failed subscription.
         // Provider details are not exposed to the UI.
         unsubscribe = null;
