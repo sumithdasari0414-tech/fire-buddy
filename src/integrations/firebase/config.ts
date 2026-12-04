@@ -19,12 +19,14 @@ const DEMO_CONFIG: FirebaseOptions = {
  */
 export function resolveFirebaseRuntimeConfig(
   input: Partial<FirebaseOptions>,
+  stagingBackendEnabled = false,
 ): FirebaseRuntimeConfig {
   const apiKey = typeof input.apiKey === 'string' ? input.apiKey.trim() : '';
   const authDomain = typeof input.authDomain === 'string' ? input.authDomain.trim() : '';
   const projectId = typeof input.projectId === 'string' ? input.projectId.trim() : '';
   const appId = typeof input.appId === 'string' ? input.appId.trim() : '';
   const complete = Boolean(
+    stagingBackendEnabled &&
     apiKey && authDomain && projectId && appId &&
     apiKey !== 'demo-placeholder-key' &&
     projectId !== 'demo-firebuddy-local' &&
