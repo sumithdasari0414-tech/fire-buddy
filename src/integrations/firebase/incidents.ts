@@ -8,8 +8,14 @@ import { asLifecycle } from "./vehicles";
 
 export type FirestoreIncident = { id: string } & Record<string, unknown>;
 
+/** Bound client reads so callers cannot accidentally request an unbounded collection scan. */
+export function normalizeIncidentFetchLimit(max: number): number {
+  if (!Number.isFinite(max)) return 50;
+  return Math.min(100, Math.max(1, Math.floor(max)));
+}
+
 export async function fetchIncidents(max = 50): Promise<FirestoreIncident[]> {
-  const snap = await getDocs(query(collection(db, "incidents"), limit(max)));
+  const snap = await getDocs(query(collection(db, "incidents"), limit(normalizeIncidentFetchLimit(max))));
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
