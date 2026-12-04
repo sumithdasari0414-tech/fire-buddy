@@ -98,6 +98,7 @@ These checks establish repository-level evidence only. They do not prove hosted 
 - Added a component test verifying the lifecycle view exposes no mutation buttons.
 - Full exact-head CI and test matrix is pending for these changes. Until it passes, this is implemented but not yet release-verified.
 - Removed the application-managed `localStorage` incident cache and clear the legacy cache key on module load; failed feeds clear displayed records and expose a generic error. Added privacy regression tests.
+- Extended the hard-stop write guard to station-alert creation, nearby-facility cache writes and personal emergency-contact add/update/delete. Dispatch, vehicle, station and emergency-service feed errors are sanitized before reaching UI callbacks.
 
 ## Remaining blockers
 
