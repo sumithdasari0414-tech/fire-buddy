@@ -32,4 +32,4 @@ jobs:
         with:
           deno-version: v2.2.7
       - name: Run shared Edge Function policy tests
-        run: deno test --no-check supabase/functions/_shared/requestBody_test.ts supabase/functions/_shared/staffAuthorizationPolicy_test.ts
+        run: deno test supabase/functions/_shared/requestBody_test.ts supabase/functions/_shared/staffAuthorizationPolicy_test.ts
