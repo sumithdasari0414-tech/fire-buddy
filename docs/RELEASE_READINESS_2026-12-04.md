@@ -1,7 +1,7 @@
 # FireBuddy release-readiness assessment — 2026-12-04
 
 **Working branch:** `chatgpt/phases-a-e-consolidation`  
-**Reviewed code head:** `caed5851cbc0beb90c8aad3ea02fff384d1bd8ea` (exact-head workflows all passed)  
+**Reviewed code head:** `d98d3f74edda73d8d802cf6f79833cfe0f0ae83d` (all five workflow groups passed on this exact code head)
 **Consolidation PR:** [#9](https://github.com/sumithdasari0414-tech/fire-buddy/pull/9) (open, draft; not merged)  
 **Operational release verdict:** NOT ACCEPTED.  
 **Public non-operational demo verdict:** CANDIDATE ONLY — requires exact-head CI to pass and owner review of the public build.
@@ -12,17 +12,17 @@ At commit `caed5851cbc0beb90c8aad3ea02fff384d1bd8ea`, all five repository workfl
 
 | Check | Result | Evidence |
 |---|---|---|
-| TypeScript build | PASS | CI run 47341507091 |
-| TypeScript typecheck | PASS | CI run 47341507091 |
-| Unit tests, including Firebase/Supabase config and staff-claim policy tests | PASS | CI run 47341507091 |
-| ESLint | PASS | CI run 47341507091 |
-| Compressed JavaScript bundle budgets | PASS | CI run 47341507091 |
-| Firestore rules emulator | PASS | Run 47341507038 |
-| Supabase disposable migration checks | PASS | Run 47341507006 |
-| Chromium demo-safety E2E | PASS (16 tests: 8 desktop, 8 mobile viewport) | Run 47341506993 |
-| Deno shared Edge Function policy/request-body tests | PASS (claim-policy allow/deny cases and streamed request-size boundaries) | Run 47341507106 |
+| TypeScript build | PASS | CI run 47342971681 |
+| TypeScript typecheck | PASS | CI run 47342971681 |
+| Unit tests, including Firebase/Supabase config and staff-claim policy tests | PASS | CI run 47342971681 |
+| ESLint | PASS | CI run 47342971681 |
+| Compressed JavaScript bundle budgets | PASS | CI run 47342971681 |
+| Firestore rules emulator | PASS | Run 47342971547 |
+| Supabase disposable migration checks | PASS | Run 47342971775 |
+| Chromium demo-safety E2E | PASS (16 tests: 8 desktop, 8 mobile viewport) | Run 47342971537 |
+| Deno Edge Function typecheck and policy tests | PASS (shared auth middleware, firebase-roles, five provider functions; claim-policy and request-body tests) | Run 47342971551 |
 
-The browser suite verifies the demo notice, locked SOS panel, disabled caller/dispatch/fleet/emergency-response/contact/staff surfaces, absence of Firebase backend requests in the public demo, and not-found routing. The Deno suite directly tests the shared pure claim-authorization policy and request-body size utility; it does not exercise Firebase Admin token verification/revocation, Firestore quota transactions, or deployed Edge Functions. These results establish repository-level checks only; they do not prove hosted staging, full workflow integrations, real-device QA, backup restoration or operational readiness.
+The browser suite verifies the demo notice, locked SOS panel, disabled caller/dispatch/fleet/emergency-response/contact/staff surfaces, absence of Firebase backend requests in the public demo, and not-found routing. The Deno workflow type-checks the shared Firebase authorization middleware, `firebase-roles`, and the five Firebase-authenticated provider functions, and tests the shared pure claim-authorization policy and request-body size utility. It does not execute Firebase Admin token verification/revocation against a live identity service, exercise Firestore quota transactions, or test deployed Edge Functions. These results establish repository-level checks only; they do not prove hosted staging, full workflow integrations, real-device QA, backup restoration or operational readiness.
 
 ## Additional repository-side work in this update
 
@@ -46,6 +46,14 @@ The browser suite verifies the demo notice, locked SOS panel, disabled caller/di
 - Backup/restore runbook now explicitly distinguishes CI/migration checks from real database backups and includes a restore evidence record.
 - Observability runbook documents the implemented CI diagnostics and future staging signals/alert thresholds.
 - No hosted backup schedule, provider restore, disaster-recovery drill, hosted dashboard, alert routing or on-call coverage has been configured or verified.
+
+
+## Additional hardening in the 2026-12-04 follow-up
+
+- Fixed a runtime default-role reference in `authorizeStaff`: the default allowlist now uses the imported `STAFF_ROLES` constant. The Deno type-check workflow now checks the shared middleware and all five Firebase-authenticated provider functions plus `firebase-roles`.
+- Sanitized exception responses from NASA FIRMS, translation, routing and nearby-services provider proxies. In particular, NASA FIRMS and Google Translation provider failures must not echo exception messages that could contain secret-bearing request URLs.
+- Staff client claim-read failures now clear the local role and vehicle claim state rather than leaving stale privileged claims visible. Server-side authorization remains authoritative.
+- Exact-head CI, Firestore emulator, Supabase migration, browser demo-safety and Deno workflows all passed on the reviewed code head above.
 
 ## Remaining blockers
 

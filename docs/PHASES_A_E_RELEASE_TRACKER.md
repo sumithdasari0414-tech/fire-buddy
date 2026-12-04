@@ -12,7 +12,10 @@ This tracker is the source of truth for engineering completion. A task is comple
 - Removed the hard-coded Firebase project configuration from the browser source; Firebase and Supabase now require explicit staging-only build opt-in.
 - Disabled caller identity/location, dispatch mutation, responder fleet/GPS, emergency-response recommendations, personal contact collection and staff administration in the public demo.
 - Added configuration regression tests and browser checks for the disabled panels and absence of Firebase backend requests.
-- Added desktop and mobile Chromium viewport E2E execution (16 demo-safety checks passed on the exact current head).\n- Added a Deno workflow for the shared Edge Function claim policy and request-body size utility; its tests pass on the exact current head. This does not yet test Firebase Admin token verification or hosted Edge Function behavior.
+- Added desktop and mobile Chromium viewport E2E execution (16 demo-safety checks passed on the exact current head).\n- Added a Deno workflow that type-checks the shared Firebase authorization middleware, `firebase-roles`, and five Firebase-authenticated provider functions; shared claim-policy and request-body tests pass. It does not exercise live Firebase Admin token verification/revocation or hosted Edge Function behavior.
+- Fixed an undefined default-role reference in `authorizeStaff` by using `STAFF_ROLES`; this is now covered by type-checking the actual middleware.
+- Sanitized provider exception responses for NASA FIRMS, translation, routing and nearby-services functions to avoid echoing secret-bearing URLs.
+- Made staff client claim-read failures fail closed by clearing role and vehicle claims in the UI state.
 - Added compressed JavaScript budgets: 100 KiB gzip for the entry and 200 KiB gzip per chunk, enforced by CI.
 - Updated backup/restore and observability runbooks. Hosted backups, restore drills, dashboards and alert routing remain owner/environment work.
 
@@ -135,6 +138,10 @@ Repository preparation is not deployment approval.
 - Added desktop and mobile Chromium viewport E2E execution.
 - Added compressed JavaScript budgets: 100 KiB gzip for the entry and 200 KiB gzip per chunk, enforced by CI.
 - Updated backup/restore and observability runbooks. Hosted backups, restore drills, dashboards and alert routing remain owner/environment work.
+
+## Exact-head verification — 2026-12-04
+
+Reviewed code head: `d98d3f74edda73d8d802cf6f79833cfe0f0ae83d`. All five workflow groups passed: CI `47342971681`, Firestore emulator `47342971547`, Supabase migrations `47342971775`, browser demo-safety E2E `47342971537`, and Deno Edge Function typecheck/policy tests `47342971551`.
 
 ## Non-negotiable safety boundary
 
