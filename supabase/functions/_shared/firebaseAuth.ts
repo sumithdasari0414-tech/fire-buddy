@@ -42,7 +42,7 @@ async function rateLimit(uid: string, functionName: string, maxPerMinute: number
 export async function authorizeStaff(
   req: Request,
   functionName: string,
-  allowedRoles: StaffRole[] | undefined = ROLES,
+  allowedRoles: readonly StaffRole[] | undefined = STAFF_ROLES,
   maxPerMinute = 30,
 ): Promise<{ principal: StaffPrincipal | null; response: Response | null }> {
   if (req.method !== 'POST') return { principal: null, response: deny(405, 'Method not allowed') };
