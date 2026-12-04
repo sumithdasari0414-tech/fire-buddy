@@ -18,7 +18,7 @@ export function FireDetectionPanel({ demoMode = true }: {
   const [isSimulating, setIsSimulating] = useState(false);
   const [voiceEnabled, setVoiceEnabled] = useState(true);
   const [alarmPlaying, setAlarmPlaying] = useState(false);
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const alarmRef = useRef<{ stop: () => void } | null>(null);
 
   const speak = useCallback((text: string) => {
