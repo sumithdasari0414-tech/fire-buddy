@@ -27,5 +27,18 @@ jobs:
           bun-version: 1.4.5
       - name: Verify locked dependency graph
         run: bun install --frozen-lockfile
+      - name: Fail on high or critical production dependency advisories
+        if: always()
+        run: bun audit --prod --audit-level=high
+      - name: Generate an in-range remediation plan without modifying the lockfile
+        if: always()
+        run: bun audit fix --dry-run --json > dependency-remediation-plan.json || true
+      - name: Upload dependency audit and remediation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-security-evidence
+          path: dependency-remediation-plan.json
+          if-no-files-found: warn
       - name: Fail on high or critical dependency advisories
         run: bun audit --audit-level=high
