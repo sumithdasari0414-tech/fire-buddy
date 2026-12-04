@@ -89,6 +89,15 @@ The dependency audit completed a frozen-lockfile install and found no known advi
 
 These checks establish repository-level evidence only. They do not prove hosted staging, real-device performance, actual backup restoration, hosted monitoring, complete business workflow acceptance or operational emergency-response safety. A documentation-only follow-up will trigger another exact-head run.
 
+
+## Next engineering session — operational write boundary
+
+- Replaced incident lifecycle mutation controls with a read-only timeline in the non-operational demo.
+- Added a hard-stop guard to incident lifecycle writes, dispatch mutations, and responder vehicle GPS/status writes. These functions now reject even if Firebase configuration is present.
+- Added regression tests that mock Firebase as configured and assert each protected write method rejects before any Firestore operation.
+- Added a component test verifying the lifecycle view exposes no mutation buttons.
+- Full exact-head CI and test matrix is pending for these changes. Until it passes, this is implemented but not yet release-verified.
+
 ## Remaining blockers
 
 ### Owner/environment actions
