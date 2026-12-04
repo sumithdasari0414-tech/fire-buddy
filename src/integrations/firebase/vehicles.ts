@@ -110,6 +110,7 @@ export async function reportVehicleLocation(
 }
 
 export async function setVehicleStatus(vehicleId: string, status: LifecycleStatus): Promise<void> {
+  assertOperationalWritesUnavailable();
   if (!isFirebaseConfigured) throw new Error('Firebase is not configured');
   if (!/^[A-Za-z0-9_-]{1,80}$/.test(vehicleId)) throw new Error('Invalid vehicle ID');
   await setDoc(doc(db, 'vehicles', vehicleId), { status, 'updated at': serverTimestamp() }, { merge: true });
