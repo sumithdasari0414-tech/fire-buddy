@@ -56,11 +56,18 @@ The regular `Dependency security audit` workflow is non-mutating. It:
 
 The separate remediation-preview workflow only runs for an explicitly marked dependency-remediation commit or manual dispatch. It does not silently rewrite dependencies during ordinary CI.
 
-## Exact-commit verification still required
+## Exact-commit verification
 
-The candidate passed its tests and audits before the generated package manifest and lockfile were committed. The committed dependency graph is now being checked by the standard frozen-lockfile workflow and the full repository matrix on the latest PR head. A previous run on the pre-lockfile candidate commit failed during dependency installation because the new manifest and generated lockfile had not yet been committed; those skipped tests are not evidence of application test failures.
+The committed dependency graph was verified on branch head `d7959be1eb911ff3c60f762110734d9f37cd1343`:
 
-Do not consider the dependency task fully closed until the standard audit and all repository workflows pass on the same exact PR head.
+- Frozen lockfile install and low-severity production/full-graph audits passed in run `47347983459`.
+- TypeScript build, typecheck, unit tests, ESLint and compressed bundle budget passed in CI run `47347983515`.
+- Browser demo-safety tests passed in run `47347983506`.
+- Firestore emulator tests passed in run `47347983470`.
+- Supabase migration and SOS-lockdown tests passed in run `47347983646`.
+- Deno authorization middleware typecheck and shared policy tests passed in run `47347983514`.
+
+The current branch remains a draft PR. Any later source, manifest, lockfile or workflow change must be verified again on its exact resulting head.
 
 ## Safety boundary
 
