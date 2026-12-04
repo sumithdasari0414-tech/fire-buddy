@@ -74,31 +74,32 @@ The browser suite verifies the demo notice, locked SOS panel, disabled caller/di
 
 ## Current exact-head verification status
 
-The committed dependency graph and repository workflow matrix passed on branch head `d7959be1eb911ff3c60f762110734d9f37cd1343`:
+The latest repository workflow matrix passed on branch head `16f1461036ccc6bb87cc24b322e28dab5747fcc0`:
 
 | Workflow | Run | Result |
 |---|---:|---|
-| CI: typecheck, build, unit tests, ESLint and bundle budget | `47347983515` | Pass |
-| Browser demo-safety smoke tests | `47347983506` | Pass |
-| Firestore rules emulator | `47347983470` | Pass |
-| Supabase migration and SOS-lockdown checks | `47347983646` | Pass |
-| Deno Edge Function policy/typecheck | `47347983514` | Pass |
-| Dependency audit: frozen lockfile, production and full graph at low severity | `47347983459` | Pass |
+| CI: TypeScript, unit tests, ESLint, build and bundle budget | `47350678872` | Pass |
+| Browser demo-safety smoke tests | `47350679022` | Pass |
+| Firestore rules emulator | `47350678908` | Pass |
+| Supabase migrations and SOS lockdown | `47350678950` | Pass |
+| Deno authorization policy/typecheck | `47350678962` | Pass |
+| Dependency audit: frozen lockfile, production and full graph at low severity | `47350678898` | Pass |
 
-The dependency audit completed a frozen-lockfile install and found no known advisories at low severity or above in either production dependencies or the full dependency graph. The separate candidate remediation workflow `47347742422` also passed typecheck, 48 unit tests, lint, build and both low-threshold audits before committing the generated manifest and lockfile.
+CI reports **58 unit tests passed across 12 test files**, plus successful TypeScript typecheck/build, ESLint and bundle budget. The dependency audit completed a frozen-lockfile install and found no known advisories at low severity or above in production or the full dependency graph.
 
-These checks establish repository-level evidence only. They do not prove hosted staging, real-device performance, actual backup restoration, hosted monitoring, complete business workflow acceptance or operational emergency-response safety. A documentation-only follow-up will trigger another exact-head run.
+These are repository-level checks. They do not prove hosted staging, real-device performance, actual backup restoration, hosted monitoring, complete business workflow acceptance or operational emergency-response safety.
 
+## Next engineering session — safety, privacy and write-boundary hardening
 
-## Next engineering session — operational write boundary
-
-- Replaced incident lifecycle mutation controls with a read-only timeline in the non-operational demo.
-- Added a hard-stop guard to incident lifecycle writes, dispatch mutations, and responder vehicle GPS/status writes. These functions now reject even if Firebase configuration is present.
-- Added regression tests that mock Firebase as configured and assert each protected write method rejects before any Firestore operation.
+- Replaced incident lifecycle mutation controls with a read-only timeline.
+- Added a hard-stop guard to incident lifecycle changes, dispatch request/approval/rejection/completion/external-reference writes, responder GPS/status updates, station-alert creation, nearby-facility cache writes and personal emergency-contact add/update/delete.
+- Regression tests use synthetic IDs and a mocked Firebase client marked as configured to verify these methods reject before Firestore operations.
 - Added a component test verifying the lifecycle view exposes no mutation buttons.
-- Full exact-head CI and test matrix is pending for these changes. Until it passes, this is implemented but not yet release-verified.
-- Removed the application-managed `localStorage` incident cache and clear the legacy cache key on module load; failed feeds clear displayed records and expose a generic error. Added privacy regression tests.
-- Extended the hard-stop write guard to station-alert creation, nearby-facility cache writes and personal emergency-contact add/update/delete. Dispatch, vehicle, station and emergency-service feed errors are sanitized before reaching UI callbacks.
+- Removed the application-managed `localStorage` incident cache, clear the legacy cache key on module load, and ensure failed feeds clear displayed records and expose generic errors.
+- Sanitized dispatch, vehicle, station, emergency-service and contact feed errors, and redacted provider exception details from related diagnostic logs.
+- Added regression tests for cache removal, absence of persistent incident writes, generic error reporting and the disabled write boundary.
+
+The latest exact-head CI, browser, Firestore, Supabase, Deno and dependency-audit workflows all passed. No production deployment or real emergency workflow activation occurred.
 
 ## Remaining blockers
 
@@ -119,7 +120,6 @@ These checks establish repository-level evidence only. They do not prove hosted 
 - Synthetic integration tests for complete incident lifecycle, role boundaries, vehicle state, audit history, provider contracts and failure cases.
 - Idempotency, concurrency, outbox, retry, dead-letter and recovery tests against a controlled test environment.
 - Broader accessibility, responsive, browser/mobile and real-device QA. Current Playwright tests are demo-safety smoke tests, not comprehensive workflow acceptance.
-- Revalidate the committed dependency graph on the latest exact head using the strict low-severity audit workflow.
 - Hosted staging failure-injection tests and backup/restore verification.
 
 ### Release approval
