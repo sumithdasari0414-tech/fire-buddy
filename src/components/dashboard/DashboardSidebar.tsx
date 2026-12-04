@@ -79,7 +79,7 @@ export function DashboardSidebar({ activeTab, onTabChange, citySelector }: {
             )}
           >
             <item.icon className={cn('w-4 h-4 flex-shrink-0', activeTab === item.id && 'text-primary')} />
-            {!collapsed && <span className="truncate">{t(`nav.${item.id}`) || item.label}</span>}
+            {!collapsed && <span className="truncate">{['map', 'dispatch', 'vehicles', 'callers', 'tollfree'].includes(item.id) ? item.label : t(`nav.${item.id}`)}</span>}
             {item.badge && !collapsed && (
               <span className="ml-auto flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">{item.badge}</span>
             )}
