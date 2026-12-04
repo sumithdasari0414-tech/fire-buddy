@@ -29,7 +29,8 @@ function admin() {
   try {
     return initializeApp({ credential: cert(JSON.parse(raw)) });
   } catch (error) {
-    console.error('Firebase Admin configuration is invalid:', error);
+    const errorName = error instanceof Error ? error.name : 'UnknownError';
+    console.error(`Firebase Admin configuration is invalid [${errorName}]`);
     return null;
   }
 }
@@ -124,7 +125,13 @@ Deno.serve(async (req) => {
   if (body.action === 'bootstrap') {
     const allowed = (Deno.env.get('FIREBASE_BOOTSTRAP_ADMIN_EMAIL') ?? '').trim().toLowerCase();
     if (!allowed || caller.email?.toLowerCase() !== allowed) return json({ error: 'Not the designated first admin.' }, 403);
-    if (await hasAdmin(auth)) return json({ error: 'An active verified admin already exists.' }, 409);
+    try {
+      if (await hasAdmin(auth)) return json({ error: 'An active verified admin already exists.' }, 409);
+    } catch (error) {
+      const errorName = error instanceof Error ? error.name : 'UnknownError';
+      console.error(`Unable to verify existing administrator state [${errorName}]`);
+      return json({ error: 'Administrator state could not be verified. Retry after the identity service is available.' }, 503);
+    }
 
     const lockRef = db.collection('systemLocks').doc('firstAdmin');
     try {
@@ -152,7 +159,8 @@ Deno.serve(async (req) => {
       await lockRef.update({ status: 'completed', completedAt: FieldValue.serverTimestamp() });
       return json({ ok: true });
     } catch (error) {
-      console.error('First-admin bootstrap failed; lock retained for operator review:', error);
+      const errorName = error instanceof Error ? error.name : 'UnknownError';
+      console.error(`First-admin bootstrap failed; lock retained for operator review [${errorName}]`);
       try { await lockRef.update({ status: 'failed', failedAt: FieldValue.serverTimestamp() }); } catch { /* preserve original failure */ }
       return json({ error: 'First-admin setup did not complete. An operator must review the bootstrap lock and audit state.' }, 500);
     }
@@ -161,25 +169,40 @@ Deno.serve(async (req) => {
   if (caller.role !== 'admin') return json({ error: 'Admin role required.' }, 403);
 
   if (body.action === 'list') {
-    const users = [];
-    let page = await auth.listUsers(1000);
-    for (;;) {
-      users.push(...page.users);
-      if (!page.pageToken) break;
-      page = await auth.listUsers(1000, page.pageToken);
+    try {
+      const users = [];
+      let page = await auth.listUsers(1000);
+      for (;;) {
+        users.push(...page.users);
+        if (!page.pageToken) break;
+        page = await auth.listUsers(1000, page.pageToken);
+      }
+      return json({
+        users: users.filter((u) => u.email).map((u) => ({
+          uid: u.uid, email: u.email ?? null, emailVerified: u.emailVerified, disabled: u.disabled,
+          role: (u.customClaims?.role as string) ?? null,
+          vehicleId: (u.customClaims?.vehicleId as string) ?? null,
+        })),
+      });
+    } catch (error) {
+      const errorName = error instanceof Error ? error.name : 'UnknownError';
+      console.error(`Staff directory lookup failed [${errorName}]`);
+      return json({ error: 'Staff directory is temporarily unavailable.' }, 503);
     }
-    return json({
-      users: users.filter((u) => u.email).map((u) => ({
-        uid: u.uid, email: u.email ?? null, emailVerified: u.emailVerified, disabled: u.disabled,
-        role: (u.customClaims?.role as string) ?? null,
-        vehicleId: (u.customClaims?.vehicleId as string) ?? null,
-      })),
-    });
   }
 
   let target;
-  try { target = await auth.getUserByEmail(body.email); }
-  catch { return json({ error: 'No account with that email.' }, 404); }
+  try {
+    target = await auth.getUserByEmail(body.email);
+  } catch (error) {
+    const code = typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code)
+      : '';
+    if (code === 'auth/user-not-found') return json({ error: 'No account with that email.' }, 404);
+    const errorName = error instanceof Error ? error.name : 'UnknownError';
+    console.error(`Staff account lookup failed [${errorName}]`);
+    return json({ error: 'Staff account lookup is temporarily unavailable.' }, 503);
+  }
   if (target.uid === caller.uid && body.role !== 'admin') {
     return json({ error: 'Admins cannot remove their own admin role.' }, 400);
   }
@@ -207,7 +230,8 @@ Deno.serve(async (req) => {
       metadata: { role: body.role, vehicleId: body.role === 'responder' ? body.vehicleId : null },
     });
   } catch (error) {
-    console.error('Role change or audit write failed:', error);
+    const errorName = error instanceof Error ? error.name : 'UnknownError';
+    console.error(`Role change or audit write failed [${errorName}]`);
     return json({ error: 'Role update could not be fully confirmed. Verify the account claims and audit log before retrying.' }, 500);
   }
   return json({ ok: true });
