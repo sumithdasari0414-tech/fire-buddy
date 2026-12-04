@@ -2,6 +2,7 @@
 // unverified → acknowledged → verified → dispatched → en_route → arrived → resolved
 import { doc, serverTimestamp, updateDoc } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from './client';
+import { assertOperationalWritesUnavailable } from './demoSafety';
 import { LIFECYCLE, type LifecycleStatus } from './vehicles';
 
 export { LIFECYCLE };
@@ -24,6 +25,7 @@ export async function setIncidentStatus(
   status: LifecycleStatus,
   meta: Partial<AcknowledgeMeta> = {},
 ): Promise<void> {
+  assertOperationalWritesUnavailable();
   if (!isFirebaseConfigured) throw new Error('Firebase is not configured');
   const payload: Record<string, unknown> = { status, 'status updated at': serverTimestamp() };
   if (meta.stationId) payload['acknowledged by station'] = meta.stationId;
