@@ -83,3 +83,12 @@ This is repository-level defence in depth, not a substitute for backend security
 - Failed incident-feed subscriptions now clear the in-memory incident list and return a generic `Incident feed unavailable` message rather than exposing raw provider exception details.
 - Added tests for legacy cache removal, absence of new persistent writes, and generic error reporting.
 - Firestore SDK in-memory offline snapshots may still be shown while the SDK reports an offline cache state; this is not a persistent application-managed browser cache.
+
+### Additional client-side write paths and error disclosure
+
+The hard-stop guard also covers:
+- Station-alert creation.
+- Nearby-facility cache writes.
+- Personal emergency-contact add, update and delete operations.
+
+Dispatch, vehicle, station and emergency-service feed subscriptions now return generic user-facing errors instead of forwarding raw provider exception messages. These protections are exercised with synthetic fixtures and mocked Firebase dependencies where applicable.
