@@ -10,6 +10,7 @@ import { nextStatus, setIncidentStatus } from "@/integrations/firebase/lifecycle
 import { severityFromFrp } from "@/integrations/firebase/firms";
 import { mapFirestoreIncident, normalizeIncidentFetchLimit } from "@/integrations/firebase/incidents";
 import { asLifecycle, isValidVehicleFix, mapVehicle } from "@/integrations/firebase/vehicles";
+import { normalizeAuditLogLimit } from "@/integrations/firebase/audit";
 
 describe("incident lifecycle", () => {
   it("requires dispatcher approval (dispatch_ready) before dispatched", () => {
@@ -30,6 +31,16 @@ describe("FIRMS severity from fire radiative power", () => {
   it("treats missing FRP as low unless confidence is high", () => {
     expect(severityFromFrp(null, "nominal")).toBe("low");
     expect(severityFromFrp(null, "high")).toBe("medium");
+  });
+});
+
+describe("audit feed reads", () => {
+  it("bounds audit subscription page sizes", () => {
+    expect(normalizeAuditLogLimit(100)).toBe(100);
+    expect(normalizeAuditLogLimit(900)).toBe(500);
+    expect(normalizeAuditLogLimit(0)).toBe(1);
+    expect(normalizeAuditLogLimit(-2)).toBe(1);
+    expect(normalizeAuditLogLimit(Number.NaN)).toBe(100);
   });
 });
 
