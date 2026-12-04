@@ -2,8 +2,7 @@
 // secure `route-matrix` backend function. Recomputes whenever real coordinates
 // change (e.g. a vehicle reports a new GPS fix). Nothing is estimated locally.
 import { useEffect, useMemo, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { FunctionsHttpError } from '@supabase/supabase-js';
+import { invokeStaffFunction } from '@/integrations/supabase/invokeStaffFunction';
 
 export interface MatrixOrigin {
   key: string;
@@ -60,34 +59,23 @@ export function useRouteMatrix(
     let cancelled = false;
     setLoading(true);
     setError(null);
-    supabase.functions
-      .invoke('route-matrix', {
-        body: {
-          destination: { lat: destination.lat, lng: destination.lng },
-          origins: usable.map((o) => ({ key: o.key, point: o.point })),
-        },
-      })
-      .then(async ({ data, error: err }) => {
+    invokeStaffFunction<{ results: Array<MatrixEntry & { key: string }> }>('route-matrix', {
+      destination: { lat: destination.lat, lng: destination.lng },
+      origins: usable.map((o) => ({ key: o.key, point: o.point })),
+    })
+      .then((data) => {
         if (cancelled) return;
-        if (err) {
-          let message = err.message;
-          if (err instanceof FunctionsHttpError) {
-            const text = await err.context.text();
-            try {
-              message = JSON.parse(text).error ?? text;
-            } catch {
-              message = text || message;
-            }
-          }
-          setEntries({});
-          setError(message);
-        } else {
-          const next: Record<string, MatrixEntry> = {};
-          for (const r of (data?.results ?? []) as Array<MatrixEntry & { key: string }>) {
-            next[r.key] = { distanceMeters: r.distanceMeters, durationSeconds: r.durationSeconds };
-          }
-          setEntries(next);
+        const next: Record<string, MatrixEntry> = {};
+        for (const result of data.results ?? []) {
+          next[result.key] = { distanceMeters: result.distanceMeters, durationSeconds: result.durationSeconds };
         }
+        setEntries(next);
+        setLoading(false);
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return;
+        setEntries({});
+        setError(err instanceof Error ? err.message : 'Route matrix unavailable');
         setLoading(false);
       });
     return () => {

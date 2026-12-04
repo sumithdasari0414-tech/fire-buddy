@@ -49,7 +49,8 @@ export async function writeAuditLog(input: AuditInput): Promise<void> {
       'created at': serverTimestamp(),
     });
   } catch (err) {
-    console.error('[audit] Failed to write audit log:', err);
+    const errorName = err instanceof Error ? err.name : 'UnknownError';
+    console.error(`[audit] Failed to write audit log [${errorName}]`);
   }
 }
 
@@ -71,6 +72,12 @@ export function mapAuditLog(id: string, data: Record<string, unknown>): AuditLog
   };
 }
 
+/** Bound audit feed reads to a finite page. */
+export function normalizeAuditLogLimit(max: number): number {
+  if (!Number.isFinite(max)) return 100;
+  return Math.min(500, Math.max(1, Math.floor(max)));
+}
+
 /** Realtime subscription to the newest audit entries. */
 export function subscribeAuditLogs(
   onData: (logs: AuditLog[]) => void,
@@ -83,12 +90,12 @@ export function subscribeAuditLogs(
   }
   try {
     return onSnapshot(
-      query(collection(db, COLLECTIONS.auditLogs), orderBy('created at', 'desc'), limit(max)),
+      query(collection(db, COLLECTIONS.auditLogs), orderBy('created at', 'desc'), limit(normalizeAuditLogLimit(max))),
       (snap) => onData(snap.docs.map((d) => mapAuditLog(d.id, d.data()))),
-      (err) => onError(err instanceof Error ? err.message : 'Audit feed unavailable'),
+      () => onError('Audit feed unavailable'),
     );
-  } catch (err) {
-    onError(err instanceof Error ? err.message : 'Audit feed unavailable');
+  } catch {
+    onError('Audit feed unavailable');
     return () => {};
   }
 }

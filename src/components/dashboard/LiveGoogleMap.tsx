@@ -129,7 +129,7 @@ export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: st
       hasPoint = true;
     });
 
-    incidents.forEach((inc) => {
+    incidents.filter((inc) => inc.locationVerified !== false && Number.isFinite(inc.location.lat) && Number.isFinite(inc.location.lng)).forEach((inc) => {
       const marker = new maps.Marker({
         position: { lat: inc.location.lat, lng: inc.location.lng },
         map,
@@ -203,7 +203,7 @@ export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: st
     const pending = vehicles.filter((v) => v.location && v.assignedIncidentId);
     pending.forEach(async (v) => {
       const incident = incidents.find((i) => i.id === v.assignedIncidentId);
-      if (!incident) return;
+      if (!incident || incident.locationVerified === false || !Number.isFinite(incident.location.lat) || !Number.isFinite(incident.location.lng)) return;
       try {
         const route = await computeRoute(v.location!, { lat: incident.location.lat, lng: incident.location.lng });
         if (cancelled || !route.polyline) return;

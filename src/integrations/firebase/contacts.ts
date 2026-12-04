@@ -6,6 +6,7 @@ import {
   addDoc, collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, updateDoc, where,
 } from 'firebase/firestore';
 import { db, firebaseApp } from './client';
+import { assertOperationalWritesUnavailable } from './demoSafety';
 
 export interface EmergencyContact {
   id: string;
@@ -43,10 +44,11 @@ export function subscribeContacts(uid: string, cb: (c: EmergencyContact[]) => vo
       const x = d.data();
       return { id: d.id, name: x.name, phone: x.phone, relation: x.relation || undefined, source: x.source };
     }));
-  }, onErr);
+  }, () => onErr(new Error('Contacts feed unavailable')));
 }
 
 export async function addContact(uid: string, c: Omit<EmergencyContact, 'id'>) {
+  assertOperationalWritesUnavailable();
   await addDoc(col, {
     ownerUid: uid, name: c.name.trim().slice(0, 80), phone: cleanPhone(c.phone),
     relation: (c.relation || '').trim().slice(0, 40), source: c.source,
@@ -55,13 +57,17 @@ export async function addContact(uid: string, c: Omit<EmergencyContact, 'id'>) {
 }
 
 export async function updateContact(id: string, c: Pick<EmergencyContact, 'name' | 'phone' | 'relation'>) {
+  assertOperationalWritesUnavailable();
   await updateDoc(doc(db, 'emergencyContacts', id), {
     name: c.name.trim().slice(0, 80), phone: cleanPhone(c.phone),
     relation: (c.relation || '').trim().slice(0, 40), updatedAt: serverTimestamp(),
   });
 }
 
-export const removeContact = (id: string) => deleteDoc(doc(db, 'emergencyContacts', id));
+export async function removeContact(id: string): Promise<void> {
+  assertOperationalWritesUnavailable();
+  await deleteDoc(doc(db, 'emergencyContacts', id));
+}
 
 // ---- Contact Picker API (Chrome on Android only; user-initiated, per-selection) ----
 type PickerContact = { name?: string[]; tel?: string[] };

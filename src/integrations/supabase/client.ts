@@ -2,14 +2,18 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 import { brokeredPreviewStorage } from './previewAuthStorage';
+import { resolveSupabaseRuntimeConfig } from './config';
 
-const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
-const SUPABASE_PUBLISHABLE_KEY = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+const runtimeConfig = resolveSupabaseRuntimeConfig(
+  import.meta.env.VITE_SUPABASE_URL,
+  import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+  import.meta.env.VITE_FIREBUDDY_BACKEND_ENV === 'staging',
+);
 
-// Import the supabase client like this:
-// import { supabase } from "@/integrations/supabase/client";
+/** False in local/demo builds without explicit backend configuration. */
+export const isSupabaseConfigured = runtimeConfig.configured;
 
-export const supabase = createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
+export const supabase = createClient<Database>(runtimeConfig.url, runtimeConfig.publishableKey, {
   auth: {
     storage: brokeredPreviewStorage(),
     persistSession: true,

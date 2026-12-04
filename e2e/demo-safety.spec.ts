@@ -1,0 +1,86 @@
+import { expect, test } from '@playwright/test';
+
+test.beforeEach(async ({ page }) => {
+  page.on('pageerror', error => console.error('[browser-pageerror]', error.stack || error.message));
+  page.on('console', message => {
+    if (message.type() === 'error') console.error('[browser-console]', message.text());
+  });
+});
+
+test('home page identifies FireBuddy as a non-operational demo', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const root = page.locator('#root');
+  console.log('[browser-smoke] root child count:', await root.locator(':scope > *').count());
+  console.log('[browser-smoke] root text:', (await root.innerText().catch(() => '')).slice(0, 1000));
+  await expect(page).toHaveTitle(/FireBuddy — Non-operational demo/);
+  await expect(page.getByRole('note', { name: 'Demo safety notice' })).toContainText('NOT FOR EMERGENCY USE');
+  await expect(page.getByText('FIREBUDDY', { exact: true })).toBeVisible();
+});
+
+test('SOS panel remains unavailable in the browser UI', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: /SOS Alerts/i }).click();
+  await expect(page.getByText('SOS feed unavailable')).toBeVisible();
+  await expect(page.getByText(/No caller names, phone numbers, locations, or SOS records are displayed here/i)).toBeVisible();
+});
+
+test('unknown routes show the not-found page', async ({ page }) => {
+  await page.goto('/this-route-does-not-exist', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('heading', { name: '404' })).toBeVisible();
+});
+
+test('caller tracking preview never exposes identity or location data', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Caller UI Preview' }).click();
+  await expect(page.getByRole('heading', { name: 'Caller tracking is unavailable' })).toBeVisible();
+  await expect(page.getByText(/does not collect, display, or process caller identities/i)).toBeVisible();
+  await expect(page.getByText('CALLER IDENTIFICATION')).toHaveCount(0);
+  await expect(page.getByText('EXACT CALLER LOCATION')).toHaveCount(0);
+});
+
+test('dispatch preview exposes no dispatch mutation controls', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Dispatch UI Preview' }).click();
+  await expect(page.getByRole('heading', { name: 'Dispatch actions are unavailable' })).toBeVisible();
+  await expect(page.getByText(/cannot create, approve, reject, complete, or submit dispatch requests/i)).toBeVisible();
+  await expect(page.getByText('Raise dispatch request')).toHaveCount(0);
+  await expect(page.getByPlaceholder('Your dispatcher ID')).toHaveCount(0);
+});
+
+test('fleet preview does not expose responder GPS or assignment data', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Fleet UI Preview' }).click();
+  await expect(page.getByRole('heading', { name: 'Fleet and GPS tracking are unavailable' })).toBeVisible();
+  await expect(page.getByText(/does not read, share, or display responder vehicle locations/i)).toBeVisible();
+  await expect(page.getByText('No GPS fix reported')).toHaveCount(0);
+});
+
+test('public demo does not connect to Firebase or expose personal-contact and staff controls', async ({ page }) => {
+  const blockedBackendRequests: string[] = [];
+  page.on('request', request => {
+    const url = request.url();
+    if (/firestore\.googleapis\.com|identitytoolkit\.googleapis\.com|securetoken\.googleapis\.com|firebaseinstallations\.googleapis\.com/.test(url)) {
+      blockedBackendRequests.push(url);
+    }
+  });
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+  await page.getByRole('button', { name: /Emergency Contacts/i }).click();
+  await expect(page.getByRole('heading', { name: 'Personal contacts are unavailable' })).toBeVisible();
+  await expect(page.getByPlaceholder(/phone/i)).toHaveCount(0);
+
+  await page.getByRole('button', { name: /Staff Access/i }).click();
+  await expect(page.getByRole('heading', { name: 'Staff administration is unavailable' })).toBeVisible();
+  await expect(page.getByPlaceholder('Work email')).toHaveCount(0);
+  await expect(page.getByPlaceholder(/Password/i)).toHaveCount(0);
+
+  expect(blockedBackendRequests).toEqual([]);
+});
+
+test('nearby emergency response recommendations remain disabled', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Nearby Services' }).click();
+  await expect(page.getByRole('heading', { name: 'Emergency response recommendations are unavailable' })).toBeVisible();
+  await expect(page.getByText(/does not rank real emergency facilities, responder vehicles, routes, or arrival times/i)).toBeVisible();
+});

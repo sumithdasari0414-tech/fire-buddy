@@ -1,5 +1,4 @@
-// Slim banner shown when the live Firestore feed is unreachable or serving
-// cached data. Renders nothing while the connection is healthy.
+// Shows whether the optional data connection is reachable or stale.
 import { WifiOff, RefreshCw } from 'lucide-react';
 import { useIncidents } from '@/hooks/useIncidents';
 
@@ -14,15 +13,15 @@ export function ConnectionStatusBanner() {
         <WifiOff className="w-3.5 h-3.5 text-warning flex-shrink-0" />
         <p className="text-[11px] font-mono text-warning truncate">
           {stale
-            ? 'LIVE FEED UNREACHABLE — showing last known incident data. Retrying…'
-            : `LIVE FEED OFFLINE — ${error ?? 'no cached data available'}. Retrying…`}
+            ? 'DATA CONNECTION UNREACHABLE — showing cached or demo content. Retrying…'
+            : `DATA SOURCE OFFLINE — ${error ?? 'no cached data available'}. Retrying…`}
         </p>
       </div>
       <button
         onClick={reload}
         className="flex items-center gap-1 px-2 py-0.5 text-[10px] font-mono text-warning border border-warning/40 rounded hover:bg-warning/10 transition-colors flex-shrink-0"
       >
-        <RefreshCw className="w-2.5 h-2.5" /> RETRY NOW
+        <RefreshCw className="w-2.5 h-2.5" /> RETRY
       </button>
     </div>
   );

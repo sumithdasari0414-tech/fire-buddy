@@ -1,27 +1,27 @@
 import { describe, it, expect, vi } from "vitest";
 
 vi.mock("@/integrations/firebase/client", () => ({ db: {}, isFirebaseConfigured: false }));
+vi.mock("@/integrations/firebase/contacts", () => ({ auth: { currentUser: null }, ensureUser: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
+vi.mock("@/integrations/supabase/invokeStaffFunction", () => ({ invokeStaffFunction: vi.fn() }));
 
 import { GeoPoint } from "firebase/firestore";
 import { nextStatus, setIncidentStatus } from "@/integrations/firebase/lifecycle";
 import { severityFromFrp } from "@/integrations/firebase/firms";
-import { mapFirestoreIncident } from "@/integrations/firebase/incidents";
-import { asLifecycle } from "@/integrations/firebase/vehicles";
+import { mapFirestoreIncident, normalizeIncidentFetchLimit } from "@/integrations/firebase/incidents";
+import { asLifecycle, isValidVehicleFix, mapVehicle } from "@/integrations/firebase/vehicles";
+import { normalizeAuditLogLimit } from "@/integrations/firebase/audit";
 
 describe("incident lifecycle", () => {
   it("requires dispatcher approval (dispatch_ready) before dispatched", () => {
     expect(nextStatus("verified")).toBe("dispatch_ready");
     expect(nextStatus("dispatch_ready")).toBe("dispatched");
   });
-  it("ends at resolved", () => {
-    expect(nextStatus("resolved")).toBeNull();
-  });
-  it("falls back to unverified for unknown statuses", () => {
-    expect(asLifecycle("bogus")).toBe("unverified");
-  });
-  it("refuses to write when Firebase is not configured", async () => {
-    await expect(setIncidentStatus("x", "acknowledged")).rejects.toThrow("Firebase is not configured");
+  it("ends at resolved", () => expect(nextStatus("resolved")).toBeNull());
+  it("falls back to unverified for unknown statuses", () => expect(asLifecycle("bogus")).toBe("unverified"));
+  it("blocks lifecycle writes in the non-operational demo even before backend configuration is checked", async () => {
+    await expect(setIncidentStatus("synthetic-incident", "acknowledged"))
+      .rejects.toThrow("Operational incident, dispatch, and responder updates are disabled");
   });
 });
 
@@ -35,6 +35,28 @@ describe("FIRMS severity from fire radiative power", () => {
   });
 });
 
+describe("audit feed reads", () => {
+  it("bounds audit subscription page sizes", () => {
+    expect(normalizeAuditLogLimit(100)).toBe(100);
+    expect(normalizeAuditLogLimit(900)).toBe(500);
+    expect(normalizeAuditLogLimit(0)).toBe(1);
+    expect(normalizeAuditLogLimit(-2)).toBe(1);
+    expect(normalizeAuditLogLimit(Number.NaN)).toBe(100);
+  });
+});
+
+describe("Firestore incident reads", () => {
+  it("bounds requested page sizes and normalizes invalid values", () => {
+    expect(normalizeIncidentFetchLimit(25)).toBe(25);
+    expect(normalizeIncidentFetchLimit(1000)).toBe(100);
+    expect(normalizeIncidentFetchLimit(0)).toBe(1);
+    expect(normalizeIncidentFetchLimit(-5)).toBe(1);
+    expect(normalizeIncidentFetchLimit(3.9)).toBe(3);
+    expect(normalizeIncidentFetchLimit(Number.NaN)).toBe(50);
+    expect(normalizeIncidentFetchLimit(Number.POSITIVE_INFINITY)).toBe(50);
+  });
+});
+
 describe("Firestore incident mapping", () => {
   it("keeps real coordinates and maps legacy status wording", () => {
     const m = mapFirestoreIncident({ id: "a", location: new GeoPoint(17.38, 78.48), status: "on scene", severity: "HIGH" });
@@ -44,5 +66,34 @@ describe("Firestore incident mapping", () => {
   });
   it("defaults unknown severity to medium", () => {
     expect(mapFirestoreIncident({ id: "b", severity: "extreme" }).severity).toBe("medium");
+  });
+  it("does not fabricate missing coordinates, false-alarm scores, or spread predictions", () => {
+    const mapped = mapFirestoreIncident({ id: "missing-data", status: "unverified" });
+    expect(mapped.locationVerified).toBe(false);
+    expect(Number.isNaN(mapped.location.lat)).toBe(true);
+    expect(Number.isNaN(mapped.location.lng)).toBe(true);
+    expect(mapped.falseAlarmScore).toBeNull();
+    expect(mapped.spreadPrediction).toBe("unknown");
+  });
+});
+
+describe("vehicle telemetry validation", () => {
+  it("accepts valid coordinates and bounded optional speed", () => {
+    expect(isValidVehicleFix({ lat: 17.38, lng: 78.48, speedKmh: 42 })).toBe(true);
+    expect(isValidVehicleFix({ lat: -90, lng: 180 })).toBe(true);
+  });
+  it("rejects non-finite, out-of-range and placeholder coordinates", () => {
+    expect(isValidVehicleFix({ lat: Number.NaN, lng: 1 })).toBe(false);
+    expect(isValidVehicleFix({ lat: 91, lng: 1 })).toBe(false);
+    expect(isValidVehicleFix({ lat: 0, lng: 0 })).toBe(false);
+  });
+  it("rejects impossible speed values", () => {
+    expect(isValidVehicleFix({ lat: 1, lng: 1, speedKmh: -1 })).toBe(false);
+    expect(isValidVehicleFix({ lat: 1, lng: 1, speedKmh: 251 })).toBe(false);
+  });
+  it("does not map invalid stored coordinates or speeds as live telemetry", () => {
+    const mapped = mapVehicle("V-1", { latitude: 200, longitude: 10, speedKmh: 400 });
+    expect(mapped.location).toBeNull();
+    expect(mapped.speedKmh).toBeNull();
   });
 });

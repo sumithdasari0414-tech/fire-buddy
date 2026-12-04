@@ -5,6 +5,7 @@
 // reaches the browser. No results are invented: whatever Google returns is what
 // the client sees, and an empty list stays empty.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { authorizeStaff } from '../_shared/firebaseAuth.ts';
 
 const GATEWAY_URL = 'https://connector-gateway.lovable.dev/google_maps';
 
@@ -30,6 +31,8 @@ function parsePoint(raw: unknown): LatLng | null {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  const authorization = await authorizeStaff(req, 'nearby-emergency-services', undefined, 12);
+  if (authorization.response) return authorization.response;
 
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
@@ -76,6 +79,7 @@ Deno.serve(async (req) => {
             'places.googleMapsUri',
           ].join(','),
         },
+        signal: AbortSignal.timeout(12_000),
         body: JSON.stringify({
           includedTypes,
           maxResultCount: category === 'other' ? 3 : 5,
@@ -91,25 +95,36 @@ Deno.serve(async (req) => {
       });
 
       if (!res.ok) {
-        const details = await res.text();
-        console.error(`Places searchNearby failed for ${category} [${res.status}]: ${details}`);
+        console.error(`Places searchNearby failed for ${category} [${res.status}]`);
         failures.push(`${category}: ${res.status}`);
         continue;
       }
 
       const data = await res.json();
-      for (const p of (data?.places ?? []) as Array<Record<string, any>>) {
-        const lat = Number(p?.location?.latitude);
-        const lng = Number(p?.location?.longitude);
+      const places = Array.isArray(data?.places)
+        ? (data.places as Array<Record<string, unknown>>)
+        : [];
+      for (const place of places) {
+        const location = place.location && typeof place.location === 'object'
+          ? place.location as Record<string, unknown>
+          : {};
+        const displayName = place.displayName && typeof place.displayName === 'object'
+          ? place.displayName as Record<string, unknown>
+          : {};
+        const primaryTypeDisplayName = place.primaryTypeDisplayName && typeof place.primaryTypeDisplayName === 'object'
+          ? place.primaryTypeDisplayName as Record<string, unknown>
+          : {};
+        const lat = Number(location.latitude);
+        const lng = Number(location.longitude);
         if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
         results.push({
-          id: String(p.id),
+          id: String(place.id ?? ''),
           category,
-          name: p?.displayName?.text ?? 'Unnamed facility',
-          address: p?.formattedAddress ?? null,
-          typeLabel: p?.primaryTypeDisplayName?.text ?? null,
-          phone: p?.nationalPhoneNumber ?? null,
-          mapsUri: p?.googleMapsUri ?? null,
+          name: typeof displayName.text === 'string' ? displayName.text : 'Unnamed facility',
+          address: typeof place.formattedAddress === 'string' ? place.formattedAddress : null,
+          typeLabel: typeof primaryTypeDisplayName.text === 'string' ? primaryTypeDisplayName.text : null,
+          phone: typeof place.nationalPhoneNumber === 'string' ? place.nationalPhoneNumber : null,
+          mapsUri: typeof place.googleMapsUri === 'string' ? place.googleMapsUri : null,
           location: { lat, lng },
         });
       }
@@ -125,8 +140,9 @@ Deno.serve(async (req) => {
       partialFailures: failures,
       fetchedAt: new Date().toISOString(),
     });
-  } catch (err) {
-    console.error('nearby-emergency-services error:', err);
-    return json({ error: err instanceof Error ? err.message : 'Unexpected error' }, 500);
+  } catch (error) {
+    const errorName = error instanceof Error ? error.name : 'UnknownError';
+    console.error(`nearby-emergency-services failed [${errorName}]`);
+    return json({ error: 'Nearby services lookup is temporarily unavailable' }, 502);
   }
 });

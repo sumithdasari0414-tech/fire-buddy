@@ -1,0 +1,45 @@
+name: Supabase Edge Function policy tests
+
+on:
+  pull_request:
+    paths:
+      - "supabase/functions/**"
+      - ".github/workflows/supabase-edge-policy-tests.yml"
+  push:
+    branches:
+      - main
+    paths:
+      - "supabase/functions/**"
+      - ".github/workflows/supabase-edge-policy-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: edge-policy-tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  shared-policy:
+    name: Deno shared authorization and request-body tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Deno
+        uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.2.7
+      - name: Type-check Firebase authorization middleware
+        run: >-
+          deno check --node-modules-dir=auto
+          supabase/functions/_shared/firebaseAuth.ts
+          supabase/functions/firebase-roles/index.ts
+          supabase/functions/compute-route/index.ts
+          supabase/functions/route-matrix/index.ts
+          supabase/functions/nearby-emergency-services/index.ts
+          supabase/functions/fetch-firms-fires/index.ts
+          supabase/functions/translate-ui/index.ts
+      - name: Run shared Edge Function policy tests
+        run: deno test supabase/functions/_shared/requestBody_test.ts supabase/functions/_shared/staffAuthorizationPolicy_test.ts

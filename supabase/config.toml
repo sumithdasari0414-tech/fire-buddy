@@ -1,1 +1,18 @@
 project_id = "kamqkdgstmftravigdhn"
+
+# These endpoints verify Firebase ID tokens and roles in shared Edge Function middleware.
+# Supabase gateway JWT verification is disabled only so Firebase tokens reach that middleware.
+[functions.compute-route]
+verify_jwt = false
+
+[functions.route-matrix]
+verify_jwt = false
+
+[functions.nearby-emergency-services]
+verify_jwt = false
+
+[functions.fetch-firms-fires]
+verify_jwt = false
+
+[functions.translate-ui]
+verify_jwt = false

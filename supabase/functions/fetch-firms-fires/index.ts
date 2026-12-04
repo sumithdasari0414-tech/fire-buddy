@@ -3,6 +3,7 @@
 // parses the CSV response, deduplicates detections and returns normalised JSON.
 // FIRMS_MAP_KEY is read from server-side secrets and never reaches the browser.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { authorizeStaff } from '../_shared/firebaseAuth.ts';
 
 // Hyderabad + outskirts bounding box: west,south,east,north
 const AREA = '78.10,17.10,78.90,17.75';
@@ -21,10 +22,28 @@ interface Detection {
   daynight: string;
 }
 
+function splitCsvRow(line: string): string[] {
+  const cells: string[] = [];
+  let value = '';
+  let quoted = false;
+  for (let i = 0; i < line.length; i += 1) {
+    const char = line[i];
+    if (char === '"') {
+      if (quoted && line[i + 1] === '"') { value += '"'; i += 1; }
+      else quoted = !quoted;
+    } else if (char === ',' && !quoted) {
+      cells.push(value.trim());
+      value = '';
+    } else value += char;
+  }
+  cells.push(value.trim());
+  return cells;
+}
+
 function parseCsv(csv: string, source: string): Detection[] {
   const lines = csv.trim().split(/\r?\n/);
   if (lines.length < 2) return [];
-  const header = lines[0].split(',').map((h) => h.trim().toLowerCase());
+  const header = splitCsvRow(lines[0]).map((h) => h.toLowerCase());
   const idx = (name: string) => header.indexOf(name);
   const iLat = idx('latitude');
   const iLng = idx('longitude');
@@ -39,14 +58,21 @@ function parseCsv(csv: string, source: string): Detection[] {
 
   const out: Detection[] = [];
   for (const line of lines.slice(1)) {
-    const c = line.split(',');
+    const c = splitCsvRow(line);
     const lat = Number(c[iLat]);
     const lng = Number(c[iLng]);
-    if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
+    // Reject invalid coordinates and anything outside the configured Hyderabad feed area.
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) ||
+        lat < -90 || lat > 90 || lng < -180 || lng > 180 ||
+        lat < 17.10 || lat > 17.75 || lng < 78.10 || lng > 78.90) continue;
 
-    const rawTime = (c[iTime] ?? '0').padStart(4, '0');
-    const acquiredAt = `${c[iDate]}T${rawTime.slice(0, 2)}:${rawTime.slice(2, 4)}:00Z`;
-    if (Number.isNaN(Date.parse(acquiredAt))) continue;
+    const rawDate = (c[iDate] ?? '').trim();
+    const rawTimeValue = (c[iTime] ?? '0').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(rawDate) || !/^\d{1,4}$/.test(rawTimeValue)) continue;
+    const rawTime = rawTimeValue.padStart(4, '0');
+    const acquiredAt = `${rawDate}T${rawTime.slice(0, 2)}:${rawTime.slice(2, 4)}:00Z`;
+    const parsedDate = new Date(acquiredAt);
+    if (Number.isNaN(parsedDate.getTime()) || parsedDate.toISOString() !== acquiredAt.replace('Z', '.000Z')) continue;
 
     const confRaw = (c[iConf] ?? '').trim().toLowerCase();
     const confidence =
@@ -78,6 +104,8 @@ function parseCsv(csv: string, source: string): Detection[] {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  const authorization = await authorizeStaff(req, 'fetch-firms-fires', ['dispatcher', 'admin'], 4);
+  if (authorization.response) return authorization.response;
 
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
@@ -91,12 +119,13 @@ Deno.serve(async (req) => {
   let days = 1;
   try {
     if (req.method === 'POST') {
-      const body = await req.json().catch(() => ({}));
+      const body = await req.json();
       const d = Number((body as Record<string, unknown>)?.days);
-      if (Number.isFinite(d) && d >= 1 && d <= 10) days = Math.floor(d);
+      if (!Number.isInteger(d) || d < 1 || d > 10) return json({ error: 'days must be an integer from 1 to 10' }, 400);
+      days = d;
     }
   } catch {
-    // ignore malformed body, use defaults
+    return json({ error: 'Invalid request body' }, 400);
   }
 
   const detections: Detection[] = [];
@@ -105,19 +134,21 @@ Deno.serve(async (req) => {
   for (const source of SOURCES) {
     const url = `https://firms.modaps.eosdis.nasa.gov/api/area/csv/${key}/${source}/${AREA}/${days}`;
     try {
-      const res = await fetch(url);
+      const res = await fetch(url, { signal: AbortSignal.timeout(12_000) });
       const text = await res.text();
       if (!res.ok) {
         failures.push(`${source}: HTTP ${res.status}`);
         continue;
       }
       if (/invalid|error/i.test(text.slice(0, 200)) && !text.toLowerCase().includes('latitude')) {
-        failures.push(`${source}: ${text.slice(0, 120)}`);
+        failures.push(`${source}: invalid provider response`);
         continue;
       }
       detections.push(...parseCsv(text, source));
     } catch (err) {
-      failures.push(`${source}: ${err instanceof Error ? err.message : 'request failed'}`);
+      const errorName = err instanceof Error ? err.name : 'UnknownError';
+      console.error(`NASA FIRMS request failed for ${source} [${errorName}]`);
+      failures.push(`${source}: request failed`);
     }
   }
 

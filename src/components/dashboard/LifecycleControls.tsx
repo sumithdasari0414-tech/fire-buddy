@@ -1,67 +1,38 @@
-// Responder lifecycle controls for a real Firestore incident.
-// unverified → acknowledged → verified → dispatched → en_route → arrived → resolved
-// Every click writes the new status to Firestore; nothing is simulated and no
-// external dispatch/traffic-priority system is involved.
-import { useState } from 'react';
-import { toast } from 'sonner';
-import { Loader2, ChevronRight } from 'lucide-react';
-import { LIFECYCLE, nextStatus, setIncidentStatus, type LifecycleStatus } from '@/integrations/firebase/lifecycle';
-import { StatusBadge } from './StatusBadge';
+// Read-only lifecycle timeline for FireBuddy's non-operational demo.
+// Lifecycle state is descriptive only; this component must never write to Firestore.
+import { LIFECYCLE, type LifecycleStatus } from '@/integrations/firebase/vehicles';
 
-export function LifecycleControls({ incidentId, status }: { incidentId: string; status: LifecycleStatus }) {
-  const [busy, setBusy] = useState<LifecycleStatus | null>(null);
-  const upcoming = nextStatus(status);
-
-  const advance = async (target: LifecycleStatus) => {
-    setBusy(target);
-    try {
-      await setIncidentStatus(incidentId, target);
-      toast.success(`Incident ${incidentId} marked ${target.replace('_', ' ')}`);
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : 'Could not update incident status');
-    } finally {
-      setBusy(null);
-    }
-  };
-
+export function LifecycleControls({ status }: { incidentId: string; status: LifecycleStatus }) {
   const index = LIFECYCLE.indexOf(status);
 
   return (
-    <div className="bg-secondary rounded-lg p-3">
-      <p className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider mb-2">Response Lifecycle</p>
+    <section className="bg-secondary rounded-lg p-3" aria-label="Read-only incident lifecycle">
+      <p className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider mb-2">
+        Response Lifecycle — read only
+      </p>
 
-      <div className="flex flex-wrap gap-1 mb-3">
-        {LIFECYCLE.map((s, i) => (
+      <div className="flex flex-wrap gap-1 mb-3" aria-label={`Current lifecycle status: ${status.replace('_', ' ')}`}>
+        {LIFECYCLE.map((step, stepIndex) => (
           <span
-            key={s}
+            key={step}
+            aria-current={stepIndex === index ? 'step' : undefined}
             className={`text-[9px] font-mono px-1.5 py-0.5 rounded ${
-              i < index
+              stepIndex < index
                 ? 'bg-muted text-muted-foreground'
-                : i === index
+                : stepIndex === index
                   ? 'bg-primary/20 text-primary border border-primary/40'
                   : 'text-muted-foreground/50'
             }`}
           >
-            {s.replace('_', ' ')}
+            {step.replace('_', ' ')}
           </span>
         ))}
       </div>
 
-      <div className="flex items-center justify-between gap-2">
-        <StatusBadge variant="info">{status.replace('_', ' ')}</StatusBadge>
-        {upcoming ? (
-          <button
-            onClick={() => void advance(upcoming)}
-            disabled={busy !== null}
-            className="flex items-center gap-1.5 px-3 py-1.5 bg-primary/15 border border-primary/40 rounded-lg text-xs font-mono text-primary hover:bg-primary/25 disabled:opacity-50 transition-colors"
-          >
-            {busy ? <Loader2 className="w-3 h-3 animate-spin" /> : <ChevronRight className="w-3 h-3" />}
-            Mark {upcoming.replace('_', ' ')}
-          </button>
-        ) : (
-          <span className="text-[11px] font-mono text-success">Lifecycle complete</span>
-        )}
-      </div>
-    </div>
+      <p role="note" className="text-[11px] leading-relaxed text-muted-foreground">
+        Lifecycle updates are disabled in this non-operational demonstration. This view does not change incident,
+        station, vehicle, or responder state.
+      </p>
+    </section>
   );
 }

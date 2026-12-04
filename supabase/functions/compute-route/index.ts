@@ -3,6 +3,7 @@
 // between two verified coordinates using the Google Maps Routes API through the
 // Lovable connector gateway. The API key never reaches the browser.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { authorizeStaff } from '../_shared/firebaseAuth.ts';
 
 const GATEWAY_URL = 'https://connector-gateway.lovable.dev/google_maps';
 
@@ -21,6 +22,8 @@ function parsePoint(raw: unknown): LatLng | null {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  const authorization = await authorizeStaff(req, 'compute-route', undefined, 30);
+  if (authorization.response) return authorization.response;
 
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
@@ -62,6 +65,7 @@ Deno.serve(async (req) => {
           'routes.legs.steps.navigationInstruction',
         ].join(','),
       },
+      signal: AbortSignal.timeout(12_000),
       body: JSON.stringify({
         origin: { location: { latLng: { latitude: origin.lat, longitude: origin.lng } } },
         destination: { location: { latLng: { latitude: destination.lat, longitude: destination.lng } } },
@@ -74,9 +78,8 @@ Deno.serve(async (req) => {
     });
 
     if (!res.ok) {
-      const details = await res.text();
-      console.error(`Routes API failed [${res.status}]: ${details}`);
-      return json({ error: 'Routing request failed', status: res.status, details }, res.status);
+      console.error(`Routes API failed [${res.status}]`);
+      return json({ error: 'Routing request failed', status: res.status }, res.status);
     }
 
     const data = await res.json();
@@ -106,8 +109,9 @@ Deno.serve(async (req) => {
       steps,
       computedAt: new Date().toISOString(),
     });
-  } catch (err) {
-    console.error('compute-route error:', err);
-    return json({ error: err instanceof Error ? err.message : 'Unexpected error' }, 500);
+  } catch (error) {
+    const errorName = error instanceof Error ? error.name : 'UnknownError';
+    console.error(`compute-route failed [${errorName}]`);
+    return json({ error: 'Routing service is temporarily unavailable' }, 502);
   }
 });
