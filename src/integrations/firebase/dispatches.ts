@@ -23,6 +23,7 @@ import {
   updateDoc,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from './client';
+import { assertOperationalWritesUnavailable } from './demoSafety';
 import { COLLECTIONS } from './schema';
 import { writeAuditLog } from './audit';
 import { setIncidentStatus } from './lifecycle';
@@ -151,6 +152,7 @@ export interface DispatchRequestInput {
  * `dispatch_ready`; no vehicle is dispatched and no external system is called.
  */
 export async function requestDispatch(input: DispatchRequestInput): Promise<string> {
+  assertOperationalWritesUnavailable();
   if (!isFirebaseConfigured) throw new Error('Firebase is not configured');
   if (!input.incidentId || !input.stationId) throw new Error('A real incident and station are required');
 
@@ -212,6 +214,7 @@ export async function approveDispatch(
   dispatcherId: string,
   note?: string,
 ): Promise<void> {
+  assertOperationalWritesUnavailable();
   if (!isFirebaseConfigured) throw new Error('Firebase is not configured');
   const { ref, history } = await appendHistory(dispatch.id, {
     action: 'approved',
@@ -251,6 +254,7 @@ export async function rejectDispatch(
   dispatcherId: string,
   note?: string,
 ): Promise<void> {
+  assertOperationalWritesUnavailable();
   if (!isFirebaseConfigured) throw new Error('Firebase is not configured');
   const { ref, history } = await appendHistory(dispatch.id, {
     action: 'rejected',
@@ -279,6 +283,7 @@ export async function rejectDispatch(
 
 /** Mark an approved dispatch as completed once the incident is resolved. */
 export async function completeDispatch(dispatch: DispatchRecord, actor: string): Promise<void> {
+  assertOperationalWritesUnavailable();
   if (!isFirebaseConfigured) throw new Error('Firebase is not configured');
   const { ref, history } = await appendHistory(dispatch.id, {
     action: 'completed',
@@ -301,6 +306,7 @@ export async function completeDispatch(dispatch: DispatchRecord, actor: string):
 
 /** Record the reference returned by a future authorized fire-service integration. */
 export async function attachExternalReference(dispatchId: string, reference: string, actor: string): Promise<void> {
+  assertOperationalWritesUnavailable();
   if (!isFirebaseConfigured) throw new Error('Firebase is not configured');
   await updateDoc(doc(db, COLLECTIONS.dispatches, dispatchId), { 'external reference': reference });
   await writeAuditLog({
