@@ -85,9 +85,9 @@ export function subscribeVehicles(
   try {
     return onSnapshot(query(collection(db, 'vehicles')), (snap) =>
       onData(snap.docs.map((d) => mapVehicle(d.id, d.data()))),
-    (err) => onError(err instanceof Error ? err.message : 'Vehicle feed unavailable'));
-  } catch (err) {
-    onError(err instanceof Error ? err.message : 'Vehicle feed unavailable');
+    () => onError('Vehicle feed unavailable'));
+  } catch {
+    onError('Vehicle feed unavailable');
     return () => {};
   }
 }
