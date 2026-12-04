@@ -64,11 +64,11 @@ The browser suite verifies the demo notice, locked SOS panel, disabled caller/di
 
 ## Dependency remediation follow-up — 2026-12-04
 
-- Dependency remediation was committed as `38721e0b6f09b65474eb178f7506e620e40d12a4` (`package.json` and `bun.lock`).
-- The generated candidate passed TypeScript typecheck, 48 unit tests across 9 files, ESLint, production build, production high/critical audit and full-graph high/critical audit in workflow `47347138743`.
-- Bun reported no high/critical advisories after remediation. Three production and six full-graph advisory instances remain below the configured high-severity threshold; the audit is not a zero-finding report.
-- The remediation includes major-version upgrades to Vite 6, Vitest 4, Zod 4 and React Router 7, plus scoped transitive dependency overrides. The candidate passed the listed checks, but the complete repository workflow matrix must still validate the committed lockfile.
-- Replaced the temporary CI remediation process with a strict, non-mutating dependency audit workflow: frozen lockfile install, production audit, full-graph audit and a JSON evidence artifact.
+- Dependency remediation was committed as `6f9eeb9e679a1851e93364401eeb64185f62e206` (`package.json` and `bun.lock`).
+- The generated candidate passed TypeScript typecheck, 48 unit tests across 9 files, ESLint, production build, production audit at low severity and full-graph audit at low severity in workflow `47347742422`.
+- Both low-threshold audits passed, indicating no known low/moderate/high/critical advisories in the tested candidate.
+- Remediation upgraded Vite 6, Vitest 4, Zod 4, React Router 7, glob 14, minimatch 11, esbuild 0.25 and postcss-selector-parser 6.1.5, plus affected transitive dependencies.
+- The dependency workflow now has two separate responsibilities: a one-off remediation preview for explicitly marked dependency changes, and a non-mutating frozen-lockfile audit gate for normal CI.
 - The browser-compatible timer type fix in `FireDetectionPanel` removes the `NodeJS.Timeout` namespace dependency from browser code.
 - The candidate build passed the existing compressed bundle budget. Real-device Core Web Vitals and constrained-device profiling remain unmeasured.
 
@@ -95,7 +95,7 @@ The latest dependency candidate was tested before its package manifest and lockf
 - Synthetic integration tests for complete incident lifecycle, role boundaries, vehicle state, audit history, provider contracts and failure cases.
 - Idempotency, concurrency, outbox, retry, dead-letter and recovery tests against a controlled test environment.
 - Broader accessibility, responsive, browser/mobile and real-device QA. Current Playwright tests are demo-safety smoke tests, not comprehensive workflow acceptance.
-- Review and disposition of the six lower-severity dependency advisory instances; the high/critical audit gate passed on the remediation candidate. Revalidate the committed lockfile on the latest exact head.
+- Revalidate the committed dependency graph on the latest exact head using the strict low-severity audit workflow.
 - Hosted staging failure-injection tests and backup/restore verification.
 
 ### Release approval
