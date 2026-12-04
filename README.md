@@ -1,17 +1,16 @@
 # FireBuddy
 
-FireBuddy is a web application prototype for fire-incident information, staff-facing dashboards, mapping and related workflows. The current consolidation branch is being hardened and verified; it is **not approved for operational emergency use**.
+FireBuddy is a web application prototype for fire-incident information and related demonstrations. It is **not approved for operational emergency use**.
 
-> **Safety status:** Treat this build as a non-operational demonstration. Do not use it to report a real emergency, dispatch responders, mobilize personnel, track callers, or send real emergency notifications. Use the emergency services available in your area for real incidents.
+> **Safety status:** This is a non-operational demonstration. Do not use it to report a real emergency, dispatch responders, mobilize personnel, track callers, or send emergency notifications. Use the emergency services available in your area for real incidents.
 
 ## Current engineering status
 
-- Consolidation work is maintained in [PR #9](https://github.com/sumithdasari0414-tech/fire-buddy/pull/9).
-- The PR intentionally remains a draft while exact-commit CI, independent review and controlled staging acceptance are completed.
-- Firebase/Supabase code and configuration in the repository do not mean hosted infrastructure has been deployed or verified.
-- SOS browser access is locked pending a separately reviewed trusted identity and authorization workflow.
-- See [the Phase A–E release tracker](docs/PHASES_A_E_RELEASE_TRACKER.md) for evidence and remaining acceptance gates.
-- See [Phase A backend security notes](docs/PHASE_A_BACKEND_SECURITY_IMPLEMENTATION.md) for the current authentication boundary and deployment dependencies.
+- Consolidation work is maintained in [PR #9](https://github.com/sumithdasari0414-tech/fire-buddy/pull/9), which intentionally remains a draft.
+- Caller tracking, dispatch actions, fleet/GPS tracking, emergency-response recommendations, personal contact collection and staff administration are disabled in the public demo.
+- Firebase and Supabase backends are disabled unless an owner-controlled staging build explicitly opts in.
+- Hosted staging, provider configuration, backup restoration, monitoring/alert routing and operational acceptance have not been completed.
+- See [the Phase A–E release tracker](docs/PHASES_A_E_RELEASE_TRACKER.md) and [release-readiness assessment](docs/RELEASE_READINESS_2026-12-04.md) for evidence and blockers.
 
 ## Technology
 
@@ -21,7 +20,8 @@ FireBuddy is a web application prototype for fire-incident information, staff-fa
 - Supabase client and Edge Functions
 - Tailwind CSS and shadcn/ui
 - Vitest and Testing Library
-- GitHub Actions for build, typecheck, unit tests, lint and backend policy/migration checks
+- Playwright browser smoke tests
+- GitHub Actions for build, typecheck, unit tests, lint, bundle budgets, Firestore rules and Supabase migration checks
 
 ## Local development
 
@@ -36,27 +36,28 @@ The development server prints its local URL in the terminal.
 
 ## Verification commands
 
-Run the same primary checks used by the repository CI:
-
 ```bash
 bunx tsc -p tsconfig.app.json --noEmit
 bun run test -- --reporter=dot
 bun run build
+bun run check:bundle
 bun run lint
+bunx playwright test
 ```
 
-Firestore rules emulator and Supabase migration checks are separate GitHub Actions workflows. A local frontend build does not replace those checks or a hosted staging test.
+Firestore rules emulator and Supabase migration checks are separate GitHub Actions workflows. Repository tests do not replace hosted staging or a restore drill.
 
 ## Configuration and secrets
 
-The browser application reads these Vite variables for Supabase:
+The browser clients read these environment variables:
 
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_PUBLISHABLE_KEY`
+- Supabase: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
+- Firebase: `VITE_FIREBASE_API_KEY`, `VITE_FIREBASE_AUTH_DOMAIN`, `VITE_FIREBASE_PROJECT_ID`, `VITE_FIREBASE_APP_ID`
+- Optional Firebase metadata: `VITE_FIREBASE_STORAGE_BUCKET`, `VITE_FIREBASE_MESSAGING_SENDER_ID`, `VITE_FIREBASE_MEASUREMENT_ID`
 
-Firebase Web SDK configuration is currently declared in `src/integrations/firebase/client.ts`. Firebase Web API keys and Supabase publishable keys are client-visible identifiers, not authorization credentials. Restrict browser keys to the required APIs and origins where supported; never treat a publishable key as staff identity.
+Both browser backends require `VITE_FIREBUDDY_BACKEND_ENV=staging` in addition to complete configuration. Without this explicit staging opt-in, Firebase resolves to the isolated `demo-firebuddy-local` placeholder and Supabase resolves to loopback. Do not set the staging flag in a public demo or production build. Production backend activation is not approved by this repository.
 
-Server-only Edge Function configuration includes:
+Firebase Web API keys and Supabase publishable keys are client-visible identifiers, not authorization credentials. Server-only Edge Function configuration includes:
 
 - `FIREBASE_SERVICE_ACCOUNT` — Firebase Admin service-account JSON, stored only in the Supabase Edge Function secret store.
 - `FIREBASE_BOOTSTRAP_ADMIN_EMAIL` — designated account for the controlled first-admin bootstrap.
@@ -73,10 +74,10 @@ Five Supabase Edge Functions use shared Firebase ID-token verification because t
 - `fetch-firms-fires`
 - `translate-ui`
 
-The shared middleware verifies token validity/revocation, verified email, staff role and a per-user quota. It fails closed if Firebase Admin configuration or the quota store is unavailable. These controls are only effective in a hosted environment after the matching function code, Supabase configuration and server-side secrets are deployed together and tested.
+The shared middleware verifies token validity/revocation, verified email, staff role and a per-user quota. These controls are only effective after the owner deploys the matching code, configuration and server-side secrets to isolated staging and verifies them.
 
 ## Release policy
 
-Do not merge or deploy based only on a green build. A controlled staging review must verify identity, authorization, Firestore rules, Supabase grants/RLS, provider behavior, failure recovery, browser/mobile usability, accessibility, monitoring and backup restoration. Production use requires separate owner approval and operational procedures.
+Do not merge or deploy based only on a green build. A controlled staging review must verify identity, authorization, Firestore rules, Supabase grants/RLS, provider behavior, failure recovery, browser/mobile usability, accessibility, monitoring and backup restoration. Operational emergency-response use requires a separate independent safety, privacy, security and operations approval.
 
 No claim of zero defects or emergency-response safety is made by this repository.
