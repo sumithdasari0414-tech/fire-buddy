@@ -74,7 +74,20 @@ The browser suite verifies the demo notice, locked SOS panel, disabled caller/di
 
 ## Current exact-head verification status
 
-The latest dependency candidate was tested before its package manifest and lockfile were committed. Subsequent documentation and CI-policy commits advanced the branch beyond that candidate. The strict audit and all repository workflows must be checked on the latest exact branch head before PR #9 is considered ready. Do not treat the candidate workflow as a substitute for the exact-head CI, browser, Firestore emulator, Supabase migration and Deno workflow matrix.
+The committed dependency graph and repository workflow matrix passed on branch head `d7959be1eb911ff3c60f762110734d9f37cd1343`:
+
+| Workflow | Run | Result |
+|---|---:|---|
+| CI: typecheck, build, unit tests, ESLint and bundle budget | `47347983515` | Pass |
+| Browser demo-safety smoke tests | `47347983506` | Pass |
+| Firestore rules emulator | `47347983470` | Pass |
+| Supabase migration and SOS-lockdown checks | `47347983646` | Pass |
+| Deno Edge Function policy/typecheck | `47347983514` | Pass |
+| Dependency audit: frozen lockfile, production and full graph at low severity | `47347983459` | Pass |
+
+The dependency audit completed a frozen-lockfile install and found no known advisories at low severity or above in either production dependencies or the full dependency graph. The separate candidate remediation workflow `47347742422` also passed typecheck, 48 unit tests, lint, build and both low-threshold audits before committing the generated manifest and lockfile.
+
+These checks establish repository-level evidence only. They do not prove hosted staging, real-device performance, actual backup restoration, hosted monitoring, complete business workflow acceptance or operational emergency-response safety. A documentation-only follow-up will trigger another exact-head run.
 
 ## Remaining blockers
 
