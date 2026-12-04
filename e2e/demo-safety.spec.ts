@@ -28,3 +28,29 @@ test('unknown routes show the not-found page', async ({ page }) => {
   await page.goto('/this-route-does-not-exist', { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('heading', { name: '404' })).toBeVisible();
 });
+
+test('caller tracking preview never exposes identity or location data', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Caller UI Preview' }).click();
+  await expect(page.getByRole('heading', { name: 'Caller tracking is unavailable' })).toBeVisible();
+  await expect(page.getByText(/does not collect, display, or process caller identities/i)).toBeVisible();
+  await expect(page.getByText('CALLER IDENTIFICATION')).toHaveCount(0);
+  await expect(page.getByText('EXACT CALLER LOCATION')).toHaveCount(0);
+});
+
+test('dispatch preview exposes no dispatch mutation controls', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Dispatch UI Preview' }).click();
+  await expect(page.getByRole('heading', { name: 'Dispatch actions are unavailable' })).toBeVisible();
+  await expect(page.getByText(/cannot create, approve, reject, complete, or submit dispatch requests/i)).toBeVisible();
+  await expect(page.getByText('Raise dispatch request')).toHaveCount(0);
+  await expect(page.getByPlaceholder('Your dispatcher ID')).toHaveCount(0);
+});
+
+test('fleet preview does not expose responder GPS or assignment data', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Fleet UI Preview' }).click();
+  await expect(page.getByRole('heading', { name: 'Fleet and GPS tracking are unavailable' })).toBeVisible();
+  await expect(page.getByText(/does not read, share, or display responder vehicle locations/i)).toBeVisible();
+  await expect(page.getByText('No GPS fix reported')).toHaveCount(0);
+});
