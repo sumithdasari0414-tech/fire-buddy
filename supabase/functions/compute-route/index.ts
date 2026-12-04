@@ -109,8 +109,9 @@ Deno.serve(async (req) => {
       steps,
       computedAt: new Date().toISOString(),
     });
-  } catch (err) {
-    console.error('compute-route error:', err);
-    return json({ error: err instanceof Error ? err.message : 'Unexpected error' }, 500);
+  } catch (error) {
+    const errorName = error instanceof Error ? error.name : 'UnknownError';
+    console.error(`compute-route failed [${errorName}]`);
+    return json({ error: 'Routing service is temporarily unavailable' }, 502);
   }
 });
