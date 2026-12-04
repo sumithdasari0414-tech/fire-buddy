@@ -1,7 +1,7 @@
 # FireBuddy release-readiness assessment — 2026-12-04
 
 **Working branch:** chatgpt/phases-a-e-consolidation  
-**Reviewed head:** e6b1fe25cd088b4ca368bd31a1be802714baa531  
+**Latest code head:** 103b7537f6b91fe1486f27f8ba34261fa5f9ba64  
 **Consolidation PR:** #9 (open, draft; not merged)  
 **Release verdict:** NOT ACCEPTED for production or emergency operations. A non-operational demo can be evaluated after owner review.
 
@@ -9,14 +9,15 @@
 
 | Check | Result | Evidence |
 |---|---|---|
-| TypeScript build | PASS | CI run 47107588208 |
-| TypeScript typecheck | PASS | CI run 47107588208 |
-| Unit tests | PASS | CI run 47107588208 |
-| ESLint | PASS | CI run 47107588208 |
-| Firestore rules emulator workflow | PASS | Run 47107588143 |
-| Supabase migration/disposable PostgreSQL workflow | PASS | Run 47107588373 |
+| TypeScript build | PASS | CI run 47337015299 |
+| TypeScript typecheck | PASS | CI run 47337015299 |
+| Unit tests | PASS | CI run 47337015299 |
+| ESLint | PASS | CI run 47337015299 |
+| Firestore rules emulator workflow | PASS | Run 47337015249 |
+| Supabase migration/disposable PostgreSQL workflow | PASS | Run 47337015271 |
+| Chromium demo-safety browser smoke tests | PASS (3 tests) | Run 47337015244 |
 
-All listed runs target the exact reviewed head. These results establish repository-level checks only; they do not prove hosted staging deployment, full application workflow acceptance, browser/mobile QA, backup restoration or production readiness.
+All listed runs target the exact latest code head. The browser suite verifies the demo notice, locked SOS panel and not-found route only. These results establish repository-level checks only; they do not prove hosted staging deployment, full application workflow acceptance, broader browser/mobile QA, backup restoration or production readiness.
 
 ## Remediation completed in the consolidation branch
 
@@ -30,14 +31,17 @@ All listed runs target the exact reviewed head. These results establish reposito
 - Added vehicle telemetry validation and tests.
 - Added bounded streamed request-body inspection and regression tests.
 - Updated project README and non-operational demo guidance.
+- Added a safe Supabase configuration fallback for environments without backend variables; backend calls fail closed rather than targeting a real project or claiming success.
 
 ## Additional demo-safety and browser smoke work in this commit
 
-- Add a persistent, accessible non-operational demo notice.
-- Remove misleading 24/7 online status and replace it with a demo-only state.
-- Change operational-sounding map, fleet, caller and dispatch labels to preview language.
-- Add a Chromium browser smoke workflow for the demo notice, locked SOS panel and not-found route.
-- Replace starter HTML metadata with accurate FireBuddy non-operational demo metadata.
+- Added a persistent, accessible non-operational demo notice.
+- Removed the misleading 24/7 online status and replaced it with a demo-only state.
+- Changed operational-sounding map, fleet, caller and dispatch labels to preview language.
+- Added a Chromium browser smoke workflow; all three demo-safety smoke tests pass on the latest code head.
+- Replaced starter HTML metadata with accurate FireBuddy non-operational demo metadata.
+- Added a loopback-only Supabase fallback when environment configuration is absent and guarded protected backend calls.
+- Lazy-loaded dashboard panels and split large vendor dependencies. Latest build reports a 189.41 kB main entry chunk (60.32 kB gzip); the largest chunk is 463.67 kB and the previous >500 kB chunk warning is no longer emitted.
 
 ## Remaining release blockers
 
