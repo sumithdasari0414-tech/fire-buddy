@@ -1,89 +1,80 @@
 # FireBuddy release-readiness assessment — 2026-12-04
 
-**Working branch:** chatgpt/phases-a-e-consolidation  
-**Latest code head:** 103b7537f6b91fe1486f27f8ba34261fa5f9ba64  
-**Consolidation PR:** #9 (open, draft; not merged)  
-**Release verdict:** NOT ACCEPTED for production or emergency operations. A non-operational demo can be evaluated after owner review.
+**Working branch:** `chatgpt/phases-a-e-consolidation`  
+**Reviewed code head:** `93d7b4e494383bdcec3d7bd0808ba939b11d9181` (documentation-only updates may follow)  
+**Consolidation PR:** [#9](https://github.com/sumithdasari0414-tech/fire-buddy/pull/9) (open, draft; not merged)  
+**Operational release verdict:** NOT ACCEPTED.  
+**Public non-operational demo verdict:** CANDIDATE ONLY — requires exact-head CI to pass and owner review of the public build.
 
-## Verified at the reviewed head
+## Previously verified baseline
+
+At commit `ced45d1064d9803bfcf8a75117a99ba3ea0ea03d`, all four repository workflows passed:
 
 | Check | Result | Evidence |
 |---|---|---|
-| TypeScript build | PASS | CI run 47337015299 |
-| TypeScript typecheck | PASS | CI run 47337015299 |
-| Unit tests | PASS | CI run 47337015299 |
-| ESLint | PASS | CI run 47337015299 |
-| Firestore rules emulator workflow | PASS | Run 47337015249 |
-| Supabase migration/disposable PostgreSQL workflow | PASS | Run 47337015271 |
-| Chromium demo-safety browser smoke tests | PASS (3 tests) | Run 47337015244 |
+| TypeScript build, typecheck, unit tests, ESLint | PASS | CI run 47337366201 |
+| Firestore rules emulator | PASS | Run 47337366261 |
+| Supabase disposable migration checks | PASS | Run 47337366151 |
+| Chromium demo-safety browser smoke tests (3 tests) | PASS | Run 47337366408 |
 
-All listed runs target the exact latest code head. The browser suite verifies the demo notice, locked SOS panel and not-found route only. These results establish repository-level checks only; they do not prove hosted staging deployment, full application workflow acceptance, broader browser/mobile QA, backup restoration or production readiness.
+These results are for the exact `ced45d1` commit only. Subsequent code changes described below require their own exact-head workflow results before they can be marked verified.
 
-## Remediation completed in the consolidation branch
+## Additional repository-side work in this update
 
-- Removed the tracked root environment file from the current tree and added local environment ignore rules. Historical Git objects may still contain prior values; owner-led rotation/revocation and history cleanup remain required.
-- Replaced broad Firestore access with stricter rules and added role-based emulator coverage.
-- Added a Supabase migration to lock down browser access to SOS records and verify the lockdown against a disposable database.
-- Kept the SOS UI unavailable.
-- Added Firebase ID-token verification, revocation checking, verified-email and role enforcement, per-user rate limiting, payload-size checks and provider timeouts to protected Edge Functions.
-- Hardened Firebase role administration and audit failure reporting.
-- Removed fabricated incident coordinates and risk defaults; unverified locations are excluded from map positions/routes.
-- Added vehicle telemetry validation and tests.
-- Added bounded streamed request-body inspection and regression tests.
-- Updated project README and non-operational demo guidance.
-- Added a safe Supabase configuration fallback for environments without backend variables; backend calls fail closed rather than targeting a real project or claiming success.
+### Demo isolation and safety
 
-## Additional demo-safety and browser smoke work in this commit
+- Removed the hard-coded Firebase project configuration from the browser source.
+- Firebase and Supabase browser clients now require complete environment configuration **and** `VITE_FIREBUDDY_BACKEND_ENV=staging`; without the flag, they resolve to isolated demo/loopback placeholders.
+- Disabled caller identity and location views, dispatch mutation controls, responder fleet/GPS tracking, live emergency-response recommendations, personal contact collection and staff administration in the public demo.
+- Added regression tests for Firebase/Supabase fail-closed configuration and browser checks for the disabled panels and absence of Firebase backend requests.
+- Kept SOS unavailable and all real emergency workflows disabled.
 
-- Added a persistent, accessible non-operational demo notice.
-- Removed the misleading 24/7 online status and replaced it with a demo-only state.
-- Changed operational-sounding map, fleet, caller and dispatch labels to preview language.
-- Added a Chromium browser smoke workflow; all three demo-safety smoke tests pass on the latest code head.
-- Replaced starter HTML metadata with accurate FireBuddy non-operational demo metadata.
-- Added a loopback-only Supabase fallback when environment configuration is absent and guarded protected backend calls.
-- Lazy-loaded dashboard panels and split large vendor dependencies. Latest build reports a 189.41 kB main entry chunk (60.32 kB gzip); the largest chunk is 463.67 kB and the previous >500 kB chunk warning is no longer emitted.
+### Performance and CI diagnostics
 
-## Remaining release blockers
+- Existing lazy-loaded dashboard panels and vendor chunk splitting remain in place.
+- Added Vite manifest output and a CI-enforced compressed JavaScript budget: 100 KiB gzip for the entry asset and 200 KiB gzip for each other JavaScript chunk.
+- Expanded Playwright execution to desktop Chromium and mobile Chromium viewport emulation.
+- Browser workflow retains failure traces/screenshots and uploads diagnostic artifacts for seven days.
+
+### Backup, recovery and monitoring
+
+- Backup/restore runbook now explicitly distinguishes CI/migration checks from real database backups and includes a restore evidence record.
+- Observability runbook documents the implemented CI diagnostics and future staging signals/alert thresholds.
+- No hosted backup schedule, provider restore, disaster-recovery drill, hosted dashboard, alert routing or on-call coverage has been configured or verified.
+
+## Remaining blockers
 
 ### Owner/environment actions
-- Rotate/revoke any credentials that may have appeared in historical .env content; verify provider logs and coordinate any history rewrite.
-- Identify owner-controlled staging Firebase and Supabase projects and ensure they are distinct from production.
-- Configure staging secrets in provider secret stores; do not share values in chat or commits.
-- Deploy the reviewed Firestore rules, Supabase migrations and Edge Functions to staging only after owner review.
-- Verify effective hosted grants, RLS, Realtime publication, deployed rules and function configuration.
+
+- Rotate/revoke any credentials that may have appeared in historical root `.env` content; review provider access logs and coordinate history cleanup.
+- Identify isolated owner-controlled staging Firebase and Supabase projects.
+- Configure staging-only secrets in provider secret stores. Do not send secret values through chat, issues or commits.
+- Build staging with `VITE_FIREBUDDY_BACKEND_ENV=staging` only after confirming the Firebase project ID and Supabase URL are staging, not production.
+- Deploy reviewed Firestore rules, Supabase migrations and Edge Functions to staging only after owner review.
+- Verify effective hosted grants, RLS, Realtime publication, deployed rules, Edge Function versions and secret configuration.
+- Enable provider-supported backups, record retention and perform an actual restore into a disposable staging target.
+- Configure hosted dashboards, alert routing, support ownership and coverage.
 
 ### Engineering verification
-- Add/execute Edge Function auth tests for valid, expired, revoked, anonymous, unverified, wrong-role and malformed tokens.
-- Complete synthetic-data integration tests for all supported client workflows and role boundaries.
-- Complete dispatch/incident consistency, idempotency, duplicate suppression, outbox/retry and failure-reconciliation tests. These remain code-level demo tests only; no live dispatch.
-- Run browser/mobile responsive, accessibility and performance QA. The new browser smoke workflow is only a small smoke suite, not full E2E acceptance.
-- Run provider timeout, malformed response, quota and partial-failure contract tests.
-- Complete dependency/security audit and review any findings.
-- Execute backup restore and disaster-recovery drill in disposable staging.
-- Configure dashboards, sanitized structured logs, alert routing and failure-injection checks.
+
+- Dedicated Deno Edge Function auth tests for valid, expired, revoked, anonymous, unverified, wrong-role and malformed tokens.
+- Synthetic integration tests for complete incident lifecycle, role boundaries, vehicle state, audit history, provider contracts and failure cases.
+- Idempotency, concurrency, outbox, retry, dead-letter and recovery tests against a controlled test environment.
+- Broader accessibility, responsive, browser/mobile and real-device QA. Current Playwright tests are demo-safety smoke tests, not comprehensive workflow acceptance.
+- Dependency/security audit and review of all findings.
+- Hosted staging failure-injection tests and backup/restore verification.
 
 ### Release approval
+
 - Record exact release commit, environment, migrations, rules and function versions.
 - Complete privacy/data-retention review and document support/ownership.
 - Obtain explicit repository and product owner approval.
-- Keep production deployment and all emergency workflows disabled unless a separate, authorized operational safety review approves them.
+- Keep production deployment and all emergency workflows disabled unless a separate qualified operational safety review approves them.
 
-## Staging readiness sequence
+## Final acceptance decision
 
-1. Owner confirms isolated staging project IDs and authorized operators.
-2. Owner rotates exposed credentials and configures staging-only secrets.
-3. Apply migrations and rules in disposable/staging environments; inspect effective permissions.
-4. Deploy protected functions and test token/role negative cases.
-5. Load synthetic fixtures only.
-6. Run unit, emulator, integration, browser, accessibility and recovery suites.
-7. Verify monitoring, alert routing, backup and restore evidence.
-8. Record exceptions and owner sign-off.
+**No operational launch is authorized by this assessment.** Green CI is necessary but does not prove a system can safely support real emergencies.
 
-## Backup and monitoring documents
+A public non-operational demo may be considered only after the latest exact-head workflows pass, the owner reviews the visible disclaimer and disabled features, the deployed build is confirmed to have no backend staging opt-in, and the owner approves the exact commit.
 
-- docs/BACKUP_RESTORE_DISASTER_RECOVERY.md
-- docs/OBSERVABILITY_OPERATIONS.md
-
-## Publishing guidance
-
-Do not publish this as an operational emergency-response service. A public non-operational demo may be considered only after the owner reviews the visible disclaimer, verifies no real emergency workflows are exposed, and approves the exact commit. No zero-defect claim or launch date is made.
+No zero-defect claim, emergency-response safety claim or guaranteed launch date is made.
