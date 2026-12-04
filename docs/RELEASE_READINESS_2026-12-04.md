@@ -1,14 +1,14 @@
 # FireBuddy release-readiness assessment — 2026-12-04
 
 **Working branch:** `chatgpt/phases-a-e-consolidation`  
-**Reviewed code head:** `caed5851cbc0beb90c8aad3ea02fff384d1bd8ea4` (exact-head workflows all passed)  
+**Reviewed code head:** `caed5851cbc0beb90c8aad3ea02fff384d1bd8ea` (exact-head workflows all passed)  
 **Consolidation PR:** [#9](https://github.com/sumithdasari0414-tech/fire-buddy/pull/9) (open, draft; not merged)  
 **Operational release verdict:** NOT ACCEPTED.  
 **Public non-operational demo verdict:** CANDIDATE ONLY — requires exact-head CI to pass and owner review of the public build.
 
 ## Exact-head verification
 
-At commit `caed5851cbc0beb90c8aad3ea02fff384d1bd8ea4`, all five repository workflows completed successfully:
+At commit `caed5851cbc0beb90c8aad3ea02fff384d1bd8ea`, all five repository workflows completed successfully:
 
 | Check | Result | Evidence |
 |---|---|---|
