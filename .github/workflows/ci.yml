@@ -30,6 +30,8 @@ jobs:
             command: bun run test -- --reporter=dot
           - check: ESLint
             command: bun run lint
+          - check: Bundle performance budget
+            command: bun run build && bun run check:bundle
     steps:
       - name: Checkout
         uses: actions/checkout@v4
