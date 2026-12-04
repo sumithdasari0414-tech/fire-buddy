@@ -4,6 +4,8 @@
 
 This runbook applies only to a synthetic-data staging environment until the project owner approves a separate operational scope. Never use real caller, incident, location, staff or responder data in development or demo recovery drills.
 
+**Important:** GitHub CI, migration replay against disposable PostgreSQL, emulator tests and downloadable CI artifacts are not database backups. They cannot restore Firebase or Supabase application data and must not be reported as a completed backup/restore test.
+
 ## Recovery objectives
 
 The owner must set and approve service-specific recovery objectives before staging acceptance. Suggested initial targets for a non-operational prototype are planning values only, not measured guarantees:
@@ -58,6 +60,17 @@ The project owner must attach:
 - validation results for rules, grants and synthetic application flows;
 - unresolved exceptions and remediation owner;
 - reviewer and approval date.
+
+| Field | Evidence |
+|---|---|
+| Staging project(s) | Pending owner entry |
+| Backup mechanism / retention | Pending owner entry |
+| Restore point timestamp | Not performed |
+| Restore start / end | Not performed |
+| Measured RPO / RTO | Not measured |
+| Rules / grants validation | Pending hosted drill |
+| Synthetic flow validation | Pending hosted drill |
+| Reviewer / approval date | Pending owner sign-off |
 
 ## Stop conditions
 
