@@ -94,3 +94,45 @@ The compressed bundle budgets are enforced by CI, but they are not user-experien
 - initial JavaScript transfer, route-level chunk transfer and failed/duplicate requests.
 
 These are proposed web-performance targets, not measured FireBuddy results. Record device, browser, network profile, build SHA and sample count. Do not collect user-identifiable telemetry for this exercise. Also test a constrained mobile device and a slow network; investigate long tasks, expensive map/chart rendering, excessive listeners and unbounded realtime subscriptions before considering any budget increase.
+
+
+## Synthetic monitoring acceptance and diagnostic controls
+
+Monitoring must not turn a demo into an operational emergency service. Use test-only providers, synthetic fixtures and a test alert destination. Keep all real emergency notifications and responder workflows disabled.
+
+### Signals to collect in isolated staging
+- Function request count, latency distribution and 5xx rate by function name.
+- Authentication denials by stable reason category and role class; never log tokens or raw claims.
+- Rate-limit rejections and rate-limit-store availability.
+- Firestore read/write failures and transaction contention.
+- Supabase Edge Function errors, migration version and health status.
+- Synthetic outbox backlog, retry count, dead-letter count and delivery reconciliation status.
+- Browser error rate, failed API request count, bundle size and Core Web Vitals.
+- Backup job outcome and restore drill timestamps.
+
+### Privacy requirements
+- Never include request bodies, authorization headers, refresh tokens, passwords, phone numbers, names, exact coordinates, message text, or complete incident documents in logs or traces.
+- Use opaque correlation IDs that cannot be reversed into a user identity.
+- Restrict dashboards and artifact access to named maintainers; set a short retention period and document deletion.
+- Redact provider URLs and query parameters before logging.
+- Review a sample of raw provider logs and CI artifacts before granting acceptance.
+
+### Proposed staging thresholds (must be calibrated, not assumed)
+- Function 5xx rate: alert if greater than 2% over a 5-minute synthetic window.
+- p95 function latency: investigate if greater than 2 seconds for three consecutive 5-minute windows.
+- Outbox oldest pending age: investigate if greater than 5 minutes in synthetic tests.
+- Dead-letter count: alert on any new item.
+- Backup failure: alert on any failed scheduled synthetic backup.
+- Browser Core Web Vitals: target LCP <= 2.5s, INP <= 200ms, CLS <= 0.1 at p75.
+
+These are proposed thresholds only. They are not active hosted alerts or measured FireBuddy service levels.
+
+### Test alert procedure
+1. Configure a test-only destination owned by the project maintainer.
+2. Generate one synthetic alert event with no personal data.
+3. Verify receipt, timestamp, severity mapping and correlation ID.
+4. Verify duplicate suppression and acknowledgement state.
+5. Verify the test destination can be disabled and no real contact channel was invoked.
+6. Save a redacted evidence record and obtain owner review.
+
+No hosted dashboard, alert route or on-call rotation is configured by this document.
