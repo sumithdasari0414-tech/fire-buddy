@@ -61,3 +61,17 @@ Run only with synthetic accounts and fixtures in isolated staging:
 Stop acceptance and keep the affected integration disabled if a test exposes restricted records, a token or secret, real personal data, an unauthorised mutation, an unbounded retry/duplicate effect, or a failure that can be mistaken for successful processing.
 
 A passing CI run does not replace hosted authorization tests, provider contract review, privacy review, penetration testing or an independent operational safety assessment.
+
+
+## Follow-up hardening — non-operational write boundary
+
+The next engineering session identified that the dispatch console was disabled, but the incident detail lifecycle control still exposed Firestore status mutations. The demo UI alone was not a sufficient boundary.
+
+The following client-side write paths now fail closed with a single explicit non-operational error, even if Firebase configuration is present:
+- Incident lifecycle status changes.
+- Dispatch request, approval, rejection, completion and external-reference writes.
+- Responder vehicle GPS and vehicle-status writes.
+
+The incident lifecycle component is now a read-only timeline with no mutation button. Added regression tests use synthetic IDs and a mocked Firebase client marked as configured to prove the write methods reject before reaching Firestore.
+
+This is repository-level defence in depth, not a substitute for backend security rules, provider-side controls or independent review. The changes must pass the full CI and emulator matrix on the exact commit before being accepted. No live emergency workflow is enabled.
