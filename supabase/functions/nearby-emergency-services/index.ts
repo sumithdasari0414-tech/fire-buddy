@@ -140,8 +140,9 @@ Deno.serve(async (req) => {
       partialFailures: failures,
       fetchedAt: new Date().toISOString(),
     });
-  } catch (err) {
-    console.error('nearby-emergency-services error:', err);
-    return json({ error: err instanceof Error ? err.message : 'Unexpected error' }, 500);
+  } catch (error) {
+    const errorName = error instanceof Error ? error.name : 'UnknownError';
+    console.error(`nearby-emergency-services failed [${errorName}]`);
+    return json({ error: 'Nearby services lookup is temporarily unavailable' }, 502);
   }
 });
