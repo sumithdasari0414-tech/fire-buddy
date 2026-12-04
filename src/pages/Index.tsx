@@ -21,6 +21,7 @@ import { DispatcherConsole } from '@/components/dashboard/DispatcherConsole';
 import { StaffAccessPanel } from '@/components/dashboard/StaffAccessPanel';
 import { LanguageSelector } from '@/components/LanguageSelector';
 import { ConnectionStatusBanner } from '@/components/dashboard/ConnectionStatusBanner';
+import { DemoModeBanner } from '@/components/dashboard/DemoModeBanner';
 import { FirmsStatusBar } from '@/components/dashboard/FirmsStatusBar';
 import { setCurrentCity, getCurrentCity, CityKey } from '@/data/mockData';
 
@@ -53,8 +54,8 @@ const Index = () => {
         return (
           <div className="flex flex-col h-full">
             <div className="p-4 border-b border-border">
-              <h2 className="text-sm font-bold tracking-tight">LIVE TACTICAL MAP</h2>
-              <p className="text-xs text-muted-foreground mt-0.5 font-mono">Real-time incident & vehicle positions</p>
+              <h2 className="text-sm font-bold tracking-tight">MAP PREVIEW</h2>
+              <p className="text-xs text-muted-foreground mt-0.5 font-mono">Illustrative positions only — not a live operational map</p>
             </div>
             <div className="flex-1 p-4">
               <IncidentMap key={refreshKey} onSelectIncident={(id) => { setSelectedIncident(id); setActiveTab('incidents'); }} />
@@ -103,6 +104,7 @@ const Index = () => {
         }
       />
       <main className="flex-1 overflow-hidden flex flex-col">
+        <DemoModeBanner />
         <div className="flex justify-end px-4 py-1.5 border-b border-border"><LanguageSelector /></div>
         <ConnectionStatusBanner />
         <FirmsStatusBar />

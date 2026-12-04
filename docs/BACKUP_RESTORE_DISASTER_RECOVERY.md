@@ -1,0 +1,64 @@
+# Backup, restore and disaster-recovery readiness
+
+**Status: procedure prepared; no hosted backup, restore or disaster-recovery drill has been performed.**
+
+This runbook applies only to a synthetic-data staging environment until the project owner approves a separate operational scope. Never use real caller, incident, location, staff or responder data in development or demo recovery drills.
+
+## Recovery objectives
+
+The owner must set and approve service-specific recovery objectives before staging acceptance. Suggested initial targets for a non-operational prototype are planning values only, not measured guarantees:
+
+| Measure | Planning target | Evidence required |
+|---|---:|---|
+| Recovery point objective (RPO) | 24 hours | Backup schedule and timestamped restore-point inventory |
+| Recovery time objective (RTO) | 8 hours | Timed restore drill with start/end evidence |
+| Configuration recovery | Same release day | Versioned migrations, rules, function configuration and deployment manifest |
+
+Do not publish these as achieved service levels until a drill demonstrates them.
+
+## Data and configuration inventory
+
+- Firebase Firestore: synthetic application records, indexes and security rules.
+- Firebase Authentication: synthetic test accounts and role claims; never export passwords or private credentials.
+- Supabase database: schema, migration history, RLS policies, grants and publication settings.
+- Supabase Edge Functions: source revision, configuration and secret names only.
+- Static application: exact source commit, lockfile, build artifact and hosting configuration.
+- Provider configuration: quotas, allowed origins, key restrictions and secret references; never store secret values in backup archives.
+
+## Required backup controls
+
+1. Confirm the owner-controlled staging project and data classification.
+2. Enable provider-supported automated backups or point-in-time recovery where available and appropriate.
+3. Record retention, encryption, region, access principals and deletion policy.
+4. Restrict backup access to named owners; require MFA and least privilege.
+5. Keep an immutable or separately protected copy of deployment metadata and migration history.
+6. Verify that backup jobs are succeeding; a configured schedule alone is not evidence.
+7. Record backup timestamps and integrity checks without exposing sensitive data.
+
+## Restore drill
+
+Perform only in a disposable staging project with synthetic fixtures.
+
+1. Record the exact application commit and schema/migration version.
+2. Create a known synthetic fixture set and record non-sensitive fixture identifiers.
+3. Take or identify a provider-supported restore point.
+4. Restore into an isolated disposable target, never over production.
+5. Verify record counts, key relationships, indexes, security rules, RLS, grants and publication settings.
+6. Run authentication-denial and least-privilege checks after restore.
+7. Run the synthetic integration and browser smoke suites.
+8. Record elapsed recovery time, data loss window, discrepancies and corrective actions.
+9. Destroy the disposable target using the provider's approved process after evidence review.
+
+## Disaster-recovery acceptance record
+
+The project owner must attach:
+- staging project identifiers (non-secret);
+- restore-point timestamp and backup mechanism;
+- restore start/end timestamps and measured RPO/RTO;
+- validation results for rules, grants and synthetic application flows;
+- unresolved exceptions and remediation owner;
+- reviewer and approval date.
+
+## Stop conditions
+
+Stop the drill if it targets a production project, includes real personal/emergency data, requires sharing a secret in chat/logs, or risks overwriting the only available data copy. No production recovery operation is authorized by this document.
