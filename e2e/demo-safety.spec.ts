@@ -77,3 +77,10 @@ test('public demo does not connect to Firebase or expose personal-contact and st
 
   expect(blockedBackendRequests).toEqual([]);
 });
+
+test('nearby emergency response recommendations remain disabled', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Nearby Services' }).click();
+  await expect(page.getByRole('heading', { name: 'Emergency response recommendations are unavailable' })).toBeVisible();
+  await expect(page.getByText(/does not rank real emergency facilities, responder vehicles, routes, or arrival times/i)).toBeVisible();
+});
