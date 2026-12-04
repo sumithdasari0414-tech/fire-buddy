@@ -65,7 +65,8 @@ export async function saveEmergencyServices(
       try {
         await setDoc(doc(db, COLLECTIONS.emergencyServices, safeId(s.id)), payload, { merge: true });
       } catch (err) {
-        console.error('[emergencyServices] Failed to cache facility:', err);
+        const errorName = err instanceof Error ? err.name : 'UnknownError';
+        console.error(`[emergencyServices] Failed to cache facility [${errorName}]`);
       }
     }),
   );
