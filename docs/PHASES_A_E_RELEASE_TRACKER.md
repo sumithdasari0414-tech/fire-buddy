@@ -7,6 +7,15 @@
 
 This tracker is the source of truth for engineering completion. A task is complete only when its implementation, automated evidence, and required environment verification are all recorded. A source file or a passing isolated test is not sufficient proof of operational readiness.
 
+## 2026-12-04 repository-side additions
+
+- Removed the hard-coded Firebase project configuration from the browser source; Firebase and Supabase now require explicit staging-only build opt-in.
+- Disabled caller identity/location, dispatch mutation, responder fleet/GPS, emergency-response recommendations, personal contact collection and staff administration in the public demo.
+- Added configuration regression tests and browser checks for the disabled panels and absence of Firebase backend requests.
+- Added desktop and mobile Chromium viewport E2E execution.
+- Added compressed JavaScript budgets: 100 KiB gzip for the entry and 200 KiB gzip per chunk, enforced by CI.
+- Updated backup/restore and observability runbooks. Hosted backups, restore drills, dashboards and alert routing remain owner/environment work.
+
 ## Phase A — Backend security and integrations
 
 | Workstream | Current status | Acceptance evidence still required |
@@ -16,8 +25,9 @@ This tracker is the source of truth for engineering completion. A task is comple
 | Firestore least-privilege rules | Implemented on consolidation branch | Consolidated emulator workflow must pass; test every actual app workflow; owner deploys and verifies rules in the intended Firebase project |
 | Firestore role assignment | Partial | Owner-controlled bootstrap; prevent role self-escalation; test revoked/expired tokens and disabled/unverified accounts |
 | Supabase SOS table lockdown | Migration and disposable PostgreSQL check added | Consolidated migration workflow; owner applies migration to the correct hosted project and verifies grants, RLS, policies and Realtime state |
-| SOS browser UI | Locked unavailable | Keep unavailable until trusted identity bridge and server-side authorization are implemented and independently tested |
+| SOS browser UI | Locked unavailable | Keep unavailable for this release; a future operational path requires separate identity, authorization, privacy and safety review |
 | Firebase–Supabase identity bridge | Implemented in code for five protected Edge Functions | Verify valid, expired, revoked, anonymous, unverified and wrong-role tokens in dedicated Deno tests and isolated hosted staging; verify deployment configuration and claims mapping |
+| Public demo backend isolation | Implemented in code | Firebase and Supabase require complete configuration plus `VITE_FIREBUDDY_BACKEND_ENV=staging`; verify default public build makes no backend requests and staging build targets only owner-confirmed staging projects |
 | Edge Function access control | Implemented in code; not yet verified/deployed | Shared Firebase Admin middleware now verifies token revocation, verified email and role on routing, route-matrix, nearby-services, FIRMS and translation endpoints; app sends Firebase ID tokens. Exact-head tests and staging verification remain required |
 | Provider abuse protection | Partial | Firestore-backed per-user/minute quotas and request-size limits added for those endpoints; provider timeouts, global/IP abuse controls, concurrency caps, cost alerts and staging monitoring remain |
 | Secret management | Owner action required | Rotate any potentially exposed values; store replacement secrets only in provider secret stores; never commit them |
