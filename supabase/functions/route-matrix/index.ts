@@ -109,8 +109,9 @@ Deno.serve(async (req) => {
     });
 
     return json({ results, computedAt: new Date().toISOString() });
-  } catch (err) {
-    console.error('route-matrix error:', err);
-    return json({ error: err instanceof Error ? err.message : 'Unexpected error' }, 500);
+  } catch (error) {
+    const errorName = error instanceof Error ? error.name : 'UnknownError';
+    console.error(`route-matrix failed [${errorName}]`);
+    return json({ error: 'Route matrix service is temporarily unavailable' }, 502);
   }
 });
