@@ -17,7 +17,11 @@ function firebaseApp() {
   const raw = Deno.env.get('FIREBASE_SERVICE_ACCOUNT');
   if (!raw) return null;
   try { return initializeApp({ credential: cert(JSON.parse(raw)) }); }
-  catch (error) { console.error('[firebase-auth] Admin SDK configuration failed:', error); return null; }
+  catch (error) {
+    const errorName = error instanceof Error ? error.name : 'UnknownError';
+    console.error(`[firebase-auth] Admin SDK configuration failed [${errorName}]`);
+    return null;
+  }
 }
 async function rateLimit(uid: string, functionName: string, maxPerMinute: number) {
   const app = firebaseApp();
@@ -75,7 +79,8 @@ export async function authorizeStaff(
       return { principal: null, response: deny(429, 'Request limit reached. Try again shortly.') };
     }
   } catch (error) {
-    console.error(`[${functionName}] Rate-limit check failed closed:`, error);
+    const errorName = error instanceof Error ? error.name : 'UnknownError';
+    console.error(`[${functionName}] Rate-limit check failed closed [${errorName}]`);
     return { principal: null, response: deny(503, 'Request protection is temporarily unavailable') };
   }
 
