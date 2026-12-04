@@ -18,7 +18,7 @@ export interface IncidentsState {
   incidents: Incident[];
   loading: boolean;
   error: string | null;
-  /** True only when Firestore serves an offline in-memory snapshot. */
+  /** True only when Firestore serves an offline SDK snapshot; no browser storage fallback is used. */
   stale: boolean;
   status: FeedStatus;
   reload: () => void;
