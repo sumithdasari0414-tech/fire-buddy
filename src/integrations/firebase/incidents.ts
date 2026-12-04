@@ -127,11 +127,9 @@ export async function testFirestoreConnection() {
   }
   try {
     const docs = await fetchIncidents();
-    const titles = docs.map((d) => (d.title as string | undefined) ?? "(no title)");
-    console.log(`[firebase] Connected. Incidents documents read: ${docs.length}`);
-    console.log(`[firebase] Incident titles:`, titles);
-    console.log(`[firebase] Full documents:`, docs);
+    console.log(`[firebase] Connection check succeeded. Document count: ${docs.length}`);
   } catch (err) {
-    console.error("[firebase] Failed to read incidents collection:", err);
+    const errorName = err instanceof Error ? err.name : 'UnknownError';
+    console.error(`[firebase] Connection check failed [${errorName}]`);
   }
 }
