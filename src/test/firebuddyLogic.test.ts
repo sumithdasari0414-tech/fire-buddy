@@ -8,7 +8,7 @@ vi.mock("@/integrations/supabase/invokeStaffFunction", () => ({ invokeStaffFunct
 import { GeoPoint } from "firebase/firestore";
 import { nextStatus, setIncidentStatus } from "@/integrations/firebase/lifecycle";
 import { severityFromFrp } from "@/integrations/firebase/firms";
-import { mapFirestoreIncident } from "@/integrations/firebase/incidents";
+import { mapFirestoreIncident, normalizeIncidentFetchLimit } from "@/integrations/firebase/incidents";
 import { asLifecycle, isValidVehicleFix, mapVehicle } from "@/integrations/firebase/vehicles";
 
 describe("incident lifecycle", () => {
@@ -30,6 +30,18 @@ describe("FIRMS severity from fire radiative power", () => {
   it("treats missing FRP as low unless confidence is high", () => {
     expect(severityFromFrp(null, "nominal")).toBe("low");
     expect(severityFromFrp(null, "high")).toBe("medium");
+  });
+});
+
+describe("Firestore incident reads", () => {
+  it("bounds requested page sizes and normalizes invalid values", () => {
+    expect(normalizeIncidentFetchLimit(25)).toBe(25);
+    expect(normalizeIncidentFetchLimit(1000)).toBe(100);
+    expect(normalizeIncidentFetchLimit(0)).toBe(1);
+    expect(normalizeIncidentFetchLimit(-5)).toBe(1);
+    expect(normalizeIncidentFetchLimit(3.9)).toBe(3);
+    expect(normalizeIncidentFetchLimit(Number.NaN)).toBe(50);
+    expect(normalizeIncidentFetchLimit(Number.POSITIVE_INFINITY)).toBe(50);
   });
 });
 
