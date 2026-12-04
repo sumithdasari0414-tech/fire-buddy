@@ -75,3 +75,41 @@ The project owner must attach:
 ## Stop conditions
 
 Stop the drill if it targets a production project, includes real personal/emergency data, requires sharing a secret in chat/logs, or risks overwriting the only available data copy. No production recovery operation is authorized by this document.
+
+
+## Synthetic staging restore drill — execution worksheet
+
+**Do not run against production. Do not use real incidents, people, locations or responder data.** The project owner must provision and verify the isolated staging and disposable restore targets before this exercise.
+
+### Preconditions
+- Confirm Firebase project ID and Supabase project reference independently in their provider consoles.
+- Confirm the restore target is a separate disposable project and contains no production credentials.
+- Use only synthetic fixtures with clearly fake identities and locations.
+- Record the source environment identifier, target environment identifier, build SHA, migration version, Firestore rules revision and Edge Function versions.
+- Confirm the backup contains no real personal data. If that cannot be established, stop.
+
+### Drill sequence
+1. Record the approved backup point and its timestamp.
+2. Create a synthetic-only test record set with a known record count and deterministic checksum manifest.
+3. Trigger the provider-supported backup/export process using owner-controlled access.
+4. Restore the backup into the disposable target, never over the source.
+5. Apply the documented schema/migration and rules revisions to the restored target.
+6. Verify record counts, checksums, indexes, access rules, RLS/grants, Realtime publication and service identities.
+7. Run negative authorization tests against the restored target: anonymous, unverified, wrong-role and cross-user requests must fail.
+8. Verify that deleted synthetic records follow the approved retention/deletion policy and are not unexpectedly reintroduced.
+9. Record elapsed backup and restore durations, data-loss window and observed recovery point.
+10. Destroy the disposable target and its credentials using the provider's approved process; record completion.
+
+### Acceptance record
+
+| Measure | Required evidence |
+|---|---|
+| Recovery Point Objective (RPO) | Measured timestamp gap between last accepted synthetic write and restored state |
+| Recovery Time Objective (RTO) | Measured elapsed time from declared drill start to verified restored service |
+| Integrity | Matching record counts and checksums |
+| Authorization | Negative access tests pass after restore |
+| Configuration | Rules, grants, RLS and function versions recorded |
+| Cleanup | Disposable target and temporary credentials removed |
+| Reviewer | Named owner and independent reviewer approval |
+
+Do not invent RPO/RTO values in advance. The service owner must approve targets before the drill and compare the measured results afterward. This worksheet is not evidence that a drill has already happened.
