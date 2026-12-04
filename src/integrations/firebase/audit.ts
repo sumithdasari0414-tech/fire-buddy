@@ -72,6 +72,12 @@ export function mapAuditLog(id: string, data: Record<string, unknown>): AuditLog
   };
 }
 
+/** Bound audit feed reads to a finite page. */
+export function normalizeAuditLogLimit(max: number): number {
+  if (!Number.isFinite(max)) return 100;
+  return Math.min(500, Math.max(1, Math.floor(max)));
+}
+
 /** Realtime subscription to the newest audit entries. */
 export function subscribeAuditLogs(
   onData: (logs: AuditLog[]) => void,
@@ -84,11 +90,11 @@ export function subscribeAuditLogs(
   }
   try {
     return onSnapshot(
-      query(collection(db, COLLECTIONS.auditLogs), orderBy('created at', 'desc'), limit(max)),
+      query(collection(db, COLLECTIONS.auditLogs), orderBy('created at', 'desc'), limit(normalizeAuditLogLimit(max))),
       (snap) => onData(snap.docs.map((d) => mapAuditLog(d.id, d.data()))),
       () => onError('Audit feed unavailable'),
     );
-  } catch (err) {
+  } catch { 
     onError('Audit feed unavailable');
     return () => {};
   }
