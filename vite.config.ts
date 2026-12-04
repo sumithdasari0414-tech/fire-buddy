@@ -23,7 +23,10 @@ export default defineConfig(({ mode }) => ({
       output: {
         manualChunks(id) {
           if (!id.includes("/node_modules/")) return;
-          if (id.includes("/node_modules/firebase/") || id.includes("/node_modules/@firebase/")) return "firebase-vendor";
+          if (id.includes("/node_modules/@firebase/firestore/")) return "firestore-vendor";
+          if (id.includes("/node_modules/@firebase/auth/")) return "firebase-auth-vendor";
+          if (id.includes("/node_modules/@firebase/")) return "firebase-core-vendor";
+          if (id.includes("/node_modules/firebase/")) return "firebase-sdk";
           if (id.includes("/node_modules/@supabase/")) return "supabase-vendor";
           if (
             id.includes("/node_modules/react/") ||
