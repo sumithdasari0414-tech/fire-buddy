@@ -235,7 +235,8 @@ export async function approveDispatch(
     try {
       await setVehicleStatus(dispatch.vehicleId, 'dispatched');
     } catch (err) {
-      console.error('[dispatch] Could not update vehicle status:', err);
+      const errorName = err instanceof Error ? err.name : 'UnknownError';
+      console.error(`[dispatch] Vehicle status update failed [${errorName}]`);
     }
   }
   await writeAuditLog({
