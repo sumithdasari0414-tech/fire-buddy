@@ -1,6 +1,7 @@
 import { DemoFeatureUnavailable } from './DemoFeatureUnavailable';
 
-export function EmergencyResponsePanel() {
+export function EmergencyResponsePanel({ incidentId }: { incidentId?: string }) {
+  void incidentId;
   return (
     <DemoFeatureUnavailable
       title="Emergency response recommendations are unavailable"
