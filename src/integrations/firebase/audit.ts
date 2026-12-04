@@ -94,7 +94,7 @@ export function subscribeAuditLogs(
       (snap) => onData(snap.docs.map((d) => mapAuditLog(d.id, d.data()))),
       () => onError('Audit feed unavailable'),
     );
-  } catch { 
+  } catch {
     onError('Audit feed unavailable');
     return () => {};
   }
