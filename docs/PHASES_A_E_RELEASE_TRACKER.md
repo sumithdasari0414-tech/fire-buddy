@@ -1,6 +1,6 @@
 # FireBuddy — Phases A–E Engineering Completion Tracker
 
-**Last updated:** 2026-12-02  
+**Last updated:** 2026-12-04  
 **Working branch:** `chatgpt/phases-a-e-consolidation`  
 **Consolidation PR:** https://github.com/sumithdasari0414-tech/fire-buddy/pull/9  
 **Release verdict:** NOT READY for production or real emergency operations.
@@ -17,7 +17,7 @@ This tracker is the source of truth for engineering completion. A task is comple
 | Firestore role assignment | Partial | Owner-controlled bootstrap; prevent role self-escalation; test revoked/expired tokens and disabled/unverified accounts |
 | Supabase SOS table lockdown | Migration and disposable PostgreSQL check added | Consolidated migration workflow; owner applies migration to the correct hosted project and verifies grants, RLS, policies and Realtime state |
 | SOS browser UI | Locked unavailable | Keep unavailable until trusted identity bridge and server-side authorization are implemented and independently tested |
-| Firebase–Supabase identity bridge | Not implemented | Verify Firebase ID tokens server-side, check revocation and verified email, map claims to explicit permissions, reject wrong-role and stale tokens |
+| Firebase–Supabase identity bridge | Implemented in code for five protected Edge Functions | Verify valid, expired, revoked, anonymous, unverified and wrong-role tokens in dedicated Deno tests and isolated hosted staging; verify deployment configuration and claims mapping |
 | Edge Function access control | Implemented in code; not yet verified/deployed | Shared Firebase Admin middleware now verifies token revocation, verified email and role on routing, route-matrix, nearby-services, FIRMS and translation endpoints; app sends Firebase ID tokens. Exact-head tests and staging verification remain required |
 | Provider abuse protection | Partial | Firestore-backed per-user/minute quotas and request-size limits added for those endpoints; provider timeouts, global/IP abuse controls, concurrency caps, cost alerts and staging monitoring remain |
 | Secret management | Owner action required | Rotate any potentially exposed values; store replacement secrets only in provider secret stores; never commit them |
@@ -75,7 +75,7 @@ No recovery capability is complete merely because a retry helper exists; demonst
 
 ## Phase D — Frontend, accessibility and mobile QA
 
-Demo-safety changes are included in the consolidation branch. Full UI acceptance remains outstanding.
+Demo-safety changes are included in the consolidation branch. Caller tracking, dispatch actions, fleet/GPS tracking, live emergency-response recommendations, personal contact collection and staff administration are now disabled in the public demo. Browser smoke tests cover these boundaries in desktop and mobile viewport emulation; full UI acceptance remains outstanding.
 
 - Test responsive layouts at narrow phone, large phone, tablet and desktop breakpoints.
 - Verify navigation, forms, dialogs, maps, tables and status panels at touch-sized controls.
@@ -116,6 +116,15 @@ Repository preparation is not deployment approval.
 - [ ] Security review and privacy/data-retention review are signed off.
 - [ ] Controlled rollout, rollback trigger and release owner are documented.
 - [ ] Any real emergency-service, telephony, dispatch or notification integration has separate provider authorization, operational testing and human procedures.
+
+## 2026-12-04 repository-side additions
+
+- Removed the hard-coded Firebase project configuration from the browser source; Firebase and Supabase now require explicit staging-only build opt-in.
+- Disabled caller identity/location, dispatch mutation, responder fleet/GPS, emergency-response recommendations, personal contact collection and staff administration in the public demo.
+- Added regression tests for Firebase/Supabase fail-closed configuration and browser checks for the disabled panels and absence of Firebase backend requests.
+- Added desktop and mobile Chromium viewport E2E execution.
+- Added compressed JavaScript budgets: 100 KiB gzip for the entry and 200 KiB gzip per chunk, enforced by CI.
+- Updated backup/restore and observability runbooks. Hosted backups, restore drills, dashboards and alert routing remain owner/environment work.
 
 ## Non-negotiable safety boundary
 
