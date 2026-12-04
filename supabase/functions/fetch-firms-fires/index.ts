@@ -146,7 +146,9 @@ Deno.serve(async (req) => {
       }
       detections.push(...parseCsv(text, source));
     } catch (err) {
-      failures.push(`${source}: ${err instanceof Error ? err.message : 'request failed'}`);
+      const errorName = err instanceof Error ? err.name : 'UnknownError';
+      console.error(`NASA FIRMS request failed for ${source} [${errorName}]`);
+      failures.push(`${source}: request failed`);
     }
   }
 
