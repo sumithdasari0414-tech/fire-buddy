@@ -74,7 +74,7 @@ The following client-side write paths now fail closed with a single explicit non
 
 The incident lifecycle component is now a read-only timeline with no mutation button. Added regression tests use synthetic IDs and a mocked Firebase client marked as configured to prove the write methods reject before reaching Firestore.
 
-This is repository-level defence in depth, not a substitute for backend security rules, provider-side controls or independent review. The changes must pass the full CI and emulator matrix on the exact commit before being accepted. No live emergency workflow is enabled.
+This is repository-level defence in depth, not a substitute for backend security rules, provider-side controls or independent review. The complete CI, browser, Firestore emulator, Supabase migration, Deno policy and dependency-audit matrix passed on code commit `16f1461036ccc6bb87cc24b322e28dab5747fcc0` (see the release-readiness record for run IDs). Later source changes require a fresh exact-head run. No live emergency workflow is enabled.
 
 ### Incident-feed persistence hardening
 
