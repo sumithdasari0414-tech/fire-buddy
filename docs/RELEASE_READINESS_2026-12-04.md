@@ -55,7 +55,28 @@ The browser suite verifies the demo notice, locked SOS panel, disabled caller/di
 - Staff client claim-read failures now clear the local role and vehicle claim state rather than leaving stale privileged claims visible. Server-side authorization remains authoritative.
 - Exact-head CI, Firestore emulator, Supabase migration, browser demo-safety and Deno workflows all passed on the reviewed code head above.
 
-## Additional privacy hardening — 2026-12-04\n\n- Firestore incident diagnostics no longer log incident titles or complete documents; they report a count only.\n- Audit write failures log only the error class; raw provider exception messages are not passed to the UI.\n- Added `docs/SECURITY_PRIVACY_ACCEPTANCE_2026-12-04.md` with a security/privacy evidence matrix and synthetic-only acceptance scenarios.\n- Added explicit staging evidence requirements and proposed Core Web Vitals measurement targets. These targets are not measured results.\n\n## Current exact-head verification status\n\nThe branch head has advanced beyond the last fully completed workflow set. CI, Supabase migrations, Edge Function policy/typecheck and browser smoke have passed on `77579ec3f35515918e5b04c1c10b06e0ce4e9524`; the Firestore emulator was still running at last check. The dependency audit failed on that head and remains a release blocker. Newer privacy documentation/source changes require another exact-head run.\n\n## Remaining blockers
+## Additional privacy hardening — 2026-12-04
+
+- Firestore incident diagnostics no longer log incident titles or complete documents; they report a count only.
+- Audit write failures log only the error class; raw provider exception messages are not passed to the UI.
+- Added `docs/SECURITY_PRIVACY_ACCEPTANCE_2026-12-04.md` with a security/privacy acceptance matrix and synthetic-only acceptance scenarios.
+- Added explicit staging evidence requirements and proposed Core Web Vitals measurement targets. These targets are not measured results.
+
+## Dependency remediation follow-up — 2026-12-04
+
+- Dependency remediation was committed as `38721e0b6f09b65474eb178f7506e620e40d12a4` (`package.json` and `bun.lock`).
+- The generated candidate passed TypeScript typecheck, 48 unit tests across 9 files, ESLint, production build, production high/critical audit and full-graph high/critical audit in workflow `47347138743`.
+- Bun reported no high/critical advisories after remediation. Three production and six full-graph advisory instances remain below the configured high-severity threshold; the audit is not a zero-finding report.
+- The remediation includes major-version upgrades to Vite 6, Vitest 4, Zod 4 and React Router 7, plus scoped transitive dependency overrides. The candidate passed the listed checks, but the complete repository workflow matrix must still validate the committed lockfile.
+- Replaced the temporary CI remediation process with a strict, non-mutating dependency audit workflow: frozen lockfile install, production audit, full-graph audit and a JSON evidence artifact.
+- The browser-compatible timer type fix in `FireDetectionPanel` removes the `NodeJS.Timeout` namespace dependency from browser code.
+- The candidate build passed the existing compressed bundle budget. Real-device Core Web Vitals and constrained-device profiling remain unmeasured.
+
+## Current exact-head verification status
+
+The latest dependency candidate was tested before its package manifest and lockfile were committed. Subsequent documentation and CI-policy commits advanced the branch beyond that candidate. The strict audit and all repository workflows must be checked on the latest exact branch head before PR #9 is considered ready. Do not treat the candidate workflow as a substitute for the exact-head CI, browser, Firestore emulator, Supabase migration and Deno workflow matrix.
+
+## Remaining blockers
 
 ### Owner/environment actions
 
@@ -74,7 +95,7 @@ The browser suite verifies the demo notice, locked SOS panel, disabled caller/di
 - Synthetic integration tests for complete incident lifecycle, role boundaries, vehicle state, audit history, provider contracts and failure cases.
 - Idempotency, concurrency, outbox, retry, dead-letter and recovery tests against a controlled test environment.
 - Broader accessibility, responsive, browser/mobile and real-device QA. Current Playwright tests are demo-safety smoke tests, not comprehensive workflow acceptance.
-- Dependency/security audit and review of all findings.
+- Review and disposition of the six lower-severity dependency advisory instances; the high/critical audit gate passed on the remediation candidate. Revalidate the committed lockfile on the latest exact head.
 - Hosted staging failure-injection tests and backup/restore verification.
 
 ### Release approval
