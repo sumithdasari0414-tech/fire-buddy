@@ -5,6 +5,7 @@ import {
   GeoPoint, Timestamp, collection, doc, onSnapshot, query, serverTimestamp, setDoc,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from './client';
+import { assertOperationalWritesUnavailable } from './demoSafety';
 
 export type VehicleType = 'fire_engine' | 'ambulance' | 'police' | 'other';
 export const LIFECYCLE = [
@@ -96,6 +97,7 @@ export async function reportVehicleLocation(
   vehicleId: string,
   fix: { lat: number; lng: number; speedKmh?: number | null },
 ): Promise<void> {
+  assertOperationalWritesUnavailable();
   if (!isFirebaseConfigured) throw new Error('Firebase is not configured');
   if (!/^[A-Za-z0-9_-]{1,80}$/.test(vehicleId)) throw new Error('Invalid vehicle ID');
   if (!isValidVehicleFix(fix)) throw new Error('Invalid GPS fix; location and speed must be within valid bounds');
