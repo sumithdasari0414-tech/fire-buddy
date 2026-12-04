@@ -19,7 +19,8 @@ At commit `caed5851cbc0beb90c8aad3ea02fff384d1bd8ea4`, all five repository workf
 | Compressed JavaScript bundle budgets | PASS | CI run 47341507091 |
 | Firestore rules emulator | PASS | Run 47341507038 |
 | Supabase disposable migration checks | PASS | Run 47341507006 |
-| Chromium demo-safety E2E | PASS (16 tests: 8 desktop, 8 mobile viewport) | Run 47341506993 |\n| Deno shared Edge Function policy/request-body tests | PASS (claim-policy allow/deny cases and streamed request-size boundaries) | Run 47341507106 |
+| Chromium demo-safety E2E | PASS (16 tests: 8 desktop, 8 mobile viewport) | Run 47341506993 |
+| Deno shared Edge Function policy/request-body tests | PASS (claim-policy allow/deny cases and streamed request-size boundaries) | Run 47341507106 |
 
 The browser suite verifies the demo notice, locked SOS panel, disabled caller/dispatch/fleet/emergency-response/contact/staff surfaces, absence of Firebase backend requests in the public demo, and not-found routing. The Deno suite directly tests the shared pure claim-authorization policy and request-body size utility; it does not exercise Firebase Admin token verification/revocation, Firestore quota transactions, or deployed Edge Functions. These results establish repository-level checks only; they do not prove hosted staging, full workflow integrations, real-device QA, backup restoration or operational readiness.
 
