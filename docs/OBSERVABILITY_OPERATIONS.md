@@ -1,12 +1,22 @@
 # Monitoring, observability and operational diagnostics
 
-**Status: instrumentation requirements and runbook prepared; no hosted alerting, dashboards or on-call routing have been configured or verified.**
+**Status: runbook prepared; repository-level browser diagnostics and bundle budgets are implemented. No hosted dashboards, alerting or on-call routing have been configured or verified.**
 
 ## Safety scope
 
 These controls are for service health and the non-operational demo only. Do not collect or log caller names, phone numbers, precise locations, message bodies, authentication tokens, provider credentials or real incident details. Do not create real emergency alerts or operational dispatch workflows.
 
-## Minimum signals
+## Repository-level diagnostics implemented
+
+- `.github/workflows/ci.yml` runs build, TypeScript typecheck, unit tests, ESLint and a compressed JavaScript bundle-budget check.
+- `scripts/check-bundle-size.mjs` enforces a 100 KiB gzip budget for the JavaScript entry and 200 KiB gzip per lazy/vendor chunk. A regression fails CI; limits must not be raised without measured justification.
+- `.github/workflows/e2e-smoke.yml` runs the demo-safety browser suite in desktop Chromium and mobile Chromium viewport emulation.
+- Playwright retains traces and screenshots on failure; the workflow uploads `test-results/` as a short-lived diagnostic artifact (7-day retention).
+- The browser suite checks the public demo notice, locked SOS view, disabled caller/dispatch/fleet/contact/staff panels and the absence of Firebase requests from those public demo flows.
+
+These are CI diagnostics, not production telemetry, hosted monitoring, real-device QA or proof of service-level objectives.
+
+## Minimum signals for a future isolated staging environment
 
 | Area | Signal | Diagnostic purpose |
 |---|---|---|
@@ -17,7 +27,7 @@ These controls are for service health and the non-operational demo only. Do not 
 | Firestore | read/write failures, permission denials, transaction retries | Diagnose rules and availability |
 | Supabase | Edge Function error rate, database errors, migration version | Diagnose backend failures |
 | Client data | stale/offline/cache state transitions | Prevent stale data being mistaken for current data |
-| Release | exact commit, build ID, migration/rules versions | Correlate incidents to a release |
+| Release | exact commit, build ID, migration/rules versions | Correlate diagnostics to a release |
 
 ## Required log fields
 
@@ -65,4 +75,4 @@ Tune thresholds only after collecting baseline staging traffic.
 - a staging failure-injection exercise and alert receipt;
 - a named owner and documented coverage hours.
 
-Until this evidence exists, monitoring and on-call readiness remain NOT VERIFIED.
+Until this evidence exists, hosted monitoring and on-call readiness remain NOT VERIFIED.
