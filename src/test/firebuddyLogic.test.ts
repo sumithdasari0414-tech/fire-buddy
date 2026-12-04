@@ -19,8 +19,9 @@ describe("incident lifecycle", () => {
   });
   it("ends at resolved", () => expect(nextStatus("resolved")).toBeNull());
   it("falls back to unverified for unknown statuses", () => expect(asLifecycle("bogus")).toBe("unverified"));
-  it("refuses to write when Firebase is not configured", async () => {
-    await expect(setIncidentStatus("x", "acknowledged")).rejects.toThrow("Firebase is not configured");
+  it("blocks lifecycle writes in the non-operational demo even before backend configuration is checked", async () => {
+    await expect(setIncidentStatus("synthetic-incident", "acknowledged"))
+      .rejects.toThrow("Operational incident, dispatch, and responder updates are disabled");
   });
 });
 
