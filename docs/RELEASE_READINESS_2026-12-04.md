@@ -1,7 +1,7 @@
 # FireBuddy release-readiness assessment — 2026-12-04
 
 **Working branch:** `chatgpt/phases-a-e-consolidation`  
-**Reviewed code head:** `d98d3f74edda73d8d802cf6f79833cfe0f0ae83d` (all five workflow groups passed on this exact code head)
+**Reviewed historical code head:** `d98d3f74edda73d8d802cf6f79833cfe0f0ae83d` (five workflow groups passed at that point)\n**Current branch head at 2026-12-04 follow-up:** `7705693412e6b54a365d75093ac41193c015d1bc` (newer changes require exact-head workflow completion)
 **Consolidation PR:** [#9](https://github.com/sumithdasari0414-tech/fire-buddy/pull/9) (open, draft; not merged)  
 **Operational release verdict:** NOT ACCEPTED.  
 **Public non-operational demo verdict:** CANDIDATE ONLY — requires exact-head CI to pass and owner review of the public build.
@@ -55,7 +55,7 @@ The browser suite verifies the demo notice, locked SOS panel, disabled caller/di
 - Staff client claim-read failures now clear the local role and vehicle claim state rather than leaving stale privileged claims visible. Server-side authorization remains authoritative.
 - Exact-head CI, Firestore emulator, Supabase migration, browser demo-safety and Deno workflows all passed on the reviewed code head above.
 
-## Remaining blockers
+## Additional privacy hardening — 2026-12-04\n\n- Firestore incident diagnostics no longer log incident titles or complete documents; they report a count only.\n- Audit write failures log only the error class; raw provider exception messages are not passed to the UI.\n- Added `docs/SECURITY_PRIVACY_ACCEPTANCE_2026-12-04.md` with a security/privacy evidence matrix and synthetic-only acceptance scenarios.\n- Added explicit staging evidence requirements and proposed Core Web Vitals measurement targets. These targets are not measured results.\n\n## Current exact-head verification status\n\nThe branch head has advanced beyond the last fully completed workflow set. CI, Supabase migrations, Edge Function policy/typecheck and browser smoke have passed on `77579ec3f35515918e5b04c1c10b06e0ce4e9524`; the Firestore emulator was still running at last check. The dependency audit failed on that head and remains a release blocker. Newer privacy documentation/source changes require another exact-head run.\n\n## Remaining blockers
 
 ### Owner/environment actions
 
