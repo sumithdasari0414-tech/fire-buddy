@@ -97,6 +97,7 @@ These checks establish repository-level evidence only. They do not prove hosted 
 - Added regression tests that mock Firebase as configured and assert each protected write method rejects before any Firestore operation.
 - Added a component test verifying the lifecycle view exposes no mutation buttons.
 - Full exact-head CI and test matrix is pending for these changes. Until it passes, this is implemented but not yet release-verified.
+- Removed the application-managed `localStorage` incident cache and clear the legacy cache key on module load; failed feeds clear displayed records and expose a generic error. Added privacy regression tests.
 
 ## Remaining blockers
 
