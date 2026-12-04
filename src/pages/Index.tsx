@@ -1,24 +1,24 @@
-import { useState, useCallback } from 'react';
+import { lazy, Suspense, useState, useCallback } from 'react';
 import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar';
-import { CommandOverview } from '@/components/dashboard/CommandOverview';
-import { IncidentPanel } from '@/components/dashboard/IncidentPanel';
-import { IncidentMap } from '@/components/dashboard/IncidentMap';
-import { VehicleTracker } from '@/components/dashboard/VehicleTracker';
-import { NotificationCenter } from '@/components/dashboard/NotificationCenter';
-import { EmergencyChat } from '@/components/dashboard/EmergencyChat';
-import { SafetyGuide } from '@/components/dashboard/SafetyGuide';
-import { FireDetectionPanel } from '@/components/dashboard/FireDetectionPanel';
-import { NearestStationsPanel } from '@/components/dashboard/NearestStationsPanel';
-import { EmergencyResponsePanel } from '@/components/dashboard/EmergencyResponsePanel';
-import { IncidentHistoryPanel } from '@/components/dashboard/IncidentHistoryPanel';
-import { LocationPanel } from '@/components/dashboard/LocationPanel';
-import { CallerTrackingPanel } from '@/components/dashboard/CallerTrackingPanel';
-import { TollFreeCenter } from '@/components/dashboard/TollFreeCenter';
 import { CitySelector } from '@/components/dashboard/CitySelector';
-import { SosAlertsPanel } from '@/components/dashboard/SosAlertsPanel';
-import { EmergencyContactsPanel } from '@/components/dashboard/EmergencyContactsPanel';
-import { DispatcherConsole } from '@/components/dashboard/DispatcherConsole';
-import { StaffAccessPanel } from '@/components/dashboard/StaffAccessPanel';
+const CommandOverview = lazy(() => import('@/components/dashboard/CommandOverview').then(m => ({ default: m.CommandOverview })));
+const IncidentPanel = lazy(() => import('@/components/dashboard/IncidentPanel').then(m => ({ default: m.IncidentPanel })));
+const IncidentMap = lazy(() => import('@/components/dashboard/IncidentMap').then(m => ({ default: m.IncidentMap })));
+const VehicleTracker = lazy(() => import('@/components/dashboard/VehicleTracker').then(m => ({ default: m.VehicleTracker })));
+const NotificationCenter = lazy(() => import('@/components/dashboard/NotificationCenter').then(m => ({ default: m.NotificationCenter })));
+const EmergencyChat = lazy(() => import('@/components/dashboard/EmergencyChat').then(m => ({ default: m.EmergencyChat })));
+const SafetyGuide = lazy(() => import('@/components/dashboard/SafetyGuide').then(m => ({ default: m.SafetyGuide })));
+const FireDetectionPanel = lazy(() => import('@/components/dashboard/FireDetectionPanel').then(m => ({ default: m.FireDetectionPanel })));
+const NearestStationsPanel = lazy(() => import('@/components/dashboard/NearestStationsPanel').then(m => ({ default: m.NearestStationsPanel })));
+const EmergencyResponsePanel = lazy(() => import('@/components/dashboard/EmergencyResponsePanel').then(m => ({ default: m.EmergencyResponsePanel })));
+const IncidentHistoryPanel = lazy(() => import('@/components/dashboard/IncidentHistoryPanel').then(m => ({ default: m.IncidentHistoryPanel })));
+const LocationPanel = lazy(() => import('@/components/dashboard/LocationPanel').then(m => ({ default: m.LocationPanel })));
+const CallerTrackingPanel = lazy(() => import('@/components/dashboard/CallerTrackingPanel').then(m => ({ default: m.CallerTrackingPanel })));
+const TollFreeCenter = lazy(() => import('@/components/dashboard/TollFreeCenter').then(m => ({ default: m.TollFreeCenter })));
+const SosAlertsPanel = lazy(() => import('@/components/dashboard/SosAlertsPanel').then(m => ({ default: m.SosAlertsPanel })));
+const EmergencyContactsPanel = lazy(() => import('@/components/dashboard/EmergencyContactsPanel').then(m => ({ default: m.EmergencyContactsPanel })));
+const DispatcherConsole = lazy(() => import('@/components/dashboard/DispatcherConsole').then(m => ({ default: m.DispatcherConsole })));
+const StaffAccessPanel = lazy(() => import('@/components/dashboard/StaffAccessPanel').then(m => ({ default: m.StaffAccessPanel })));
 import { LanguageSelector } from '@/components/LanguageSelector';
 import { ConnectionStatusBanner } from '@/components/dashboard/ConnectionStatusBanner';
 import { DemoModeBanner } from '@/components/dashboard/DemoModeBanner';
@@ -109,7 +109,9 @@ const Index = () => {
         <ConnectionStatusBanner />
         <FirmsStatusBar />
         <div className="flex-1 overflow-hidden">
-          {renderContent()}
+          <Suspense fallback={<div className="flex h-full items-center justify-center text-xs text-muted-foreground" role="status">Loading demo panel…</div>}>
+            {renderContent()}
+          </Suspense>
         </div>
       </main>
     </div>
