@@ -108,5 +108,6 @@
     "minimatch@^10.2.2": "^11.0.10",
     "postcss-selector-parser@6.0.10": "6.1.5",
     "vite@=6.4.4": "6.4.6"
-  }
+  },
+  "description": "FireBuddy non-operational demonstration prototype"
 }
