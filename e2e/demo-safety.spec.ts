@@ -54,3 +54,26 @@ test('fleet preview does not expose responder GPS or assignment data', async ({ 
   await expect(page.getByText(/does not read, share, or display responder vehicle locations/i)).toBeVisible();
   await expect(page.getByText('No GPS fix reported')).toHaveCount(0);
 });
+
+test('public demo does not connect to Firebase or expose personal-contact and staff controls', async ({ page }) => {
+  const blockedBackendRequests: string[] = [];
+  page.on('request', request => {
+    const url = request.url();
+    if (/firestore\.googleapis\.com|identitytoolkit\.googleapis\.com/.test(url)) {
+      blockedBackendRequests.push(url);
+    }
+  });
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+  await page.getByRole('button', { name: /Emergency Contacts/i }).click();
+  await expect(page.getByRole('heading', { name: 'Personal contacts are unavailable' })).toBeVisible();
+  await expect(page.getByPlaceholder(/phone/i)).toHaveCount(0);
+
+  await page.getByRole('button', { name: /Staff Access/i }).click();
+  await expect(page.getByRole('heading', { name: 'Staff administration is unavailable' })).toBeVisible();
+  await expect(page.getByPlaceholder('Work email')).toHaveCount(0);
+  await expect(page.getByPlaceholder(/Password/i)).toHaveCount(0);
+
+  expect(blockedBackendRequests).toEqual([]);
+});
