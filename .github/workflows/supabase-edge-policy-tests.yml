@@ -3,7 +3,7 @@ name: Supabase Edge Function policy tests
 on:
   pull_request:
     paths:
-      - "supabase/functions/_shared/**"
+      - "supabase/functions/**"
       - ".github/workflows/supabase-edge-policy-tests.yml"
   push:
     branches:
