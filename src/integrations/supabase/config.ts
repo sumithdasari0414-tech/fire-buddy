@@ -13,6 +13,7 @@ export interface SupabaseRuntimeConfig {
 export function resolveSupabaseRuntimeConfig(
   url: string | undefined,
   publishableKey: string | undefined,
+  stagingBackendEnabled = false,
 ): SupabaseRuntimeConfig {
   const candidateUrl = typeof url === 'string' ? url.trim() : '';
   const candidateKey = typeof publishableKey === 'string' ? publishableKey.trim() : '';
@@ -26,7 +27,7 @@ export function resolveSupabaseRuntimeConfig(
     validUrl = false;
   }
 
-  const configured = validUrl && candidateKey.length > 0;
+  const configured = stagingBackendEnabled && validUrl && candidateKey.length > 0;
   return {
     url: configured ? candidateUrl : 'http://127.0.0.1:54321',
     publishableKey: configured ? candidateKey : 'demo-placeholder-key',
