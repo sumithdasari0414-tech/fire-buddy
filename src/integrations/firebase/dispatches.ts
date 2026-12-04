@@ -128,10 +128,10 @@ export function subscribeDispatches(
     return onSnapshot(
       query(collection(db, COLLECTIONS.dispatches), orderBy('requested at', 'desc')),
       (snap) => onData(snap.docs.map((d) => mapDispatch(d.id, d.data()))),
-      (err) => onError(err instanceof Error ? err.message : 'Dispatch feed unavailable'),
+      () => onError('Dispatch feed unavailable'),
     );
-  } catch (err) {
-    onError(err instanceof Error ? err.message : 'Dispatch feed unavailable');
+  } catch {
+    onError('Dispatch feed unavailable');
     return () => {};
   }
 }
