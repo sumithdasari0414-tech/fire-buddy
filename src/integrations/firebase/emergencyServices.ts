@@ -103,10 +103,10 @@ export function subscribeEmergencyServices(
     return onSnapshot(
       query(collection(db, COLLECTIONS.emergencyServices)),
       (snap) => onData(snap.docs.map((d) => mapEmergencyService(d.id, d.data()))),
-      (err) => onError(err instanceof Error ? err.message : 'Emergency services feed unavailable'),
+      () => onError('Emergency services feed unavailable'),
     );
-  } catch (err) {
-    onError(err instanceof Error ? err.message : 'Emergency services feed unavailable');
+  } catch {
+    onError('Emergency services feed unavailable');
     return () => {};
   }
 }
