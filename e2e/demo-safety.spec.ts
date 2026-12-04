@@ -59,7 +59,7 @@ test('public demo does not connect to Firebase or expose personal-contact and st
   const blockedBackendRequests: string[] = [];
   page.on('request', request => {
     const url = request.url();
-    if (/firestore\.googleapis\.com|identitytoolkit\.googleapis\.com/.test(url)) {
+    if (/firestore\.googleapis\.com|identitytoolkit\.googleapis\.com|securetoken\.googleapis\.com|firebaseinstallations\.googleapis\.com/.test(url)) {
       blockedBackendRequests.push(url);
     }
   });
