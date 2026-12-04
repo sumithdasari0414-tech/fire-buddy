@@ -8,7 +8,7 @@
 
 ## Exact-head verification
 
-At commit `caed5851cbc0beb90c8aad3ea02fff384d1bd8ea`, all five repository workflows completed successfully:
+At code commit `d98d3f74edda73d8d802cf6f79833cfe0f0ae83d`, all five repository workflows completed successfully:
 
 | Check | Result | Evidence |
 |---|---|---|
