@@ -99,10 +99,10 @@ export function subscribeStations(
           .filter((s): s is VerifiedStation => s !== null && s.verified);
         onData(stations);
       },
-      (err) => onError(err instanceof Error ? err.message : 'Station feed unavailable'),
+      () => onError('Station feed unavailable'),
     );
-  } catch (err) {
-    onError(err instanceof Error ? err.message : 'Station feed unavailable');
+  } catch {
+    onError('Station feed unavailable');
     return () => {};
   }
 }
@@ -186,10 +186,10 @@ export function subscribeAlerts(
     return onSnapshot(
       query(collection(db, 'alerts')),
       (snap) => onData(snap.docs.map((d) => mapAlert(d.id, d.data()))),
-      (err) => onError(err instanceof Error ? err.message : 'Alert feed unavailable'),
+      () => onError('Station feed unavailable'),
     );
-  } catch (err) {
-    onError(err instanceof Error ? err.message : 'Alert feed unavailable');
+  } catch {
+    onError('Station feed unavailable');
     return () => {};
   }
 }
