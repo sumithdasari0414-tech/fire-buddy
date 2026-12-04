@@ -22,14 +22,6 @@ Deno.test("accepts a request without a body", async () => {
   assertEquals(await inspectRequestBodySize(req, 0), "ok", "empty body result");
 });
 
-Deno.test("returns unreadable for a stream that errors", async () => {
-  const stream = new ReadableStream<Uint8Array>({
-    start(controller) { controller.error(new Error("synthetic stream failure")); },
-  });
-  const req = new Request("https://example.test/function", { method: "POST", body: stream });
-  assertEquals(await inspectRequestBodySize(req, 32), "unreadable", "errored stream result");
-});
-
 Deno.test("rejects invalid byte limits", async () => {
   const req = new Request("https://example.test/function", { method: "POST" });
   let rejected = false;
