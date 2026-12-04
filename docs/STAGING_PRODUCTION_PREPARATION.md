@@ -50,3 +50,20 @@ SOS intake, caller tracking, responder mobilization, external dispatch and emerg
 - end-to-end drills with the relevant authorized organizations.
 
 A demo label, test pass or successful deployment is not evidence that an emergency-response workflow is operationally safe.
+
+
+## 6. Staging acceptance evidence pack
+
+Before any staging deployment, record the owner-approved project identifiers (never secret values), environment variable names, build SHA, migration versions, Firestore rules revision and Edge Function versions. Verify the Firebase project ID and Supabase project URL independently in the provider consoles. A staging environment flag alone is not proof of isolation.
+
+After deployment, attach:
+- effective Firestore rules and role-based emulator plus hosted negative-test results;
+- Supabase RLS, grants, policies and Realtime publication inspection;
+- Firebase token tests for expired, revoked, anonymous, unverified and wrong-role accounts;
+- provider contract tests for timeout, quota, malformed response and partial failure;
+- synthetic browser/integration E2E results;
+- sanitized monitoring samples and a received test alert;
+- backup schedule evidence and a completed restore drill;
+- privacy/security reviewer findings and named remediation owners.
+
+Do not deploy to an unidentified project or infer staging identity from a branch name, environment variable or historical CLI link. If the owner cannot independently confirm the target, stop before deployment.
