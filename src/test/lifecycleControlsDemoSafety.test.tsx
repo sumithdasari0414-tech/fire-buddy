@@ -1,5 +1,7 @@
 import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('@/integrations/firebase/client', () => ({ db: {}, isFirebaseConfigured: false }));
 import { LifecycleControls } from '@/components/dashboard/LifecycleControls';
 
 describe('non-operational incident lifecycle display', () => {
