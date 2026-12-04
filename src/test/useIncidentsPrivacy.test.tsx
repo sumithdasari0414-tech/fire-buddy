@@ -1,6 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { onSnapshot } from 'firebase/firestore';
 
 vi.mock('firebase/firestore', () => ({
   collection: vi.fn(() => ({})),
@@ -13,8 +12,6 @@ vi.mock('@/integrations/firebase/client', () => ({ db: {}, isFirebaseConfigured:
 vi.mock('@/integrations/firebase/incidents', () => ({
   mapFirestoreIncident: (doc: { id: string }) => ({ id: doc.id }),
 }));
-
-const mockedOnSnapshot = vi.mocked(onSnapshot);
 
 describe('incident feed privacy and failure handling', () => {
   beforeEach(() => {
@@ -39,7 +36,8 @@ describe('incident feed privacy and failure handling', () => {
 
   it('does not persist incident snapshots in localStorage', async () => {
     const setItem = vi.spyOn(Storage.prototype, 'setItem');
-    mockedOnSnapshot.mockImplementation(((...args: unknown[]) => {
+    const firestore = await import('firebase/firestore');
+    vi.mocked(firestore.onSnapshot).mockImplementation(((...args: unknown[]) => {
       const onData = args[1] as ((snapshot: unknown) => void) | undefined;
       onData?.({
         docs: [{ id: 'synthetic-incident', data: () => ({}) }],
@@ -59,7 +57,8 @@ describe('incident feed privacy and failure handling', () => {
 
   it('returns a generic feed error and never exposes raw provider exception details', async () => {
     vi.useFakeTimers();
-    mockedOnSnapshot.mockImplementation(((...args: unknown[]) => {
+    const firestore = await import('firebase/firestore');
+    vi.mocked(firestore.onSnapshot).mockImplementation(((...args: unknown[]) => {
       const onError = args[2] as ((error: Error) => void) | undefined;
       onError?.(new Error('private-project-id permission denied with provider metadata'));
       return vi.fn();
