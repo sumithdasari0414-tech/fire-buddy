@@ -1,23 +1,27 @@
 # FireBuddy release-readiness assessment — 2026-12-04
 
 **Working branch:** `chatgpt/phases-a-e-consolidation`  
-**Reviewed code head:** `7cdfeee57a1a0cdc7738b7bbadf1c8b0a96bfce4` (current code head; latest CI verification pending)  
+**Reviewed code head:** `e6ba8d97de604bc98f4e9d27a3fdc9af453ba25f4` (exact-head workflows all passed)  
 **Consolidation PR:** [#9](https://github.com/sumithdasari0414-tech/fire-buddy/pull/9) (open, draft; not merged)  
 **Operational release verdict:** NOT ACCEPTED.  
 **Public non-operational demo verdict:** CANDIDATE ONLY — requires exact-head CI to pass and owner review of the public build.
 
-## Previously verified baseline
+## Exact-head verification
 
-At commit `ced45d1064d9803bfcf8a75117a99ba3ea0ea03d`, all four repository workflows passed:
+At commit `e6ba8d97de604bc98f4e9d27a3fdc9af453ba25f4`, all four repository workflows completed successfully:
 
 | Check | Result | Evidence |
 |---|---|---|
-| TypeScript build, typecheck, unit tests, ESLint | PASS | CI run 47337366201 |
-| Firestore rules emulator | PASS | Run 47337366261 |
-| Supabase disposable migration checks | PASS | Run 47337366151 |
-| Chromium demo-safety browser smoke tests (3 tests) | PASS | Run 47337366408 |
+| TypeScript build | PASS | CI run 47340134227 |
+| TypeScript typecheck | PASS | CI run 47340134227 |
+| Unit tests, including Firebase/Supabase config and staff-claim policy tests | PASS | CI run 47340134227 |
+| ESLint | PASS | CI run 47340134227 |
+| Compressed JavaScript bundle budgets | PASS | CI run 47340134227 |
+| Firestore rules emulator | PASS | Run 47340134367 |
+| Supabase disposable migration checks | PASS | Run 47340134260 |
+| Chromium demo-safety E2E | PASS (16 tests: 8 desktop, 8 mobile viewport) | Run 47340134350 |
 
-These results are for the exact `ced45d1` commit only. Subsequent code changes described below require their own exact-head workflow results before they can be marked verified.
+The browser suite verifies the demo notice, locked SOS panel, disabled caller/dispatch/fleet/emergency-response/contact/staff surfaces, absence of Firebase backend requests in the public demo, and not-found routing. These results establish repository-level checks only; they do not prove hosted staging, full workflow integrations, real-device QA, backup restoration or operational readiness.
 
 ## Additional repository-side work in this update
 
@@ -26,7 +30,7 @@ These results are for the exact `ced45d1` commit only. Subsequent code changes d
 - Removed the hard-coded Firebase project configuration from the browser source.
 - Firebase and Supabase browser clients now require complete environment configuration **and** `VITE_FIREBUDDY_BACKEND_ENV=staging`; without the flag, they resolve to isolated demo/loopback placeholders.
 - Disabled caller identity and location views, dispatch mutation controls, responder fleet/GPS tracking, live emergency-response recommendations, personal contact collection and staff administration in the public demo.
-- Added regression tests for Firebase/Supabase fail-closed configuration and browser checks for the disabled panels and absence of Firebase backend requests.
+- Added regression tests for Firebase/Supabase fail-closed configuration and the shared staff-claim authorization policy; browser checks cover disabled panels and absence of Firebase backend requests.
 - Kept SOS unavailable and all real emergency workflows disabled.
 
 ### Performance and CI diagnostics
