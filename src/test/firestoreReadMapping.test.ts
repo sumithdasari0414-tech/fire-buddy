@@ -1,11 +1,18 @@
 import { describe, expect, it, vi } from "vitest";
 
+vi.mock("@/integrations/firebase/client", () => ({
+  db: {},
+  firebaseApp: {},
+  isFirebaseConfigured: true,
+}));
+
 vi.mock("firebase/firestore", () => {
   class GeoPoint {
     constructor(public latitude: number, public longitude: number) {}
   }
   class Timestamp {
     constructor(private value: Date) {}
+    static fromDate(value: Date) { return new Timestamp(value); }
     toDate() { return this.value; }
   }
   return { GeoPoint, Timestamp };
@@ -36,7 +43,7 @@ describe("Firestore read-model contract", () => {
       severity: "critical",
       status: "responding",
       title: "Synthetic test incident",
-      "incident date": new Timestamp(new Date("2026-01-02T03:04:05.000Z")),
+      "incident date": Timestamp.fromDate(new Date("2026-01-02T03:04:05.000Z")),
       injuries: 2,
       deaths: 1,
       "false alarm score": 42,
@@ -87,9 +94,9 @@ describe("Firestore read-model contract", () => {
       stationName: "Synthetic station",
       status: "APPROVED",
       requestedBy: "synthetic-operator",
-      requestedAt: new Timestamp(requestedAt),
+      requestedAt: Timestamp.fromDate(requestedAt),
       history: [
-        { action: "requested", actor: "synthetic-operator", at: new Timestamp(requestedAt) },
+        { action: "requested", actor: "synthetic-operator", at: Timestamp.fromDate(requestedAt) },
         null,
         "invalid",
       ],
