@@ -244,3 +244,7 @@ The endpoint is not deployed or connected to the client. App Check enforcement, 
 ### Callable emulator coverage
 
 The Firestore/Auth emulator workflow now also builds and starts the Firebase Functions emulator. The integration script invokes `getMyStaffContext` over the callable HTTP protocol and verifies denial without membership, success for exactly one active membership, ignoring attacker-supplied UID/organization/role fields, denial for ambiguous membership, and denial for suspended membership. This tests the exported callable rather than only the underlying policy helpers. The Functions emulator uses only the local demo project ID and synthetic test identity.
+
+### App Check enforcement
+
+The deployed `getMyStaffContext` callable now requires Firebase App Check. The local Functions emulator explicitly disables App Check enforcement for deterministic synthetic integration tests. The browser client initializes App Check with a ReCaptcha v3 site key supplied through `VITE_FIREBASE_APP_CHECK_SITE_KEY`, only when an explicitly configured Firebase backend is enabled. No site key is committed. A deployed environment without a valid App Check client configuration will fail closed rather than silently accept unverified calls. App Check provider registration and environment-specific site-key configuration remain operator-controlled prerequisites; no hosted settings were changed.
