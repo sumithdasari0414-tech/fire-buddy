@@ -1,6 +1,5 @@
-// Incident history built from the real Firestore incident feed (NASA FIRMS
-// VIIRS detections and their lifecycle status). No mock logs are used — if the
-// feed is empty the panel shows an honest empty state.
+// Incident history preview uses only records available to the non-operational demo.
+// Location details are withheld unless coordinates have explicit verified provenance.
 import { motion } from 'framer-motion';
 import { FileText, Download, Clock, MapPin } from 'lucide-react';
 import { StatusBadge } from './StatusBadge';
@@ -25,7 +24,7 @@ export function IncidentHistoryPanel() {
   if (error) return <IncidentsError error={error} onRetry={reload} />;
   if (incidents.length === 0) return <IncidentsEmpty />;
 
-  // Newest first, based on the real detection timestamp.
+  // Newest first, based on the record timestamp.
   const history = [...incidents].sort((a, b) => (a.timestamp < b.timestamp ? 1 : -1));
 
   const generateReport = () => {
@@ -97,7 +96,7 @@ export function IncidentHistoryPanel() {
                         <Clock className="w-2.5 h-2.5" /> {inc.timestamp}
                       </span>
                       <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                        <MapPin className="w-2.5 h-2.5" /> {inc.location.street}
+                        <MapPin className="w-2.5 h-2.5" /> {hasVerifiedCoordinates(inc) ? inc.location.street : 'Location unverified'}
                       </span>
                       <span className="text-[10px] font-mono text-muted-foreground">{inc.id}</span>
                     </div>
