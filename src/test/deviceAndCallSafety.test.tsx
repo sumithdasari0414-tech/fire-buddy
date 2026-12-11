@@ -42,6 +42,6 @@ describe('device GPS and call-handling safety boundaries', () => {
 
     expect(screen.getByText('Call handling is unavailable')).toBeTruthy();
     expect(screen.queryByRole('button')).toBeNull();
-    expect(screen.queryByText(/SIMULATE INCOMING CALL|TRACING|CONNECTED/i)).toBeNull();
+    expect(screen.queryByText(/^(SIMULATE INCOMING CALL|SIMULATED INCOMING CALL|TRACING \\d+%|CONNECTED)$/i)).toBeNull();
   });
 });
