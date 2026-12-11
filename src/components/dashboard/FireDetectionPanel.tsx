@@ -180,7 +180,7 @@ export function FireDetectionPanel({ demoMode = true }: {
                 className="text-center"
               >
                 <Flame className="w-16 h-16 text-primary mx-auto mb-2" />
-                <p className="text-sm font-bold font-mono text-primary">🔥 FIRE DETECTED 🔥</p>
+                <p className="text-sm font-bold font-mono text-primary">SIMULATED FIRE SIGNAL</p>
               </motion.div>
             )}
           </div>
@@ -203,7 +203,7 @@ export function FireDetectionPanel({ demoMode = true }: {
               className="absolute top-1/4 left-1/4 w-1/2 h-1/2 border-2 border-primary rounded-sm"
             >
               <span className="absolute -top-5 left-0 text-[9px] font-mono bg-primary text-primary-foreground px-1 rounded">
-                FIRE {state.confidence.toFixed(0)}%
+                DEMO {state.confidence.toFixed(0)}%
               </span>
             </motion.div>
           )}
@@ -212,7 +212,7 @@ export function FireDetectionPanel({ demoMode = true }: {
           {state.isFireDetected && state.humansDetected > 0 && (
             <div className="absolute bottom-2 right-2 flex items-center gap-1 bg-warning/80 rounded px-1.5 py-0.5">
               <Users className="w-3 h-3 text-warning-foreground" />
-              <span className="text-[10px] font-bold text-warning-foreground">{state.humansDetected} humans</span>
+              <span className="text-[10px] font-bold text-warning-foreground">{state.humansDetected} sample people</span>
             </div>
           )}
         </div>
@@ -239,13 +239,13 @@ export function FireDetectionPanel({ demoMode = true }: {
 
         {/* Detection Metrics */}
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-          <MetricCard label="Fire Intensity" value={`${state.fireIntensity.toFixed(0)}%`} bar={state.fireIntensity} color={state.fireIntensity > 60 ? 'bg-critical' : state.fireIntensity > 30 ? 'bg-warning' : 'bg-success'} />
-          <MetricCard label="Smoke Level" value={`${state.smokeLevel.toFixed(0)}%`} bar={state.smokeLevel} color={state.smokeLevel > 50 ? 'bg-critical' : 'bg-warning'} />
-          <MetricCard label="AI Confidence" value={`${state.confidence.toFixed(0)}%`} bar={state.confidence} color="bg-info" />
-          <MetricCard label="False Alarm" value={`${state.falseAlarmScore.toFixed(0)}%`} bar={state.falseAlarmScore} color={state.falseAlarmScore > 40 ? 'bg-warning' : 'bg-success'} />
-          <MetricCard label="Persistence" value={`${state.persistenceSeconds}s`} bar={Math.min(state.persistenceSeconds * 10, 100)} color="bg-info" />
+          <MetricCard label="Demo Fire Intensity" value={`${state.fireIntensity.toFixed(0)}%`} bar={state.fireIntensity} color={state.fireIntensity > 60 ? 'bg-critical' : state.fireIntensity > 30 ? 'bg-warning' : 'bg-success'} />
+          <MetricCard label="Demo Smoke Level" value={`${state.smokeLevel.toFixed(0)}%`} bar={state.smokeLevel} color={state.smokeLevel > 50 ? 'bg-critical' : 'bg-warning'} />
+          <MetricCard label="Demo Confidence" value={`${state.confidence.toFixed(0)}%`} bar={state.confidence} color="bg-info" />
+          <MetricCard label="Demo False Alarm Score" value={`${state.falseAlarmScore.toFixed(0)}%`} bar={state.falseAlarmScore} color={state.falseAlarmScore > 40 ? 'bg-warning' : 'bg-success'} />
+          <MetricCard label="Demo Persistence" value={`${state.persistenceSeconds}s`} bar={Math.min(state.persistenceSeconds * 10, 100)} color="bg-info" />
           <div className="bg-secondary rounded-lg p-2.5 border border-border">
-            <p className="text-[10px] font-mono text-muted-foreground uppercase">Severity</p>
+            <p className="text-[10px] font-mono text-muted-foreground uppercase">Demo Severity</p>
             <div className="mt-1">
               <StatusBadge variant={severityVariant} pulse={state.severity === 'critical'}>
                 {state.severity === 'none' ? 'NO SIMULATED SIGNAL' : `DEMO ${state.severity.toUpperCase()}`}
@@ -260,7 +260,7 @@ export function FireDetectionPanel({ demoMode = true }: {
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-1.5">
                 <Wind className="w-3.5 h-3.5 text-warning" />
-                <span className="text-[10px] font-mono text-muted-foreground uppercase">Fire Spread Prediction</span>
+                <span className="text-[10px] font-mono text-muted-foreground uppercase">Simulated Spread Value</span>
               </div>
               <StatusBadge variant={state.spreadRate === 'rapid' ? 'critical' : state.spreadRate === 'moderate' ? 'warning' : 'info'}>
                 {state.spreadRate}
