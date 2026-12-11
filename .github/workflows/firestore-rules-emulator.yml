@@ -7,6 +7,7 @@ on:
       - "firestore.rules.proposed"
       - "firebase.json"
       - "scripts/test-firestore-rules.mjs"
+      - "supabase/functions/_shared/roleChangeEmulator_test.ts"
       - ".github/workflows/firestore-rules-emulator.yml"
   push:
     branches:
