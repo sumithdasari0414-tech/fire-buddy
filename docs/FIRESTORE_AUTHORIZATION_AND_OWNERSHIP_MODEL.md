@@ -283,3 +283,11 @@ This is a reusable authorization foundation only. No incident, dispatch, vehicle
 - The same server-read resource snapshot used for ownership validation is used for DTO projection, avoiding a second resource read and its associated time-of-check/time-of-use gap.
 - Emulator coverage now exercises an authorized read, cross-station denial, unscoped-record denial, and exclusion of private fields.
 - This is repository code only. It is not deployed or connected to the browser UI; App Check and staging prerequisites remain outstanding. Firestore browser rules remain deny-all.
+
+## 11. Browser client contract for incident summaries (implemented; not UI-connected)
+
+- Added `src/integrations/firebase/incidentSummary.ts` as the authenticated callable client for `getAuthorizedIncidentSummary`.
+- The client requires configured Firebase and a signed-in user, sends only the incident ID, and validates the response through `incidentSummaryContract.ts` before returning it.
+- The response parser enforces the ID match, bounded title/city, recognized severity/status enums, valid timestamps, and an explicit field allowlist. Unexpected server properties are not forwarded to UI code.
+- Contract tests cover field stripping, malformed payloads, oversized text, enum violations, date validation, and ID mismatch.
+- This service is intentionally not wired into dashboard navigation or any operational workflow until staging data ownership, App Check, and exact-head tests are verified.
