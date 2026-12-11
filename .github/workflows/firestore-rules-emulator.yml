@@ -23,6 +23,10 @@ on:
 
   workflow_dispatch:
 
+concurrency:
+  group: firestore-rules-${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
@@ -47,8 +51,11 @@ jobs:
         uses: denoland/setup-deno@v2
         with:
           deno-version: v2.2.7
-      - name: Install emulator test dependencies
-        run: npm install --no-save --package-lock=false --ignore-scripts @firebase/rules-unit-testing firebase firebase-tools firebase-admin
+      - name: Install isolated emulator test dependencies
+        timeout-minutes: 8
+        run: |
+          npm install --prefix "$RUNNER_TEMP/firestore-test-tools" --no-save --package-lock=false --ignore-scripts @firebase/rules-unit-testing firebase firebase-tools
+          ln -s "$RUNNER_TEMP/firestore-test-tools/node_modules" "$GITHUB_WORKSPACE/node_modules"
       - name: Run Firestore emulator access-control tests
         timeout-minutes: 12
         run: timeout --signal=TERM --kill-after=30s 8m npx firebase emulators:exec --only firestore,auth --project demo-firebuddy-rules --non-interactive "node scripts/test-firestore-rules.mjs && deno test --allow-env --allow-net --allow-read --node-modules-dir=auto supabase/functions/_shared/roleChangeEmulator_test.ts"
