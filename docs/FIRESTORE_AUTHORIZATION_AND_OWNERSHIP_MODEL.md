@@ -207,3 +207,9 @@ Added `functions/src/firebaseAdminMembershipRepository.ts`, which uses the Admin
 Added adapter unit tests and `scripts/test-staff-membership-emulator.ts`. The emulator script uses Firebase Admin SDK against the local Firestore emulator to verify missing membership, a single valid membership, and rejection of multiple organization memberships. The Firestore emulator workflow now installs isolated `firebase-admin@12` and `tsx` test dependencies and runs this integration script after existing Firestore rules and role-change emulator tests. Workflow path filters include the backend source and integration script.
 
 This is still a repository adapter, not a deployed endpoint. The Admin SDK is only instantiated by the emulator test; no production credentials or hosted project are accessed.
+
+### Firebase Admin Auth + Firestore emulator integration
+
+The emulator integration script now creates a synthetic email-verified Auth user through the Firebase Admin SDK, obtains an ID token from the local Auth Emulator, and passes it through the Admin Auth adapter and revocation-aware staff authentication boundary. It then disables the synthetic user and asserts that authentication rejects the token (the Admin SDK may surface disabled state during token verification or the subsequent user lookup). The same script exercises the Admin Firestore collection-group repository and membership resolver against synthetic Firestore documents, including the multiple-organization fail-closed case.
+
+The CI workflow installs `firebase-admin@12` and `tsx` only in the runner's temporary test directory, starts local Auth and Firestore emulators, and executes the integration script. No hosted Firebase project or production credential is used.
