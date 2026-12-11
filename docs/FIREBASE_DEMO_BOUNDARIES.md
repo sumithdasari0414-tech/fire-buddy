@@ -50,3 +50,6 @@
 ## Explicit non-goals
 
 This document does not certify FireBuddy for emergency response, public safety operations, dispatch, caller intake, location tracking, or responder coordination. Enabling those functions requires an independently reviewed server-side architecture, verified authorization and ownership rules, privacy review, isolated staging, real-device testing, disaster-recovery evidence, and explicit operational approval.
+
+- The public dashboard does not mount the NASA FIRMS ingestion status bar, schedule ingestion polling, or expose a manual sync action. Provider ingestion is not part of the public demo.
+- Google Maps may render a base-map preview, but the public map does not request live route calculations or display operational dispatch routes.
