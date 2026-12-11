@@ -220,19 +220,32 @@ Deno.serve(async (req) => {
   else delete claims.vehicleId;
 
   try {
-    await auth.setCustomUserClaims(target.uid, Object.keys(claims).length ? claims : null);
-    await auth.revokeRefreshTokens(target.uid);
+    // Write an immutable intent record before changing Auth claims. If this
+    // audit write fails, no privilege change is attempted.
     await writeAudit(db, {
-      action: 'role.set',
+      action: 'role.set.requested',
       actor: caller.uid,
       targetUid: target.uid,
-      detail: `Staff role changed for ${target.email}`,
+      detail: 'Staff role change requested',
+      metadata: { requestedRole: body.role, vehicleId: body.role === 'responder' ? body.vehicleId : null },
+    });
+
+    await auth.setCustomUserClaims(target.uid, Object.keys(claims).length ? claims : null);
+    await auth.revokeRefreshTokens(target.uid);
+
+    // This second append records confirmed completion. If it fails, the
+    // durable requested event remains as an explicit reconciliation signal.
+    await writeAudit(db, {
+      action: 'role.set.applied',
+      actor: caller.uid,
+      targetUid: target.uid,
+      detail: 'Staff role change applied and refresh tokens revoked',
       metadata: { role: body.role, vehicleId: body.role === 'responder' ? body.vehicleId : null },
     });
   } catch (error) {
     const errorName = error instanceof Error ? error.name : 'UnknownError';
-    console.error(`Role change or audit write failed [${errorName}]`);
-    return json({ error: 'Role update could not be fully confirmed. Verify the account claims and audit log before retrying.' }, 500);
+    console.error(`Role change workflow failed [${errorName}]`);
+    return json({ error: 'Role change could not be fully confirmed. Check the audit trail and account claims before retrying.' }, 500);
   }
   return json({ ok: true });
 });
