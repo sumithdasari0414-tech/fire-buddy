@@ -2,8 +2,8 @@
 // Lifecycle state is descriptive only; this component must never write to Firestore.
 import { LIFECYCLE, type LifecycleStatus } from '@/integrations/firebase/vehicles';
 
-export function LifecycleControls({ status }: { incidentId: string; status: LifecycleStatus }) {
-  const index = LIFECYCLE.indexOf(status);
+export function LifecycleControls({ status, statusVerified = true }: { incidentId: string; status: LifecycleStatus; statusVerified?: boolean }) {
+  const index = statusVerified ? LIFECYCLE.indexOf(status) : -1;
 
   return (
     <section className="bg-secondary rounded-lg p-3" aria-label="Read-only incident lifecycle">
