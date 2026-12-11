@@ -1,0 +1,58 @@
+# FireBuddy Firebase Functions
+
+This package contains trusted server-side Firebase Functions. It is intentionally
+isolated from the browser application and uses Firebase Admin SDK credentials
+provided by the managed Functions runtime. Do not add service-account keys or
+other credentials to this directory.
+
+## Runtime
+
+- Node.js 22
+- TypeScript strict mode
+- Firebase Admin SDK 13.0.2
+- Firebase Functions SDK 6.3.2
+
+Build locally with:
+
+```sh
+npm install
+npm run build
+```
+
+CI currently installs dependencies from the exact direct versions in
+`package.json`, builds this package, and audits production dependencies.
+A committed `package-lock.json` is still required before treating dependency
+resolution as fully reproducible or switching to `npm ci`.
+
+## Exported callable
+
+### `getMyStaffContext`
+
+Read-only self-service callable. It verifies the Firebase ID token with
+revocation checking, re-reads the Auth user, resolves exactly one canonical
+membership under `organizations/{organizationId}/staff/{uid}`, and returns
+only the caller's UID, organization ID, role and station IDs.
+
+The endpoint does not accept caller-selected identity or scope, and does not
+read or mutate incidents, dispatches, vehicles, alerts, contacts or other
+operational records. It is not a dispatch endpoint.
+
+App Check is required outside the Functions emulator. Configure a ReCaptcha v3
+site key through the public build-time variable
+`VITE_FIREBASE_APP_CHECK_SITE_KEY` after registering the app with Firebase App
+Check. The site key is public configuration, not a secret. If production
+App Check is not configured correctly, calls fail closed.
+
+## Emulator integration
+
+The repository's Firestore/Auth/Functions emulator workflow builds this package
+and exercises the callable using synthetic Auth users and Firestore membership
+documents. Never use real emergency incidents, responder identities, or live
+contact data in emulator tests.
+
+## Deployment status
+
+This package and callable are repository code only. They have not been
+deployed. Do not deploy until the dependency lockfile, exact-head CI, App Check
+registration/configuration, staging security review, and operational approval
+are complete. Firestore browser rules remain deny-all.
