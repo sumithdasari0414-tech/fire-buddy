@@ -65,7 +65,18 @@ function formatTimestamp(date: Date | null): string {
 
 /** Map a Firestore incident document to the app's `Incident` interface. */
 export function mapFirestoreIncident(doc: FirestoreIncident): Incident {
-  const geo = doc["location"] instanceof GeoPoint ? (doc["location"] as GeoPoint) : null;
+  const rawGeo = doc["location"] instanceof GeoPoint ? (doc["location"] as GeoPoint) : null;
+  const explicitlyVerified =
+    doc["location verified"] === true || doc["locationVerified"] === true;
+  const validGeo = rawGeo !== null
+    && Number.isFinite(rawGeo.latitude)
+    && rawGeo.latitude >= -90
+    && rawGeo.latitude <= 90
+    && Number.isFinite(rawGeo.longitude)
+    && rawGeo.longitude >= -180
+    && rawGeo.longitude <= 180
+    && !(rawGeo.latitude === 0 && rawGeo.longitude === 0);
+  const geo = explicitlyVerified && validGeo ? rawGeo : null;
   const rawSeverity = asString(doc["severity"], "medium").toLowerCase();
   const severity = (SEVERITIES.includes(rawSeverity as Incident["severity"])
     ? rawSeverity
@@ -99,7 +110,7 @@ export function mapFirestoreIncident(doc: FirestoreIncident): Incident {
     location: {
       lat: geo?.latitude ?? Number.NaN,
       lng: geo?.longitude ?? Number.NaN,
-      street: locationName,
+      street: geo ? locationName : "Location unverified",
       city: asString(doc["city"], ""),
       pincode: asString(doc["pincode"], ""),
     },
