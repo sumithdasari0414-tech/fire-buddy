@@ -27,6 +27,8 @@ jobs:
             command: bun run build
           - check: TypeScript typecheck
             command: bunx tsc -p tsconfig.app.json --noEmit
+          - check: Trusted backend typecheck
+            command: bunx tsc -p tsconfig.functions.json --noEmit
           - check: Unit tests
             command: bun run test -- --reporter=dot
           - check: ESLint
