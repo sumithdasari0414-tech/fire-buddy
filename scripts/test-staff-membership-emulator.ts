@@ -9,6 +9,20 @@ import { resolveAuthenticatedStaffContext } from '../functions/src/staffContext'
 import { FirebaseAdminStaffMembershipRepository } from '../functions/src/firebaseAdminMembershipRepository';
 import { resolveCanonicalStaffMembership } from '../functions/src/staffMembershipResolver';
 
+async function callStaffContext(idToken: string, data: Record<string, unknown> = {}) {
+  return fetch(
+    'http://127.0.0.1:5001/demo-firebuddy-rules/us-central1/getMyStaffContext',
+    {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({ data }),
+    },
+  );
+}
+
 const projectId = 'demo-firebuddy-rules';
 const app = initializeApp({ projectId }, `staff-membership-emulator-${randomUUID()}`);
 const db = getFirestore(app);
@@ -58,6 +72,9 @@ try {
 
   const missing = await resolveCanonicalStaffMembership(uid, repository);
   assert.deepEqual(missing, { found: false, reason: 'membership_missing' });
+  const noMembershipCallable = await callStaffContext(signInPayload.idToken);
+  assert.equal(noMembershipCallable.status, 403, 'Callable must deny users without a staff membership');
+
   const contextWithoutMembership = await resolveAuthenticatedStaffContext(
     `Bearer ${signInPayload.idToken}`, authAdapter, repository,
   );
@@ -75,6 +92,15 @@ try {
     assert.equal(found.membership.role, 'dispatcher');
   }
 
+  const activeCallable = await callStaffContext(signInPayload.idToken, {
+    uid: 'attacker-selected-uid', organizationId: 'attacker-selected-org', role: 'admin',
+  });
+  assert.equal(activeCallable.status, 200, 'Callable should return the authenticated user membership');
+  const activePayload = await activeCallable.json() as { result?: { uid?: string; organizationId?: string; role?: string; stationIds?: string[] } };
+  assert.deepEqual(activePayload.result, {
+    uid: createdUser.uid, organizationId: orgA, role: 'dispatcher', stationIds: ['station-test'],
+  }, 'Callable must ignore caller-selected identity and scope fields');
+
   const resolvedContext = await resolveAuthenticatedStaffContext(
     `Bearer ${signInPayload.idToken}`, authAdapter, repository,
   );
@@ -82,6 +108,8 @@ try {
   assert.equal(resolvedContext.membership.found, true);
 
   await db.doc(pathB).set(membership(orgB));
+  const ambiguousCallable = await callStaffContext(signInPayload.idToken);
+  assert.equal(ambiguousCallable.status, 403, 'Callable must deny ambiguous memberships');
   const ambiguous = await resolveCanonicalStaffMembership(uid, repository);
   assert.deepEqual(ambiguous, { found: false, reason: 'membership_ambiguous' });
   const ambiguousContext = await resolveAuthenticatedStaffContext(
@@ -89,7 +117,12 @@ try {
   );
   assert.deepEqual(ambiguousContext.membership, { found: false, reason: 'membership_ambiguous' });
 
-  console.log('Firebase Admin membership emulator integration: PASS');
+  await db.doc(pathB).delete();
+  await db.doc(pathA).update({ status: 'suspended' });
+  const suspendedCallable = await callStaffContext(signInPayload.idToken);
+  assert.equal(suspendedCallable.status, 403, 'Callable must deny suspended memberships');
+
+  console.log('Firebase Admin Auth/Firestore/Functions callable emulator integration: PASS');
 } finally {
   await db.doc(pathA).delete().catch(() => undefined);
   await db.doc(pathB).delete().catch(() => undefined);
