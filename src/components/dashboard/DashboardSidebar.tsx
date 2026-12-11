@@ -71,6 +71,8 @@ export function DashboardSidebar({ activeTab, onTabChange, citySelector }: {
           <button
             key={item.id}
             onClick={() => onTabChange(item.id)}
+            aria-label={item.label}
+            aria-current={activeTab === item.id ? 'page' : undefined}
             className={cn(
               'w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all duration-200',
               activeTab === item.id
@@ -97,6 +99,9 @@ export function DashboardSidebar({ activeTab, onTabChange, citySelector }: {
       </div>
 
       <button
+        type="button"
+        aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+        aria-expanded={!collapsed}
         onClick={() => setCollapsed(!collapsed)}
         className="absolute -right-3 top-20 w-6 h-6 rounded-full bg-secondary border border-border flex items-center justify-center hover:bg-muted transition-colors z-10"
       >
