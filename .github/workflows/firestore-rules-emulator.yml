@@ -20,6 +20,8 @@ on:
       - "firebase.json"
       - "scripts/test-firestore-rules.mjs"
       - "supabase/functions/_shared/roleChangeEmulator_test.ts"
+      - "functions/src/**"
+      - "scripts/test-staff-membership-emulator.ts"
       - ".github/workflows/firestore-rules-emulator.yml"
 
   workflow_dispatch:
