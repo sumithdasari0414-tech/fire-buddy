@@ -38,6 +38,21 @@ async function callIncidentSummary(idToken: string, incidentId: string) {
   );
 }
 
+
+async function callStationSummary(idToken: string, stationId: string) {
+  return fetch(
+    'http://127.0.0.1:5001/demo-firebuddy-rules/us-central1/getAuthorizedStationSummary',
+    {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({ data: { stationId } }),
+    },
+  );
+}
+
 const projectId = 'demo-firebuddy-rules';
 const app = initializeApp({ projectId }, `staff-membership-emulator-${randomUUID()}`);
 const db = getFirestore(app);
@@ -164,6 +179,37 @@ try {
   assert.equal(unscopedIncident.status, 403, 'Unscoped incident access must be denied');
   await incidentRef.delete();
 
+
+  // Read-only station summary callable: same-organization, assigned station
+  // membership receives only the minimal directory DTO.
+  const stationRef = db.collection('stations').doc('station-test');
+  await stationRef.set({
+    organizationId: orgA,
+    name: 'Synthetic Central Station',
+    city: 'Synthetic City',
+    latitude: 18.5,
+    longitude: 73.8,
+    address: 'Must not be returned',
+    phone: '+100000000',
+    contactName: 'Must not be returned',
+    staffing: ['private roster'],
+  });
+  const allowedStation = await callStationSummary(signInPayload.idToken, 'station-test');
+  assert.equal(allowedStation.status, 200, 'Assigned station membership should permit the summary');
+  const stationPayload = await allowedStation.json() as { result?: Record<string, unknown> };
+  assert.deepEqual(stationPayload.result, {
+    id: 'station-test',
+    name: 'Synthetic Central Station',
+    city: 'Synthetic City',
+  }, 'Callable must return only the allowlisted station DTO');
+  assert.equal('latitude' in (stationPayload.result ?? {}), false);
+  assert.equal('phone' in (stationPayload.result ?? {}), false);
+
+  await stationRef.update({ organizationId: orgB });
+  const crossOrganizationStation = await callStationSummary(signInPayload.idToken, 'station-test');
+  assert.equal(crossOrganizationStation.status, 403, 'Cross-organization station access must be denied');
+  await stationRef.delete();
+
   await db.doc(pathB).set(membership(orgB));
   const ambiguousCallable = await callStaffContext(signInPayload.idToken);
   assert.equal(ambiguousCallable.status, 403, 'Callable must deny ambiguous memberships');
@@ -224,6 +270,7 @@ try {
   console.log('Firebase Admin Auth/Firestore/Functions callable emulator integration: PASS');
 } finally {
   await db.collection('incidents').where('title', '==', 'Synthetic warehouse fire').get().then(snapshot => Promise.all(snapshot.docs.map(doc => doc.ref.delete()))).catch(() => undefined);
+  await db.collection('stations').doc('station-test').delete().catch(() => undefined);
   await db.doc(pathA).delete().catch(() => undefined);
   await db.doc(pathB).delete().catch(() => undefined);
   if (authUid) await adminAuth.deleteUser(authUid).catch(() => undefined);
