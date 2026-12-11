@@ -78,6 +78,17 @@ describe("Firestore incident mapping", () => {
     expect(mapped.severity).toBe("critical");
     expect(mapped.severityVerified).toBe(true);
   });
+  it("marks missing and unknown lifecycle statuses as unverified", () => {
+    const missing = mapFirestoreIncident({ id: "missing-status" });
+    const unknown = mapFirestoreIncident({ id: "unknown-status", status: "awaiting_supervisor" });
+    const known = mapFirestoreIncident({ id: "known-status", status: "dispatch_ready" });
+    expect(missing.status).toBe("unverified");
+    expect(missing.statusVerified).toBe(false);
+    expect(unknown.status).toBe("unverified");
+    expect(unknown.statusVerified).toBe(false);
+    expect(known.status).toBe("dispatch_ready");
+    expect(known.statusVerified).toBe(true);
+  });
   it("does not fabricate missing coordinates, false-alarm scores, or spread predictions", () => {
     const mapped = mapFirestoreIncident({ id: "missing-data", status: "unverified" });
     expect(mapped.locationVerified).toBe(false);
