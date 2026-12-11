@@ -34,6 +34,10 @@ function asOptionalPercent(v: unknown): number | null {
   return typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 100 ? v : null;
 }
 
+function asOptionalCount(v: unknown): number | null {
+  return typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : null;
+}
+
 function asSpreadPrediction(v: unknown): Incident["spreadPrediction"] {
   return v === "contained" || v === "slow" || v === "moderate" || v === "rapid" ? v : "unknown";
 }
@@ -100,8 +104,10 @@ export function mapFirestoreIncident(doc: FirestoreIncident): Incident {
   const locationName = asString(doc["location name"], "Unknown location");
   const title = asString(doc["title"], "Fire incident");
   const fireType = asString(doc["fire type"]);
-  const injuries = asNumber(doc["injuries"]);
-  const deaths = asNumber(doc["deaths"]);
+  const injuries = asOptionalCount(doc["injuries"]);
+  const deaths = asOptionalCount(doc["deaths"]);
+  const estimatedDamage = asOptionalCount(doc["estimated damage"]);
+  const impactCountsVerified = injuries !== null && deaths !== null;
 
   return {
     id: doc.id,
@@ -125,10 +131,10 @@ export function mapFirestoreIncident(doc: FirestoreIncident): Incident {
     affectedArea: asString(doc["affected area"], "—"),
     buildingType: fireType ? `${fireType.charAt(0).toUpperCase()}${fireType.slice(1)}` : "—",
     detectionSource: "manual",
-    humansDetected: injuries + deaths,
+    humansDetected: impactCountsVerified ? injuries + deaths : null,
     aiRecommendation: asString(
       doc["ai recommendation"],
-      `Cause: ${asString(doc["cause"], "under investigation")}. Injuries: ${injuries}, deaths: ${deaths}. Estimated damage: ₹${asNumber(doc["estimated damage"]).toLocaleString("en-IN")}.`
+      `Cause: ${asString(doc["cause"], "under investigation")}. Injuries: ${injuries ?? "not reported"}, deaths: ${deaths ?? "not reported"}. Estimated damage: ${estimatedDamage === null ? "not reported" : `₹${estimatedDamage.toLocaleString("en-IN")}`}.`
     ),
   };
 }
