@@ -240,3 +240,7 @@ Added the callable `getMyStaffContext`. It:
 Added a tested response projection that strips internal membership document paths and denies inactive or unresolved memberships. CI now has separate Functions runtime build and production-dependency audit jobs. The frontend-independent backend policy typecheck excludes the runtime entrypoint; the dedicated Functions build typechecks that entrypoint against the actual Firebase SDK packages.
 
 The endpoint is not deployed or connected to the client. App Check enforcement, production origin/configuration review, dependency lockfile generation, emulator callable invocation, and operational resource authorization remain outstanding. Operational writes remain disabled.
+
+### Callable emulator coverage
+
+The Firestore/Auth emulator workflow now also builds and starts the Firebase Functions emulator. The integration script invokes `getMyStaffContext` over the callable HTTP protocol and verifies denial without membership, success for exactly one active membership, ignoring attacker-supplied UID/organization/role fields, denial for ambiguous membership, and denial for suspended membership. This tests the exported callable rather than only the underlying policy helpers. The Functions emulator uses only the local demo project ID and synthetic test identity.
