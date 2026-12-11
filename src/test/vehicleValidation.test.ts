@@ -2,13 +2,12 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('firebase/firestore', () => ({
   GeoPoint: class GeoPoint { constructor(public latitude: number, public longitude: number) {} },
-  Timestamp: class Timestamp { constructor(private value: Date) {} toDate() { return this.value; } },
   collection: vi.fn(), doc: vi.fn(), onSnapshot: vi.fn(), query: vi.fn(),
   serverTimestamp: vi.fn(), setDoc: vi.fn(),
 }));
 vi.mock('@/integrations/firebase/client', () => ({ db: {}, isFirebaseConfigured: false }));
 
-import { GeoPoint, Timestamp } from 'firebase/firestore';
+import { GeoPoint } from 'firebase/firestore';
 import { isVehicleTelemetryFresh, mapVehicle, VEHICLE_TELEMETRY_MAX_AGE_MS } from '@/integrations/firebase/vehicles';
 
 describe('vehicle read-model provenance and telemetry validation', () => {
@@ -67,7 +66,7 @@ describe('vehicle read-model provenance and telemetry validation', () => {
   });
 
   it('rejects malformed speed values', () => {
-    const vehicle = mapVehicle('vehicle-5', { speedKmh: 251, updatedAt: Timestamp ? new Date(now) : null }, now.getTime());
+    const vehicle = mapVehicle('vehicle-5', { speedKmh: 251, updatedAt: new Date(now) }, now.getTime());
     expect(vehicle.speedKmh).toBeNull();
   });
 });
