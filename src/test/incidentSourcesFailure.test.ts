@@ -1,0 +1,46 @@
+import { beforeEach, describe, expect, it, vi } from "vitest";
+
+const getDocs = vi.fn();
+
+vi.mock("@/integrations/firebase/client", () => ({
+  db: {},
+  isFirebaseConfigured: true,
+}));
+
+vi.mock("firebase/firestore", () => ({
+  Timestamp: class Timestamp {},
+  collection: vi.fn(() => ({})),
+  getDocs: (...args: unknown[]) => getDocs(...args),
+  limit: vi.fn((value: number) => ({ limit: value })),
+  query: vi.fn((...args: unknown[]) => args),
+  where: vi.fn((...args: unknown[]) => args),
+}));
+
+import { fetchSourcesForIncident } from "@/integrations/firebase/sources";
+
+describe("incident source read failure handling", () => {
+  beforeEach(() => getDocs.mockReset());
+
+  it("surfaces Firestore permission failures instead of returning an empty source list", async () => {
+    const denied = Object.assign(new Error("Missing or insufficient permissions"), {
+      code: "permission-denied",
+    });
+    getDocs.mockRejectedValue(denied);
+
+    await expect(fetchSourcesForIncident("synthetic-incident-01"))
+      .rejects.toMatchObject({ code: "permission-denied" });
+    expect(getDocs).toHaveBeenCalledTimes(2);
+  });
+
+  it("returns an empty list only when both supported queries succeed with no records", async () => {
+    getDocs.mockResolvedValue({ docs: [] });
+
+    await expect(fetchSourcesForIncident("synthetic-incident-02")).resolves.toEqual([]);
+    expect(getDocs).toHaveBeenCalledTimes(2);
+  });
+
+  it("rejects a blank incident identifier before issuing any Firestore query", async () => {
+    await expect(fetchSourcesForIncident("   ")).rejects.toThrow("An incident ID is required");
+    expect(getDocs).not.toHaveBeenCalled();
+  });
+});
