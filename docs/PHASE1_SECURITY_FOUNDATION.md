@@ -104,7 +104,7 @@ Earlier repository validation passed the main CI matrix, Edge policy tests, and 
 
 - Firebase contact authentication now fails closed when Firebase is not explicitly configured; it does not start anonymous authentication against the local placeholder project.
 - Contact subscriptions reject a blank owner UID and return without opening a Firestore listener when Firebase is unconfigured.
-- Direct incident collection reads now reject immediately when Firebase is not configured.
+- Direct incident and incident-source collection reads now reject immediately when Firebase is not configured. Source reads also require a non-empty incident ID and bound both query variants to a finite limit.
 - Added `src/test/firebaseReadFailClosed.test.ts` for the no-auth/no-contact-listener/no-incident-read behavior.
 - The SOS trigger component is now a non-interactive disabled notice. Its previous local countdown and success toast no longer simulate emergency activation or imply responder notification.
 - Removed automatic nearest-station assignment/alert creation from the dashboard render path.
