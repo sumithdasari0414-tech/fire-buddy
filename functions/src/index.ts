@@ -3,11 +3,10 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
-import { StaffAuthenticationError } from './authentication';
+import { StaffAuthenticationError, authenticateFirebaseStaffRequest } from './authentication';
 import { FirebaseAdminStaffAuthAdapter } from './firebaseAdminAuthAdapter';
 import { FirebaseAdminStaffMembershipRepository } from './firebaseAdminMembershipRepository';
 import { FirebaseAdminOperationalResourceRepository } from './firebaseAdminOperationalResourceRepository';
-import { authenticateFirebaseStaffRequest } from './authentication';
 import { authorizeStaffForOperationalResource } from './operationalAuthorization';
 import { toPublicIncidentSummary } from './incidentSummary';
 import { resolveAuthenticatedStaffContext } from './staffContext';
