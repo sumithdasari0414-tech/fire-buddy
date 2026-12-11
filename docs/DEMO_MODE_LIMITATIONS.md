@@ -39,3 +39,8 @@ Do not remove the demo labels or present simulated states as live monitoring, re
 - The public dashboard does not automatically ingest NASA FIRMS detections or expose a manual provider-sync control.
 - The map and station panels do not request live route calculations or display operational ETAs.
 - Incident-history and overview cards withhold street-level location details unless coordinates have explicit verified provenance.
+
+- Device GPS sharing is disabled: the demo does not request browser geolocation or write device coordinates to vehicle records.
+- The call-handling panel does not simulate incoming emergency calls, caller identities, or location traces. No phone service or call intake is connected.
+- The emergency chat is disabled because its canned responses are not qualified, contextual, or validated emergency advice.
+- Safety information is limited to general reminders. The demo does not claim to know building-specific exits, floor plans, hazards, or emergency-service availability.
