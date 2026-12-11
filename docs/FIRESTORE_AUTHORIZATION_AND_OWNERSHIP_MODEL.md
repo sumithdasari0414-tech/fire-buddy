@@ -252,3 +252,16 @@ The deployed `getMyStaffContext` callable now requires Firebase App Check. The l
 ### Frontend staff-context client
 
 Added `src/integrations/firebase/staffContext.ts` as a narrow callable client. It requires explicit staging backend configuration and an authenticated Firebase user, invokes only `getMyStaffContext` through the Firebase Functions SDK (which supplies the user's current ID token), and verifies that the returned UID matches the signed-in user. The response parser in `staffContextContract.ts` validates role and station scope, caps station entries, rejects duplicates, and strips unrecognized fields. This wrapper is not yet wired into application navigation or role-sensitive UI; that must wait until the authentication screens and UX flow are reviewed.
+
+## 8. Server-derived resource authorization foundation (implemented, not exposed)
+
+The Functions package now contains a fail-closed resource-scope resolver:
+
+- `functions/src/operationalResource.ts` accepts only the fixed resource collection allowlist (`incidents`, `dispatches`, `vehicles`, `alerts`, `stations`).
+- It resolves a single document by ID through a repository interface and derives `organizationId` and `stationId` from the server-read document. Station documents use their canonical document ID as the station ID.
+- Missing, legacy, malformed, mismatched, or unscoped records are denied. The resolver never infers ownership from city, display name, coordinates, proximity, or request-body values.
+- `functions/src/firebaseAdminOperationalResourceRepository.ts` is the Admin Firestore exact-document adapter.
+- `functions/src/operationalAuthorization.ts` composes canonical membership resolution, server-derived resource scope, and the role/station policy. It returns an authorization decision only; it does not return operational data or mutate anything.
+- Synthetic tests cover valid same-station access, cross-organization denial, cross-station denial, legacy/unscoped denial, role allowlist denial, inactive membership, and ambiguous membership.
+
+This is a reusable authorization foundation only. No incident, dispatch, vehicle, alert, or station read/write callable has been exported or connected to the browser. Legacy records without explicit ownership fields remain inaccessible. Before adding any data endpoint, the actual staging data schema must be migrated and independently checked against this ownership contract.
