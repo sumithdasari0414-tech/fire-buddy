@@ -181,3 +181,9 @@ This is a pure event-construction helper only. It does not persist records, prov
 Added `functions/src/authentication.ts` with an injected Admin Auth adapter. It parses a bounded Bearer header, requires `verifyIdToken(token, true)` (revocation checking), re-reads the Auth user, rejects deleted/mismatched/disabled users, rejects anonymous identities, and requires email verification in both the token and current Auth user record. It returns only the verified UID/provider context required by the authorization policy.
 
 Eight synthetic tests cover valid authentication and each rejection path. The adapter is not connected to a deployed Admin SDK instance or exported HTTP/Callable endpoint. Canonical membership lookup remains a separate server-owned dependency; the membership path and multi-organization account policy remain unresolved product decisions, so no path convention has been hardcoded.
+
+### Canonical membership document validation
+
+Added `functions/src/staffMembership.ts` with a fail-closed parser for a membership document already retrieved by a trusted server, plus six synthetic tests. It checks expected UID equality, organization ID, recognized role, active/suspended/revoked status, and explicit station ID array; malformed or unknown values are rejected. It normalizes whitespace and deduplicates station IDs.
+
+The parser deliberately does not query Firestore or decide which membership document is authoritative. The server must choose the lookup path from verified identity and the approved ownership model. Multi-organization membership and the canonical document path remain unresolved; until those decisions are approved, this parser is not wired to an operational request handler.
