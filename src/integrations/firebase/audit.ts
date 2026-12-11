@@ -22,6 +22,8 @@ export interface AuditLog {
   entityId: string;
   detail: string;
   createdAt: Date | null;
+  /** Structural completeness only; does not prove the actor or event is authentic. */
+  integrityVerified?: boolean;
 }
 
 export interface AuditInput {
@@ -50,16 +52,34 @@ function pick(data: Record<string, unknown>, ...keys: string[]): unknown {
   return undefined;
 }
 
+const AUDIT_ENTITY_TYPES: readonly AuditEntityType[] = [
+  'incident', 'dispatch', 'vehicle', 'station', 'alert',
+];
+
+function asAuditString(raw: unknown): string | null {
+  return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : null;
+}
+
 export function mapAuditLog(id: string, data: Record<string, unknown>): AuditLog {
+  const rawEntityType = pick(data, 'entity type', 'entityType');
+  const entityTypeValid = typeof rawEntityType === 'string'
+    && AUDIT_ENTITY_TYPES.includes(rawEntityType as AuditEntityType);
+  const action = asAuditString(pick(data, 'action'));
+  const actor = asAuditString(pick(data, 'actor'));
+  const entityId = asAuditString(pick(data, 'entity id', 'entityId'));
   const created = pick(data, 'created at', 'createdAt');
+  const createdAt = created instanceof Timestamp
+    ? created.toDate()
+    : created instanceof Date && Number.isFinite(created.getTime()) ? created : null;
   return {
     id,
-    action: (pick(data, 'action') as string) || 'unknown',
-    actor: (pick(data, 'actor') as string) || 'unknown',
-    entityType: ((pick(data, 'entity type', 'entityType') as AuditEntityType) || 'incident'),
-    entityId: (pick(data, 'entity id', 'entityId') as string) || '',
-    detail: (pick(data, 'detail') as string) || '',
-    createdAt: created instanceof Timestamp ? created.toDate() : null,
+    action: action ?? 'unknown',
+    actor: actor ?? 'unknown',
+    entityType: entityTypeValid ? rawEntityType as AuditEntityType : 'incident',
+    entityId: entityId ?? '',
+    detail: asAuditString(pick(data, 'detail')) ?? '',
+    createdAt,
+    integrityVerified: Boolean(action && actor && entityTypeValid && entityId && createdAt),
   };
 }
 
