@@ -24,6 +24,7 @@ vi.mock('firebase/auth', () => ({
 }));
 
 import { setIncidentStatus } from '@/integrations/firebase/lifecycle';
+import { ingestFirmsDetections, storeDetections } from '@/integrations/firebase/firms';
 import {
   approveDispatch,
   attachExternalReference,
@@ -60,6 +61,12 @@ const syntheticDispatch = {
 } as DispatchRecord;
 
 describe('non-operational demo write boundary', () => {
+
+  it('blocks NASA FIRMS persistence and ingestion before any provider or Firestore work', async () => {
+    await expect(storeDetections([])).rejects.toThrow(blockedMessage);
+    await expect(ingestFirmsDetections()).rejects.toThrow(blockedMessage);
+  });
+
   it('blocks incident lifecycle writes even when Firebase is configured', async () => {
     await expect(setIncidentStatus('synthetic-incident-001', 'acknowledged'))
       .rejects.toThrow(blockedMessage);
