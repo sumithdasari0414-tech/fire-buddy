@@ -1,4 +1,5 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
+import type { AtomicTransactionRunner } from '../../functions/src/atomicAudit';
 import { commitMutationWithAudit } from '../../functions/src/atomicAudit';
 import type { ServerAuditEvent } from '../../functions/src/serverAudit';
 
@@ -19,14 +20,16 @@ interface FakeTransaction {
   staged: string[];
 }
 
-function transactionalRunner(state: string[]) {
+function transactionalRunner(state: string[]): AtomicTransactionRunner<FakeTransaction> & { calls: number } {
   return {
-    runTransaction: vi.fn(async <T>(operation: (transaction: FakeTransaction) => Promise<T>) => {
+    calls: 0,
+    async runTransaction<Result>(operation: (transaction: FakeTransaction) => Promise<Result>): Promise<Result> {
+      this.calls += 1;
       const transaction: FakeTransaction = { staged: [] };
       const result = await operation(transaction);
       state.push(...transaction.staged);
       return result;
-    }),
+    },
   };
 }
 
@@ -44,7 +47,7 @@ describe('atomic operational mutation and audit contract', () => {
       },
     });
     expect(result).toBe('updated');
-    expect(runner.runTransaction).toHaveBeenCalledTimes(1);
+    expect(runner.calls).toBe(1);
     expect(committed).toEqual(['incident:updated', 'audit:appended']);
   });
 
