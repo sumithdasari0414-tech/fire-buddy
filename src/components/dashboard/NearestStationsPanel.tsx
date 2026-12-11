@@ -5,6 +5,7 @@ import { useStations } from '@/hooks/useStations';
 import { distanceKm } from '@/integrations/firebase/stations';
 import { useRoute, formatDistance, formatDuration } from '@/hooks/useRoute';
 import { StatusBadge } from './StatusBadge';
+import { hasVerifiedCoordinates } from '@/lib/locationVerification';
 import { IncidentsLoading, IncidentsError, IncidentsEmpty } from './IncidentsDataState';
 import { Building, Phone, Truck, Clock, MapPin, ExternalLink } from 'lucide-react';
 
@@ -37,7 +38,7 @@ export function NearestStationsPanel({ incidentId }: { incidentId?: string }) {
   const { incidents, loading, error, reload } = useIncidents();
   const { stations, loading: stationsLoading, error: stationsError, reload: reloadStations } = useStations();
   const incident = incidents.find((i) => i.id === incidentId) || incidents[0];
-  const locationVerified = !!incident && incident.locationVerified === true && Number.isFinite(incident.location.lat) && Number.isFinite(incident.location.lng);
+  const locationVerified = hasVerifiedCoordinates(incident);
 
   const sortedStations = useMemo(() => {
     if (!locationVerified) return [];
