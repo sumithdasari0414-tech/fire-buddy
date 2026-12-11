@@ -4,6 +4,8 @@ export interface Incident {
   id: string;
   type: 'fire' | 'medical' | 'hazmat';
   severity: 'low' | 'medium' | 'high' | 'critical';
+  /** False when the source severity is missing or outside the recognized scale. */
+  severityVerified?: boolean;
   /** False when the source did not supply a verified coordinate. */
   locationVerified?: boolean;
   location: {
