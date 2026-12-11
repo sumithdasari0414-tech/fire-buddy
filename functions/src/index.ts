@@ -9,6 +9,7 @@ import { FirebaseAdminStaffMembershipRepository } from './firebaseAdminMembershi
 import { FirebaseAdminOperationalResourceRepository } from './firebaseAdminOperationalResourceRepository';
 import { authorizeStaffForOperationalResource } from './operationalAuthorization';
 import { toPublicIncidentSummary } from './incidentSummary';
+import { toPublicStationSummary } from './stationSummary';
 import { resolveAuthenticatedStaffContext } from './staffContext';
 import { toPublicActiveStaffContext } from './staffContextResponse';
 
@@ -110,6 +111,57 @@ export const getAuthorizedIncidentSummary = onCall(
         throw new HttpsError('unauthenticated', 'A valid verified staff sign-in is required.');
       }
       throw new HttpsError('permission-denied', 'Incident access could not be verified.');
+    }
+  },
+);
+
+
+/**
+ * Returns a minimal station directory entry only after server-side identity,
+ * canonical membership, organization and station-scope authorization.
+ * Coordinates, addresses, contacts, staffing and raw document fields are excluded.
+ */
+export const getAuthorizedStationSummary = onCall(
+  {
+    timeoutSeconds: 10,
+    maxInstances: 5,
+    enforceAppCheck: process.env.FUNCTIONS_EMULATOR !== 'true',
+  },
+  async (request) => {
+    const stationId = request.data && typeof request.data === 'object'
+      ? (request.data as Record<string, unknown>).stationId
+      : undefined;
+    if (typeof stationId !== 'string' || !stationId.trim() || stationId.length > 160) {
+      throw new HttpsError('invalid-argument', 'A valid station ID is required.');
+    }
+
+    try {
+      const authenticated = await authenticateFirebaseStaffRequest(
+        request.rawRequest.headers.authorization,
+        auth,
+      );
+      const authorization = await authorizeStaffForOperationalResource({
+        identity: authenticated.identity,
+        authUserDisabled: authenticated.authUserDisabled,
+        collection: 'stations',
+        resourceId: stationId,
+        allowedRoles: ['viewer', 'responder', 'dispatcher', 'admin'],
+        membershipRepository: memberships,
+        resourceRepository: operationalResources,
+      });
+      if (!authorization.authorized) {
+        throw new HttpsError('permission-denied', 'Station access is not permitted.');
+      }
+      return toPublicStationSummary(
+        authorization.resource.resourceId,
+        authorization.resource.data,
+      );
+    } catch (error) {
+      if (error instanceof HttpsError) throw error;
+      if (error instanceof StaffAuthenticationError) {
+        throw new HttpsError('unauthenticated', 'A valid verified staff sign-in is required.');
+      }
+      throw new HttpsError('permission-denied', 'Station access could not be verified.');
     }
   },
 );
