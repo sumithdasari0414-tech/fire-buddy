@@ -11,7 +11,7 @@ import { isGoogleMapsConfigured } from '@/lib/googleMaps';
 import { LiveGoogleMap } from './LiveGoogleMap';
 
 function getMapBounds(incidents: Incident[], vehicles: { lat: number; lng: number }[]) {
-  const verifiedIncidents = incidents.filter(i => i.locationVerified !== false && Number.isFinite(i.location.lat) && Number.isFinite(i.location.lng));
+  const verifiedIncidents = incidents.filter(i => i.locationVerified === true && Number.isFinite(i.location.lat) && Number.isFinite(i.location.lng));
   const allLats = [...verifiedIncidents.map(i => i.location.lat), ...vehicles.map(v => v.lat)];
   const allLngs = [...verifiedIncidents.map(i => i.location.lng), ...vehicles.map(v => v.lng)];
   if (allLats.length === 0) return { minLat: 0, maxLat: 1, minLng: 0, maxLng: 1 };
@@ -99,7 +99,7 @@ function TacticalMap({ onSelectIncident }: { onSelectIncident?: (id: string) => 
         <line x1="10%" y1="65%" x2="90%" y2="65%" stroke="hsl(var(--muted-foreground))" strokeWidth="1.5" />
       </svg>
 
-      {incidents.filter(inc => inc.locationVerified !== false && Number.isFinite(inc.location.lat) && Number.isFinite(inc.location.lng)).map((inc) => {
+      {incidents.filter(inc => inc.locationVerified === true && Number.isFinite(inc.location.lat) && Number.isFinite(inc.location.lng)).map((inc) => {
         const pos = toPercent(inc.location.lat, inc.location.lng);
         return (
           <motion.button
