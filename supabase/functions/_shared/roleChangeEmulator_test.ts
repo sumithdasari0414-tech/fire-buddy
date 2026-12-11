@@ -9,7 +9,7 @@ function assert(condition: unknown, message: string): asserts condition {
 }
 
 async function context() {
-  const app = initializeApp({ projectId: 'demo-firebuddy-role-tests' }, `role-test-${crypto.randomUUID()}`);
+  const app = initializeApp({ projectId: 'demo-firebuddy-rules' }, `role-test-${crypto.randomUUID()}`);
   const auth = getAuth(app);
   const db = getFirestore(app);
   const user = await auth.createUser({
