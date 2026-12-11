@@ -35,6 +35,7 @@ try {
   });
 
   const identities = [
+    ['unauthenticated', env.unauthenticatedContext().firestore()],
     ['anonymous', env.authenticatedContext('anon-1', {
       email_verified: true, role: 'admin',
       firebase: { sign_in_provider: 'anonymous' },
