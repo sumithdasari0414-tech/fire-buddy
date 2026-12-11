@@ -33,6 +33,24 @@ test('map interface is labelled as a preview, not live operations', async ({ pag
   await expect(page.getByText(/LIVE MAP|LIVE GPS|real-time emergency telemetry/i)).toHaveCount(0);
 });
 
+test('fire detection output remains explicitly synthetic', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Fire Detection' }).click();
+  await expect(page.getByText('DEMO ONLY — NO LIVE CAMERA')).toBeVisible();
+  await page.getByRole('button', { name: 'TRIGGER DETECTION' }).click();
+  await expect(page.getByText(/SIMULATION OUTPUT — NOT AN AI ASSESSMENT/)).toBeVisible();
+  await expect(page.getByText(/DEMO EVENT — SIMULATED FIRE SIGNAL/)).toBeVisible();
+  await expect(page.getByText('AI RECOMMENDATION')).toHaveCount(0);
+  await expect(page.getByText('SAFE', { exact: true })).toHaveCount(0);
+});
+
+test('notification center identifies all messages as illustrative', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Alerts' }).click();
+  await expect(page.getByRole('heading', { name: 'SAMPLE NOTIFICATIONS' })).toBeVisible();
+  await expect(page.getByText(/Illustrative messages only — no notification or dispatch was sent/i)).toBeVisible();
+});
+
 test('SOS panel remains unavailable in the browser UI', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /SOS Alerts/i }).click();
