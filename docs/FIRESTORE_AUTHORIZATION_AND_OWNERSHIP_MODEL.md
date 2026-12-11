@@ -300,3 +300,12 @@ The trusted Functions package exports `getAuthorizedStationSummary`. It authenti
 The response is a minimal allowlisted DTO containing only station ID, bounded name, and bounded city. It excludes coordinates, addresses, contact details, staffing data, ownership metadata, and raw document fields. Cross-organization, unassigned, missing, and malformed resources fail closed. The client wrapper and runtime response parser are present but are not connected to application UI.
 
 Synthetic emulator coverage verifies an assigned station read, DTO field minimization, and cross-organization denial. This endpoint is repository code only: it is not deployed, App Check configuration remains an operator prerequisite, and browser Firestore rules remain deny-all.
+
+
+## 13. Read-only vehicle summary vertical slice
+
+The trusted Functions package exports `getAuthorizedVehicleSummary`. It performs verified, revocation-aware staff authentication, resolves canonical membership server-side, and authorizes the vehicle using the server-read organization and station ownership fields. The caller cannot select identity, organization, role or station.
+
+The response is restricted to vehicle ID, a bounded display label, and a normalized status (`available`, `assigned`, `out_of_service`, or `unknown`). Live coordinates, crew, route, dispatch assignment, contact details, ownership metadata and raw fields are excluded. Unknown backend status values are represented as `unknown`, never inferred as an operational state.
+
+Synthetic emulator coverage verifies assigned-station access, field minimization, and cross-station denial. The client wrapper and strict response parser are implemented but not connected to the UI. The callable is not deployed; App Check operator configuration remains outstanding; browser Firestore rules remain deny-all.
