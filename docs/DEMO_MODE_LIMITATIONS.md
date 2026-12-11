@@ -26,3 +26,9 @@ Do not remove the demo labels or present simulated states as live monitoring, re
 - SOS activation is disabled. The reusable SOS component is a non-interactive notice with no countdown, confirmation, geolocation, notification, or simulated responder dispatch.
 - The dashboard does not automatically create nearest-station alerts or assignments.
 - An unconfigured Firebase backend is described as intentionally unconfigured; the interface does not imply that it is retrying a connection.
+
+## Location and communication provenance
+
+- Incident locations are shown, mapped, routed, or used for station proximity only when the record explicitly marks coordinates verified and both coordinates are within valid geographic ranges.
+- Unverified addresses and coordinates are withheld from incident detail, history, map markers, and station-routing views.
+- The location panel does not display fabricated SMS, radio, email, WhatsApp, telephone, or responder delivery receipts. It explicitly states that no emergency communication has been sent.
