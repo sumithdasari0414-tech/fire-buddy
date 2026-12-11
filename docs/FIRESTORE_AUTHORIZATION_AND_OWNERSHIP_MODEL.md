@@ -167,3 +167,11 @@ No Firebase Functions runtime, credentials, deployment target, hosted configurat
 Added `functions/src/serverAudit.ts` and synthetic tests in `src/test/firebaseServerAudit.test.ts`. The factory requires a successful authorization decision, derives actor UID/role and organization from that decision, validates entity/action/request ID/timestamp bounds, and returns a typed audit event. Caller-supplied actor or organization overrides are not part of its input contract.
 
 This is a pure event-construction helper only. It does not persist records, provide immutable storage, or guarantee atomicity with an operational mutation. A future Admin SDK handler must write the audit event and associated Firestore state change in the same transaction where possible; audit failure must block the operation.
+
+### Authorization-derived audit scope hardening
+
+- Authorization decisions now retain the server-resolved station scope.
+- The audit event factory derives station scope from that authorization decision; it no longer accepts a station ID as an independent input. This prevents an authorized actor/organization decision from being paired with a caller-selected station in the audit record.
+- Added a regression assertion that a forged station value cannot override the authorized station.
+- Tightened identity and membership validation to reject whitespace-only UIDs and malformed station membership entries.
+- Audit detail must remain a short, non-sensitive operational summary; never include caller contact details, credentials, or unnecessary personal data.
