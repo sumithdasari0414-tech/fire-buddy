@@ -16,6 +16,7 @@ export function useStationAssignment() {
 
     for (const incident of incidents) {
       const { lat, lng } = incident.location;
+      if (incident.locationVerified !== true) continue;
       if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) continue;
       if (incident.status === 'resolved') continue;
 
