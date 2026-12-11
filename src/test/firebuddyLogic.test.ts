@@ -82,6 +82,7 @@ describe("Firestore incident mapping", () => {
     const missing = mapFirestoreIncident({ id: "missing-status" });
     const unknown = mapFirestoreIncident({ id: "unknown-status", status: "awaiting_supervisor" });
     const known = mapFirestoreIncident({ id: "known-status", status: "dispatch_ready" });
+    const contained = mapFirestoreIncident({ id: "contained-status", status: "contained" });
     expect(missing.status).toBe("unverified");
     expect(missing.statusVerified).toBe(false);
     expect(unknown.status).toBe("unverified");
