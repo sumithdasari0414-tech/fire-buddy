@@ -245,7 +245,7 @@ export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: st
       {(!ready || loading) && !mapError && (
         <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 bg-background/70">
           <Loader2 className="w-6 h-6 animate-spin text-primary" />
-          <p className="text-xs font-mono text-muted-foreground">Loading live map…</p>
+          <p className="text-xs font-mono text-muted-foreground">Loading map preview…</p>
         </div>
       )}
 
@@ -257,9 +257,9 @@ export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: st
       )}
 
       <div className="absolute top-3 left-3 z-20 bg-card/90 backdrop-blur border border-border rounded-lg px-3 py-2">
-        <p className="text-[10px] font-mono text-success">{city.name.toUpperCase()} LIVE MAP</p>
+        <p className="text-[10px] font-mono text-success">{city.name.toUpperCase()} MAP PREVIEW</p>
         <p className="text-[10px] font-mono text-muted-foreground">
-          {incidents.length} incidents · {vehicles.filter((v) => v.location).length} units · {stations.length} stations
+          {incidents.length} sample incidents · {vehicles.filter((v) => v.location).length} sample units · {stations.length} sample stations
         </p>
       </div>
 
