@@ -148,10 +148,17 @@ Deno.serve(async (req) => {
       });
       if (!acquired) return json({ error: 'First-admin bootstrap has already been claimed or requires operator review.' }, 409);
 
+      // Persist the intent before granting the first privileged claim.
+      await writeAudit(db, {
+        action: 'role.bootstrap_admin.requested',
+        actor: caller.uid,
+        targetUid: caller.uid,
+        detail: 'Designated first administrator bootstrap requested',
+      });
       const firstAdminUser = await auth.getUser(caller.uid);
       await auth.setCustomUserClaims(caller.uid, { ...(firstAdminUser.customClaims ?? {}), role: 'admin' });
       await writeAudit(db, {
-        action: 'role.bootstrap_admin',
+        action: 'role.bootstrap_admin.applied',
         actor: caller.uid,
         targetUid: caller.uid,
         detail: 'Designated first administrator provisioned',
