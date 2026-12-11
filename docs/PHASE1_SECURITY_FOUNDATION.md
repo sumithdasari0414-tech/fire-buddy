@@ -98,3 +98,19 @@ The latest implementation validation at `4663be70dc2996866b7c062b1d6b8f37a510e58
 - Added Deno tests for policy completeness, bounded quotas, supported roles, the FIRMS restriction, and unknown-endpoint denial.
 - The Edge policy workflow now type-checks the policy module and runs the new policy-matrix test.
 - This is repository-level policy and test coverage; it does not verify hosted Supabase configuration, gateway deployment state, external provider credentials, or live provider behavior.
+
+
+## Additional Firebase and public-demo hardening
+
+- Firebase contact authentication now fails closed when Firebase is not explicitly configured; it does not start anonymous authentication against the local placeholder project.
+- Contact subscriptions reject a blank owner UID and return without opening a Firestore listener when Firebase is unconfigured.
+- Direct incident collection reads now reject immediately when Firebase is not configured.
+- Added `src/test/firebaseReadFailClosed.test.ts` for the no-auth/no-contact-listener/no-incident-read behavior.
+- The SOS trigger component is now a non-interactive disabled notice. Its previous local countdown and success toast no longer simulate emergency activation or imply responder notification.
+- Removed automatic nearest-station assignment/alert creation from the dashboard render path.
+- Dashboard status and metrics now identify sample/demo content; removed the false all-systems-operational, live SOS, 24/7 monitoring, and real GPS reporting claims.
+- Firebase unconfigured state now says no connection is attempted and does not present a retry button that cannot work.
+- Map preview labels now identify sample counts instead of live operational telemetry.
+- Added browser assertions for the demo-only status, disabled SOS activation, non-live map labels, and unconfigured Firebase behavior.
+- Firestore emulator CI now installs its test-only Node dependencies into an isolated temporary prefix, symlinks only that dependency directory into the workspace, and applies an eight-minute install timeout. This avoids resolving the entire application package tree for emulator-only tests. A concurrency group prevents duplicate push/PR emulator runs for the same branch from consuming runners simultaneously.
+- These are repository changes only. No hosted Firebase settings, deployed rules, credentials, billing, or data were modified. Latest-head CI still needs to run before these changes can be accepted.
