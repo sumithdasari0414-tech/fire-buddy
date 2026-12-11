@@ -95,6 +95,7 @@ function TacticalMap({ onSelectIncident }: { onSelectIncident?: (id: string) => 
             animate={{ scale: 1 }}
             className="absolute z-10 group"
             style={{ left: `${pos.x}%`, top: `${pos.y}%`, transform: 'translate(-50%, -50%)' }}
+            aria-label={`Open sample incident ${inc.id}, severity ${inc.severity}`}
             onClick={() => onSelectIncident?.(inc.id)}
           >
             {inc.severity === 'critical' && (
