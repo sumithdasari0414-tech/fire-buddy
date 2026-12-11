@@ -1,6 +1,5 @@
 import { motion } from 'framer-motion';
 import { getNotifications, getCityConfig } from '@/data/mockData';
-import { useVehicles } from '@/hooks/useVehicles';
 import { useIncidents } from '@/hooks/useIncidents';
 import { IncidentsLoading, IncidentsError, IncidentsEmpty } from './IncidentsDataState';
 import { StatusBadge } from './StatusBadge';
