@@ -12,7 +12,7 @@ import {
 } from './operationalResource';
 
 export type OperationalAuthorizationResult =
-  | { authorized: true; decision: Extract<AuthorizationDecision, { allowed: true }>; resource: { collection: OperationalResourceCollection; resourceId: string } }
+  | { authorized: true; decision: Extract<AuthorizationDecision, { allowed: true }>; resource: { collection: OperationalResourceCollection; resourceId: string; data: Record<string, unknown> } }
   | { authorized: false; reason: string };
 
 export async function authorizeStaffForOperationalResource(input: {
@@ -52,6 +52,6 @@ export async function authorizeStaffForOperationalResource(input: {
   return {
     authorized: true,
     decision,
-    resource: { collection: resource.collection, resourceId: resource.resourceId },
+    resource: { collection: resource.collection, resourceId: resource.resourceId, data: resource.data },
   };
 }
