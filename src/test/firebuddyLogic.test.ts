@@ -65,6 +65,7 @@ describe("Firestore incident mapping", () => {
     expect(Number.isNaN(m.location.lng)).toBe(true);
     expect(m.location.street).toBe("Location unverified");
     expect(m.status).toBe("arrived");
+    expect(m.statusVerified).toBe(true);
     expect(m.severity).toBe("high");
   });
   it("retains a compatibility fallback but marks unknown severity as unverified", () => {
