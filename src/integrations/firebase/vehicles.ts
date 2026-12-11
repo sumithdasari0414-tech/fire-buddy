@@ -89,7 +89,7 @@ export function mapVehicle(id: string, data: Record<string, unknown>, now = Date
   const updatedAt = asDate(pick(data, 'updated at', 'updatedAt', 'last seen', 'lastSeen'));
   const rawStatus = pick(data, 'status');
   const statusVerified = typeof rawStatus === 'string'
-    && (LIFECYCLE as readonly string[]).includes(rawStatus.trim().toLowerCase().replace(/[\\s-]+/g, '_'));
+    && (LIFECYCLE as readonly string[]).includes(rawStatus.trim().toLowerCase().replace(/[\s-]+/g, '_'));
   const assignedIncidentId = asNonEmptyString(pick(data, 'assigned incident', 'assignedIncidentId', 'incident id'));
   const stationId = asNonEmptyString(pick(data, 'station id', 'stationId'));
   const callsign = asNonEmptyString(pick(data, 'callsign', 'call sign', 'name'));
