@@ -238,3 +238,9 @@ No hosted Firebase/Supabase settings, secrets, billing, production data, or depl
 - Synthetic regression tests cover valid links, missing identifiers/scope, cross-station references, cross-organization references and mismatched vehicle assignments.
 - Important boundary: these validators are not yet wired into a trusted server handler because the repository does not currently provide an operational server-side dispatch authorization path. They are reusable validation primitives, not an access-control boundary. Browser Firestore access remains deny-all; no operational writes or external dispatch are enabled.
 - Corrected dispatch status whitespace normalization so canonicalization handles actual whitespace and hyphens.
+
+### Cross-record validation implementation
+
+- Added `src/integrations/firebase/recordIntegrity.ts` with pure, fail-closed validators for incident/station and dispatch/incident/station/optional-vehicle references.
+- Added `src/test/recordIntegrity.test.ts` with synthetic tests for missing scope, organization mismatch, station mismatch, incident mismatch, missing vehicle resolution and unexpected vehicle objects.
+- These validators compare only the records passed to them. They do not fetch records, authenticate callers, prove Firestore existence, enforce authorization, or make any operation safe to execute. They must be invoked inside a future trusted server boundary after server-side record resolution.
