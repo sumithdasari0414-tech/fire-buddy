@@ -4,16 +4,7 @@ import {
   assertFails,
   assertSucceeds,
 } from '@firebase/rules-unit-testing';
-import {
-  collection,
-  doc,
-  GeoPoint,
-  getDoc,
-  getDocs,
-  serverTimestamp,
-  setDoc,
-  updateDoc,
-} from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 
 const projectId = 'demo-firebuddy-rules';
 const rules = await readFile('firestore.rules', 'utf8');
@@ -34,27 +25,25 @@ try {
     const db = context.firestore();
     await setDoc(doc(db, 'incidents/incident-1'), {
       status: 'unverified',
-      'status updated at': new Date('2026-01-01T00:00:00.000Z'),
-      severity: 'high',
       title: 'Synthetic test incident',
     });
-    await setDoc(doc(db, 'dispatches/dispatch-1'), {
-      status: 'pending_approval',
-      'requested by': 'responder-1',
-      'dispatcher id': null,
-      'external reference': null,
-      'requested at': new Date('2026-01-01T00:00:00.000Z'),
+    await setDoc(doc(db, 'auditLogs/audit-1'), {
+      action: 'synthetic.seed',
+      actor: 'trusted-test-seed',
     });
-    await setDoc(doc(db, 'vehicles/vehicle-1'), { location: new GeoPoint(17.3, 78.4), 'updated at': new Date('2026-01-01T00:00:00.000Z') });
-    await setDoc(doc(db, 'vehicles/vehicle-2'), { location: new GeoPoint(17.3, 78.4), 'updated at': new Date('2026-01-01T00:00:00.000Z') });
     await setDoc(doc(db, 'emergencyContacts/contact-1'), {
       ownerUid: 'owner-1',
       name: 'Synthetic contact',
       phone: '+12345678901',
-      relation: 'test',
-      source: 'manual',
-      createdAt: new Date('2026-01-01T00:00:00.000Z'),
-      updatedAt: new Date('2026-01-01T00:00:00.000Z'),
+    });
+    await setDoc(doc(db, 'vehicles/vehicle-1'), {
+      status: 'available',
+    });
+    await setDoc(doc(db, 'dispatches/dispatch-1'), {
+      status: 'pending_approval',
+    });
+    await setDoc(doc(db, 'alerts/alert-1'), {
+      status: 'notified',
     });
   });
 
@@ -80,7 +69,6 @@ try {
   const responder = env.authenticatedContext('responder-1', {
     email_verified: true,
     role: 'responder',
-    vehicleId: 'vehicle-1',
     firebase: { sign_in_provider: 'password' },
   }).firestore();
   const dispatcher = env.authenticatedContext('dispatcher-1', {
@@ -94,91 +82,47 @@ try {
     firebase: { sign_in_provider: 'password' },
   }).firestore();
 
-  await check('anonymous account cannot read incidents, even with a forged admin role', () =>
+  await check('anonymous account cannot read incidents even with forged admin claim', () =>
     assertFails(getDoc(doc(anonymous, 'incidents/incident-1'))));
-  await check('ordinary signed-in account without a staff role cannot read incidents', () =>
+  await check('ordinary account without staff role cannot read incidents', () =>
     assertFails(getDoc(doc(ordinary, 'incidents/incident-1'))));
-  await check('unverified email cannot gain staff access from an admin claim', () =>
+  await check('unverified email cannot read incidents with admin claim', () =>
     assertFails(getDoc(doc(unverifiedAdmin, 'incidents/incident-1'))));
-  await check('viewer can read operational incidents', () =>
+  await check('verified viewer can read demo incidents', () =>
     assertSucceeds(getDoc(doc(viewer, 'incidents/incident-1'))));
-  await check('viewer cannot create operational incidents', () =>
-    assertFails(setDoc(doc(viewer, 'incidents/client-created'), { status: 'unverified' })));
-  await check('viewer cannot read audit logs', () =>
-    assertFails(getDocs(collection(viewer, 'auditLogs'))));
-  await check('dispatcher can read audit logs', () =>
-    assertSucceeds(getDocs(collection(dispatcher, 'auditLogs'))));
-  await check('responder can acknowledge an unverified incident', () =>
-    assertSucceeds(updateDoc(doc(responder, 'incidents/incident-1'), {
-      status: 'acknowledged',
-      'status updated at': serverTimestamp(),
-    })));
-  await check('responder cannot approve a dispatch', () =>
-    assertFails(updateDoc(doc(responder, 'dispatches/dispatch-1'), {
-      status: 'approved',
-      'dispatcher id': 'responder-1',
-      'decided at': serverTimestamp(),
-    })));
-  await check('dispatcher can approve a pending dispatch', () =>
-    assertSucceeds(updateDoc(doc(dispatcher, 'dispatches/dispatch-1'), {
-      status: 'approved',
-      'dispatcher id': 'dispatcher-1',
-      'decided at': serverTimestamp(),
-    })));
-  await check('responder can update only their assigned vehicle location', () =>
-    assertSucceeds(updateDoc(doc(responder, 'vehicles/vehicle-1'), {
-      location: new GeoPoint(17.4, 78.5),
-      'updated at': serverTimestamp(),
-      'speed kmh': 45,
-    })));
-  await check('responder cannot update another vehicle location', () =>
-    assertFails(updateDoc(doc(responder, 'vehicles/vehicle-2'), {
-      location: new GeoPoint(17.4, 78.5),
-      'updated at': serverTimestamp(),
-    })));
-  await check('responder cannot create station alerts', () =>
-    assertFails(setDoc(doc(responder, 'alerts/alert-1'), {
-      status: 'notified',
-      acknowledged: false,
-      location: new GeoPoint(17.4, 78.5),
-      'created at': serverTimestamp(),
-    })));
-  await check('dispatcher can create a station alert', () =>
-    assertSucceeds(setDoc(doc(dispatcher, 'alerts/alert-1'), {
-      status: 'notified',
-      acknowledged: false,
-      location: new GeoPoint(17.4, 78.5),
-      'created at': serverTimestamp(),
-    })));
-  await check('responder can add a bounded emergency-service cache entry', () =>
-    assertSucceeds(setDoc(doc(responder, 'emergencyServices/place-1'), {
-      'place id': 'place-1',
-      name: 'Synthetic station',
-      category: 'fire_station',
-      address: 'Synthetic test address',
-      phone: null,
-      'maps uri': null,
-      location: new GeoPoint(17.4, 78.5),
-      'seen at': serverTimestamp(),
-      'incident ids': [],
-    })));
-  await check('admin can read and create station registry entries', async () => {
-    await assertSucceeds(getDocs(collection(admin, 'stations')));
-    await assertSucceeds(setDoc(doc(admin, 'stations/station-1'), { name: 'Synthetic station' }));
-  });
-  await check('anonymous user cannot read private emergency contacts', () =>
-    assertFails(getDoc(doc(anonymous, 'emergencyContacts/contact-1'))));
-  await check('only the contact owner can read a personal emergency contact', () =>
-    assertSucceeds(getDoc(doc(env.authenticatedContext('owner-1', {
-      email_verified: false,
-      firebase: { sign_in_provider: 'anonymous' },
-    }).firestore(), 'emergencyContacts/contact-1'))));
-  await check('another signed-in user cannot read someone else emergency contact', () =>
-    assertFails(getDoc(doc(viewer, 'emergencyContacts/contact-1'))));
-  await check('client SOS collection access is denied by default', () =>
-    assertFails(getDoc(doc(viewer, 'sos_alerts/sos-1'))));
+  await check('verified responder can read demo incidents', () =>
+    assertSucceeds(getDoc(doc(responder, 'incidents/incident-1'))));
+  await check('verified dispatcher can read audit feed', () =>
+    assertSucceeds(getDoc(doc(dispatcher, 'auditLogs/audit-1'))));
+  await check('viewer cannot read audit feed', () =>
+    assertFails(getDoc(doc(viewer, 'auditLogs/audit-1'))));
 
-  console.log(`\n${passed.length} Firestore rules checks passed.`);
+  const writeAttempts = [
+    ['viewer incident creation', () => setDoc(doc(viewer, 'incidents/client-created'), { status: 'unverified' })],
+    ['responder incident lifecycle update', () => updateDoc(doc(responder, 'incidents/incident-1'), { status: 'arrived' })],
+    ['dispatcher dispatch approval', () => updateDoc(doc(dispatcher, 'dispatches/dispatch-1'), { status: 'approved' })],
+    ['admin station registry creation', () => setDoc(doc(admin, 'stations/station-1'), { name: 'Synthetic station' })],
+    ['responder vehicle telemetry update', () => updateDoc(doc(responder, 'vehicles/vehicle-1'), { status: 'en_route' })],
+    ['dispatcher station alert creation', () => setDoc(doc(dispatcher, 'alerts/client-alert'), { status: 'notified' })],
+    ['responder emergency-service cache creation', () => setDoc(doc(responder, 'emergencyServices/place-1'), { name: 'Synthetic station' })],
+    ['client audit event forgery', () => setDoc(doc(dispatcher, 'auditLogs/forged'), { actor: 'dispatcher-1', action: 'forged' })],
+    ['client emergency-contact creation', () => setDoc(doc(viewer, 'emergencyContacts/client-contact'), { ownerUid: 'viewer-1', name: 'Synthetic', phone: '+12345678901' })],
+    ['anonymous write with forged admin role', () => setDoc(doc(anonymous, 'incidents/anonymous-write'), { status: 'verified' })],
+  ];
+  for (const [name, action] of writeAttempts) {
+    await check(`deny ${name}`, () => assertFails(action()));
+  }
+
+  await check('personal emergency contacts are not readable in the demo', () =>
+    assertFails(getDoc(doc(env.authenticatedContext('owner-1', {
+      email_verified: true,
+      role: 'viewer',
+      firebase: { sign_in_provider: 'password' },
+    }).firestore(), 'emergencyContacts/contact-1'))));
+  await check('SOS collection remains inaccessible', () =>
+    assertFails(getDoc(doc(dispatcher, 'sos_alerts/sos-1'))));
+
+  console.log(`\\n${passed.length} Firestore rules checks passed.`);
 } finally {
   await env.cleanup();
 }
