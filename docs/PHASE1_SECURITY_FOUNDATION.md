@@ -101,6 +101,14 @@ No hosted Firebase/Supabase settings, secrets, billing, production data, or depl
 - These are public-demo client/UI changes only. No Supabase source files, hosted services, credentials, or Firebase settings were changed.
 
 
+## Incident-feed retry reliability
+
+- The shared Firestore incident listener now distinguishes permanent authorization/configuration failures from transient transport/service failures.
+- Firestore `permission-denied`, `unauthenticated`, and invalid request/configuration codes do not trigger automatic retry loops. The UI receives only a generic feed error; a user-initiated reload remains available.
+- Transient failures continue using bounded exponential backoff (1–30 seconds), reset after a healthy snapshot, and are cancelled when the final subscriber unmounts.
+- Unit coverage verifies both no-retry behavior for permission denial and retry behavior for a transient `unavailable` response.
+- Browser smoke selectors were corrected to target the sidebar navigation or main quick-action panel explicitly after the first completed Chromium run found duplicate accessible labels and an incorrectly nested navigation locator. The corrected browser suite must pass on the current head before acceptance.
+
 ## Additional public-demo privacy and safety boundaries
 
 - Device GPS sharing has been replaced with a disabled placeholder. The demo does not request browser geolocation or transmit device coordinates to vehicle records.
