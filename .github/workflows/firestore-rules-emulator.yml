@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - "firestore.rules"
+      - "firestore.rules"
       - "firestore.rules.proposed"
       - "firebase.json"
       - "scripts/test-firestore-rules.mjs"
