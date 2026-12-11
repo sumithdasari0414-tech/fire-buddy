@@ -129,7 +129,7 @@ export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: st
       hasPoint = true;
     });
 
-    incidents.filter((inc) => inc.locationVerified !== false && Number.isFinite(inc.location.lat) && Number.isFinite(inc.location.lng)).forEach((inc) => {
+    incidents.filter((inc) => inc.locationVerified === true && Number.isFinite(inc.location.lat) && Number.isFinite(inc.location.lng)).forEach((inc) => {
       const marker = new maps.Marker({
         position: { lat: inc.location.lat, lng: inc.location.lng },
         map,
