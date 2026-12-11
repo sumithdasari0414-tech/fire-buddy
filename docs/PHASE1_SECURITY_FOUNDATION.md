@@ -189,3 +189,13 @@ No hosted Firebase/Supabase settings, secrets, billing, production data, or depl
 - The sample report export labels these records `SEVERITY UNVERIFIED` instead of presenting the compatibility fallback as a source-confirmed assessment.
 - Regression tests cover recognized and unrecognized severity values in both the incident mapper and Firestore read-model contract.
 - This is data-provenance handling, not an automated severity assessment. No dispatch or responder workflow is enabled.
+
+
+## Incident impact-count provenance hardening
+
+- Firestore injury and death counts are now accepted only as non-negative safe integers. Missing, malformed, negative, or partial values do not become zero.
+- `Incident.humansDetected` is nullable. It is populated only when both injury and death counts are present and valid; otherwise the UI data model carries `null` (unknown).
+- The generated fallback recommendation text now says `not reported` for missing impact counts and damage estimates instead of implying zero injuries/deaths or zero damage.
+- Estimated damage accepts finite non-negative numeric values, including fractional values; it is validated separately from integer person counts.
+- Regression tests cover absent, partial, and complete synthetic impact records.
+- This mapper behavior is not an injury-counting capability and must not be used for emergency decision-making.
