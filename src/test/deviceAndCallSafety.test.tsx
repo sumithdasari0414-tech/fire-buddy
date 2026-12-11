@@ -1,11 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 
-const geolocation = vi.hoisted(() => ({
-  watchPosition: vi.fn(),
-  getCurrentPosition: vi.fn(),
-}));
-
 vi.mock('@/components/dashboard/DemoFeatureUnavailable', () => ({
   DemoFeatureUnavailable: ({ title, description }: { title: string; description: string }) => (
     <section role="status">
@@ -20,12 +15,26 @@ import { TollFreeCenter } from '@/components/dashboard/TollFreeCenter';
 
 describe('device GPS and call-handling safety boundaries', () => {
   it('does not request or transmit device GPS coordinates', () => {
-    render(<DeviceGpsShare vehicleId="synthetic-vehicle" callsign="DEMO-01" />);
+    const watchPosition = vi.fn();
+    const originalGeolocation = Object.getOwnPropertyDescriptor(navigator, 'geolocation');
+    Object.defineProperty(navigator, 'geolocation', {
+      configurable: true,
+      value: { watchPosition },
+    });
 
-    expect(screen.getByText('Device GPS sharing is unavailable')).toBeTruthy();
-    expect(screen.queryByRole('button')).toBeNull();
-    expect(geolocation.watchPosition).not.toHaveBeenCalled();
-    expect(geolocation.getCurrentPosition).not.toHaveBeenCalled();
+    try {
+      render(<DeviceGpsShare vehicleId="synthetic-vehicle" callsign="DEMO-01" />);
+
+      expect(screen.getByText('Device GPS sharing is unavailable')).toBeTruthy();
+      expect(screen.queryByRole('button')).toBeNull();
+      expect(watchPosition).not.toHaveBeenCalled();
+    } finally {
+      if (originalGeolocation) {
+        Object.defineProperty(navigator, 'geolocation', originalGeolocation);
+      } else {
+        Reflect.deleteProperty(navigator, 'geolocation');
+      }
+    }
   });
 
   it('does not simulate incoming calls or fabricate caller traces', () => {
