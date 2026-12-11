@@ -24,6 +24,7 @@ describe('server-owned audit event construction', () => {
       actorUid: 'staff-1',
       actorRole: 'dispatcher',
       organizationId: 'org-1',
+      stationId: 'station-1',
       entityType: 'dispatch',
       entityId: 'dispatch-1',
       requestId: input.requestId,
