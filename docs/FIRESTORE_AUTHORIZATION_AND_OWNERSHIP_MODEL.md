@@ -309,3 +309,12 @@ The trusted Functions package exports `getAuthorizedVehicleSummary`. It performs
 The response is restricted to vehicle ID, a bounded display label, and a normalized status (`available`, `assigned`, `out_of_service`, or `unknown`). Live coordinates, crew, route, dispatch assignment, contact details, ownership metadata and raw fields are excluded. Unknown backend status values are represented as `unknown`, never inferred as an operational state.
 
 Synthetic emulator coverage verifies assigned-station access, field minimization, and cross-station denial. The client wrapper and strict response parser are implemented but not connected to the UI. The callable is not deployed; App Check operator configuration remains outstanding; browser Firestore rules remain deny-all.
+
+
+## 14. Read-only alert summary vertical slice
+
+The trusted Functions package exports `getAuthorizedAlertSummary`. It requires verified, revocation-aware staff authentication, resolves canonical membership server-side, and authorizes the alert against organization and station ownership read from the alert document. Caller-supplied identity and scope are ignored.
+
+The response contains only alert ID, bounded title and city, recognized severity, and normalized status. It excludes exact location, reporter identity and contact details, narrative description, response notes, ownership metadata and raw document fields. Unknown status values are represented as `unknown`; unknown severity is omitted. The client wrapper and strict response parser are implemented but are not connected to application UI.
+
+Synthetic emulator coverage verifies assigned-station access, DTO minimization and cross-station denial. The endpoint is not deployed; App Check configuration remains an operator prerequisite and browser Firestore rules remain deny-all.
