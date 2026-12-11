@@ -16,10 +16,9 @@ import { mapFirestoreIncident } from "@/integrations/firebase/incidents";
 const point = (latitude: number, longitude: number) => {
   const value = Object.create(GeoPoint.prototype) as GeoPoint;
   Object.defineProperties(value, {
-    latitude: { value, configurable: true },
+    latitude: { value: latitude, configurable: true },
     longitude: { value: longitude, configurable: true },
   });
-  Object.defineProperty(value, "latitude", { value: latitude, configurable: true });
   return value;
 };
 const base = {
