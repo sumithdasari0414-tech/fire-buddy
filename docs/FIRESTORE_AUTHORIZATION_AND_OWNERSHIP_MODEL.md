@@ -145,3 +145,19 @@ The product owner must confirm, in a later design review:
 5. Whether emergency contacts/SOS are in scope at all, and the privacy/consent/retention model if they are.
 
 Until these decisions and the trusted server implementation are complete, keep the deny-all rules and non-operational demo boundary unchanged.
+
+## 8. SDK-independent Firebase backend authorization policy (implemented, not wired)
+
+A pure policy module now exists at `functions/src/staffAuthorization.ts`, with synthetic regression tests in `src/test/firebaseBackendAuthorization.test.ts`.
+
+The policy requires:
+- a non-anonymous, email-verified Firebase identity;
+- a non-disabled Auth user (the caller must obtain this from Admin SDK);
+- a canonical, active membership whose UID matches the verified identity;
+- a recognized role and operation-specific role allowlist;
+- an explicit organization match;
+- explicit station membership for non-admin roles; organization admins remain limited to their own organization.
+
+**This is not a deployed or callable Firebase Function.** The repository currently has no Firebase Cloud Functions package, no `firebase-functions` / `firebase-admin` backend dependency set, and no approved server runtime configuration. The policy is intentionally SDK-independent so it can be tested without credentials or hosted access. A future trusted handler must verify the token with revocation checks, fetch the disabled state and canonical membership from Admin SDK, resolve the target record from Firestore, pass only server-resolved values to this policy, and return a minimal response. It must not accept client-supplied role, organization, station or actor fields as authoritative.
+
+No Firebase Functions runtime, credentials, deployment target, hosted configuration, or operational endpoint was created or enabled in this task. Firestore browser rules remain deny-all.
