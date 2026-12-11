@@ -90,7 +90,7 @@ function IncidentDetail({ incident, onBack }: { incident: Incident; onBack: () =
         <InfoCard label="Location" value={hasVerifiedCoordinates(incident) ? incident.location.street : 'Location unverified'} sub={hasVerifiedCoordinates(incident) ? `${incident.location.city} - ${incident.location.pincode}` : "Precise location withheld"} />
         <InfoCard label="Coordinates" value={hasVerifiedCoordinates(incident) ? `${incident.location.lat.toFixed(4)}°` : "Not verified"} sub={hasVerifiedCoordinates(incident) ? `${incident.location.lng.toFixed(4)}°` : "Not verified"} />
         <InfoCard label="Building" value={incident.buildingType} sub={`Area: ${incident.affectedArea}`} />
-        <InfoCard label="Reported" value={incident.reportedAt} sub={`Status: ${incident.statusVerified === false ? 'unverified' : incident.status}`} />
+        <InfoCard label="Reported" value={incident.reportedAt} sub={`Status: ${incident.statusVerified !== true ? 'unverified' : incident.status}`} />
       </div>
 
       <div className="bg-secondary rounded-lg p-3">
