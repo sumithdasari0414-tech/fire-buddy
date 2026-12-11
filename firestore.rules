@@ -1,72 +1,29 @@
 rules_version = '2';
 
-// FireBuddy Phase 1 security boundary.
-// This repository is a non-operational demo. No browser/client identity may
-// create or mutate operational records or audit events. Trusted Admin SDK
-// services are intentionally not implemented/enabled by this ruleset.
+// FireBuddy Phase 1: fail-closed non-operational demo boundary.
+// Until a record/station ownership model is implemented and independently
+// tested, browser clients cannot read or write backend operational records.
+// Trusted Admin SDK services bypass these rules; they are not enabled here.
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
-    function isAnonymous() {
-      return signedIn() &&
-        request.auth.token.firebase.sign_in_provider == 'anonymous';
-    }
-    function verifiedStaff() {
-      return signedIn() && !isAnonymous() &&
-        request.auth.token.email_verified == true &&
-        request.auth.token.role in ['viewer', 'responder', 'dispatcher', 'admin'];
-    }
-    function isDispatcher() {
-      return verifiedStaff() &&
-        request.auth.token.role in ['dispatcher', 'admin'];
-    }
+    // Operational collections are inaccessible to browser clients.
+    // This prevents broad staff reads from exposing records across stations.
+    match /incidents/{id} { allow read, write: if false; }
+    match /sources/{id} { allow read, write: if false; }
+    match /stations/{id} { allow read, write: if false; }
+    match /vehicles/{id} { allow read, write: if false; }
+    match /alerts/{id} { allow read, write: if false; }
+    match /emergencyServices/{id} { allow read, write: if false; }
+    match /dispatches/{id} { allow read, write: if false; }
 
-    // Read-only synthetic/demo data. No operational writes from clients.
-    match /incidents/{id} {
-      allow read: if verifiedStaff();
-      allow write: if false;
-    }
-    match /sources/{id} {
-      allow read: if verifiedStaff();
-      allow write: if false;
-    }
-    match /stations/{id} {
-      allow read: if verifiedStaff();
-      allow write: if false;
-    }
-    match /vehicles/{id} {
-      allow read: if verifiedStaff();
-      allow write: if false;
-    }
-    match /alerts/{id} {
-      allow read: if verifiedStaff();
-      allow write: if false;
-    }
-    match /emergencyServices/{id} {
-      allow read: if verifiedStaff();
-      allow write: if false;
-    }
-    match /dispatches/{id} {
-      allow read: if verifiedStaff();
-      allow write: if false;
-    }
+    // Audit records are server-created and server-readable only.
+    match /auditLogs/{id} { allow read, write: if false; }
 
-    // Audit records are append-only and server-created only. A client cannot
-    // forge actor identity, event time, event metadata, or duplicate entries.
-    match /auditLogs/{id} {
-      allow read: if isDispatcher();
-      allow write: if false;
-    }
+    // Personal contacts and SOS remain unavailable in the demo.
+    match /emergencyContacts/{id} { allow read, write: if false; }
+    match /sos_alerts/{id} { allow read, write: if false; }
 
-    // Personal emergency contacts are disabled in this demo; do not collect
-    // personal contact data until an approved, isolated backend exists.
-    match /emergencyContacts/{id} {
-      allow read, write: if false;
-    }
-
-    // SOS and all unrecognised collections remain inaccessible.
-    match /{document=**} {
-      allow read, write: if false;
-    }
+    // Default deny for every other collection and nested document.
+    match /{document=**} { allow read, write: if false; }
   }
 }
