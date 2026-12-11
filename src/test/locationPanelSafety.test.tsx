@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { Incident } from '@/data/mockData';
 
-const sampleIncident = {
+const mocks = vi.hoisted(() => ({
+  sampleIncident: {
   id: 'DEMO-INCIDENT-01',
   severity: 'high',
   locationVerified: false,
@@ -20,11 +21,12 @@ const sampleIncident = {
   reportedAt: 'Demo timestamp',
   timestamp: '2026-12-11 10:00:00',
   aiRecommendation: 'Synthetic recommendation',
-} as unknown as Incident;
+}; ,
+}));
 
 vi.mock('@/hooks/useIncidents', () => ({
   useIncidents: () => ({
-    incidents: [sampleIncident],
+    incidents: [mocks.sampleIncident as unknown as Incident],
     loading: false,
     error: null,
     reload: vi.fn(),
