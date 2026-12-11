@@ -5,6 +5,7 @@ import { getFirestore } from 'firebase-admin/firestore';
 import { getAuth } from 'firebase-admin/auth';
 import { FirebaseAdminStaffAuthAdapter } from '../functions/src/firebaseAdminAuthAdapter';
 import { authenticateFirebaseStaffRequest, StaffAuthenticationError } from '../functions/src/authentication';
+import { resolveAuthenticatedStaffContext } from '../functions/src/staffContext';
 import { FirebaseAdminStaffMembershipRepository } from '../functions/src/firebaseAdminMembershipRepository';
 import { resolveCanonicalStaffMembership } from '../functions/src/staffMembershipResolver';
 
@@ -57,6 +58,11 @@ try {
 
   const missing = await resolveCanonicalStaffMembership(uid, repository);
   assert.deepEqual(missing, { found: false, reason: 'membership_missing' });
+  const contextWithoutMembership = await resolveAuthenticatedStaffContext(
+    `Bearer ${signInPayload.idToken}`, authAdapter, repository,
+  );
+  assert.equal(contextWithoutMembership.identity.uid, createdUser.uid);
+  assert.deepEqual(contextWithoutMembership.membership, { found: false, reason: 'membership_missing' });
 
   await db.doc(pathA).set(membership(orgA));
   const found = await resolveCanonicalStaffMembership(uid, repository);
@@ -69,9 +75,19 @@ try {
     assert.equal(found.membership.role, 'dispatcher');
   }
 
+  const resolvedContext = await resolveAuthenticatedStaffContext(
+    `Bearer ${signInPayload.idToken}`, authAdapter, repository,
+  );
+  assert.equal(resolvedContext.identity.uid, createdUser.uid);
+  assert.equal(resolvedContext.membership.found, true);
+
   await db.doc(pathB).set(membership(orgB));
   const ambiguous = await resolveCanonicalStaffMembership(uid, repository);
   assert.deepEqual(ambiguous, { found: false, reason: 'membership_ambiguous' });
+  const ambiguousContext = await resolveAuthenticatedStaffContext(
+    `Bearer ${signInPayload.idToken}`, authAdapter, repository,
+  );
+  assert.deepEqual(ambiguousContext.membership, { found: false, reason: 'membership_ambiguous' });
 
   console.log('Firebase Admin membership emulator integration: PASS');
 } finally {
