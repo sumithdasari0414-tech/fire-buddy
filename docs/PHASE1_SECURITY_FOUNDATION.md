@@ -241,6 +241,6 @@ No hosted Firebase/Supabase settings, secrets, billing, production data, or depl
 
 ### Cross-record validation implementation
 
-- Added `src/integrations/firebase/recordIntegrity.ts` with pure, fail-closed validators for incident/station and dispatch/incident/station/optional-vehicle references.
+- Added `src/integrations/firebase/recordIntegrity.ts` with pure, fail-closed validators for incident/station and dispatch/incident/station/optional-vehicle references. When a dispatch names a vehicle, the corresponding vehicle record must be resolved and its ID, organization, station, and incident assignment must match; a vehicle object cannot be attached to a dispatch that does not name it.
 - Added `src/test/recordIntegrity.test.ts` with synthetic tests for missing scope, organization mismatch, station mismatch, incident mismatch, missing vehicle resolution and unexpected vehicle objects.
 - These validators compare only the records passed to them. They do not fetch records, authenticate callers, prove Firestore existence, enforce authorization, or make any operation safe to execute. They must be invoked inside a future trusted server boundary after server-side record resolution.
