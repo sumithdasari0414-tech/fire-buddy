@@ -41,8 +41,8 @@ export function IncidentPanel({ selectedId, onSelect }: {
               >
                 <div className="flex items-start justify-between mb-1.5">
                   <span className="font-mono text-xs font-bold">{inc.id}</span>
-                  <StatusBadge variant={inc.severity} pulse={inc.severity === 'critical'}>
-                    {inc.severity}
+                  <StatusBadge variant={inc.severityVerified === false ? 'warning' : inc.severity} pulse={inc.severityVerified !== false && inc.severity === 'critical'}>
+                    {inc.severityVerified === false ? 'severity unverified' : inc.severity}
                   </StatusBadge>
                 </div>
                 <p className="text-sm text-foreground font-medium">{hasVerifiedCoordinates(inc) ? inc.location.street : 'Location unverified'}</p>
