@@ -6,6 +6,7 @@ import { FileText, Download, Clock, MapPin } from 'lucide-react';
 import { StatusBadge } from './StatusBadge';
 import { useIncidents } from '@/hooks/useIncidents';
 import { IncidentsLoading, IncidentsError, IncidentsEmpty } from './IncidentsDataState';
+import { hasVerifiedCoordinates } from '@/lib/locationVerification';
 
 const statusVariant: Record<string, 'critical' | 'warning' | 'info' | 'success'> = {
   unverified: 'warning',
@@ -31,7 +32,7 @@ export function IncidentHistoryPanel() {
     const report = history
       .map(
         (inc) =>
-          `[${inc.timestamp}] ${inc.id} | ${inc.severity.toUpperCase()} | ${inc.status} | ${inc.locationVerified === true ? `${inc.location.street}, ${inc.location.city}` : 'Location unverified'}\n  ${inc.description}`,
+          `[${inc.timestamp}] ${inc.id} | ${inc.severity.toUpperCase()} | ${inc.status} | ${hasVerifiedCoordinates(inc) ? `${inc.location.street}, ${inc.location.city}` : 'Location unverified'}\n  ${inc.description}`,
       )
       .join('\n\n');
 
