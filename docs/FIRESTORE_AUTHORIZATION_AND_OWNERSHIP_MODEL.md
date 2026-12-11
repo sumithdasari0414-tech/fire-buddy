@@ -193,3 +193,9 @@ The parser deliberately does not query Firestore or decide which membership docu
 Added `functions/src/atomicAudit.ts` and three synthetic tests. The helper requires an injected transaction runner and stages both the operational mutation and audit append through the same transaction object. Tests assert that a mutation is not committed when audit persistence fails, and an audit is not committed when the mutation fails.
 
 This verifies the contract against a fake transaction runner only. It is not a Firebase Admin Firestore adapter and does not prove production transaction semantics until integrated and emulator-tested with the actual Admin SDK. No operation handler uses it yet.
+
+### Canonical membership resolution
+
+Added `functions/src/staffMembershipResolver.ts` and eight synthetic tests. The resolver accepts only a verified UID and a trusted repository adapter, validates the exact proposed path shape `organizations/{organizationId}/staff/{uid}`, checks that the path organization matches the parsed document, and returns a membership only when exactly one organization membership exists.
+
+**Multi-organization safety:** because the product has not decided how one staff account selects or operates across multiple organizations, the resolver rejects zero matches, malformed paths, and multiple matches. It never chooses the first membership or accepts an organization selector from the caller. The repository adapter is still an injected interface; no Firebase Admin SDK query implementation or callable endpoint has been wired.
