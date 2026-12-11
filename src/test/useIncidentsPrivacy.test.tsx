@@ -74,9 +74,11 @@ describe('incident feed privacy and failure handling', () => {
 
   it('continues bounded backoff retries for transient unavailable errors', async () => {
     vi.useFakeTimers();
+    let listenerCalls = 0;
     mockedOnSnapshot.mockImplementation(((...args: unknown[]) => {
+      listenerCalls += 1;
       const onError = args[2] as ((error: Error & { code?: string }) => void) | undefined;
-      if (mockedOnSnapshot.mock.calls.length === 1) {
+      if (listenerCalls === 1) {
         onError?.(Object.assign(new Error('temporary outage'), { code: 'unavailable' }));
       }
       return vi.fn();
