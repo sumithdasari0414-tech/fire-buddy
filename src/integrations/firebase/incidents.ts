@@ -77,10 +77,11 @@ export function mapFirestoreIncident(doc: FirestoreIncident): Incident {
     && rawGeo.longitude <= 180
     && !(rawGeo.latitude === 0 && rawGeo.longitude === 0);
   const geo = explicitlyVerified && validGeo ? rawGeo : null;
-  const rawSeverity = asString(doc["severity"], "medium").toLowerCase();
-  const severity = (SEVERITIES.includes(rawSeverity as Incident["severity"])
-    ? rawSeverity
-    : "medium") as Incident["severity"];
+  const rawSeverity = asString(doc["severity"]).toLowerCase();
+  const severityVerified = SEVERITIES.includes(rawSeverity as Incident["severity"]);
+  // Keep the legacy enum shape for compatibility, but consumers must honor the
+  // explicit provenance flag and must not present this fallback as a verified rating.
+  const severity = (severityVerified ? rawSeverity : "medium") as Incident["severity"];
 
   const rawStatus = asString(doc["status"], "unverified").toLowerCase().replace(/[\s-]+/g, "_");
   // Legacy / provider wording mapped onto the responder lifecycle.
