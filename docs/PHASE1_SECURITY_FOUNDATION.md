@@ -35,7 +35,7 @@ No hosted Firebase/Supabase settings, secrets, billing, production data, or depl
 
 ## Latest verification
 
-The latest implementation validation at `4663be70dc2996866b7c062b1d6b8f37a510e584` passed CI, Supabase Edge policy tests and dependency audit. Firestore/Auth emulator integration and browser smoke jobs were still in progress at last inspection. A full-history Gitleaks workflow has now been added and requires its own successful run. No final green verdict is recorded until all exact-head jobs complete.
+Earlier repository validation passed the main CI matrix, Edge policy tests, and dependency audit on implementation commit `4663be70dc2996866b7c062b1d6b8f37a510e584`. The new centralized endpoint-policy tests subsequently passed all 25 Deno tests and type-check on an earlier head. The browser smoke suite passed 16 desktop/mobile checks on `1a8b38f2c0a8ec7a4661d0100c06a5622d339583`; the full-history Gitleaks scan also passed on that head. Those results predate the latest Firebase read-boundary and dashboard safety edits. The Firestore/Auth emulator jobs on that earlier head stalled during dependency installation. An isolated test-dependency installation, bounded install step, and emulator command timeout were added afterward, but have not yet produced a fresh completed run. The latest repository head has no returned exact-head CI status from the current GitHub connection. No final green verdict is recorded until all latest-head checks complete.
 
 ## Phase 1 acceptance ledger
 
@@ -57,7 +57,7 @@ The latest implementation validation at `4663be70dc2996866b7c062b1d6b8f37a510e58
 | Supabase environment identity | Owner verification required | Project ref `kamqkdgstmftravigdhn` is pinned in config; intended environment cannot be inferred |
 | Hosted Firebase/Supabase configuration | Not verified | Requires owner-controlled access |
 | GitHub branch protection / required reviews | Not configured | Must be enabled by repository administrator in GitHub settings |
-| Full Git-history secret scan | Not complete | Repository connector review is not a full history scan |
+| Full Git-history secret scan | Passed on prior head; latest-head rerun pending | Gitleaks scanned all reachable history on `1a8b38f2c0a8ec7a4661d0100c06a5622d339583`; current head has no returned scan result |
 | Isolated Firebase Auth/Supabase endpoint integration | Not complete | Requires isolated test projects and credentials |
 | Hosted rules/migration reconciliation | Not verified | No hosted resources were changed |
 | Hosted backup, restore and monitoring | Not Phase 1 repository implementation | Separate infrastructure acceptance work |
