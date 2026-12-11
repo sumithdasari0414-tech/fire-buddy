@@ -161,3 +161,9 @@ The policy requires:
 **This is not a deployed or callable Firebase Function.** The repository currently has no Firebase Cloud Functions package, no `firebase-functions` / `firebase-admin` backend dependency set, and no approved server runtime configuration. The policy is intentionally SDK-independent so it can be tested without credentials or hosted access. A future trusted handler must verify the token with revocation checks, fetch the disabled state and canonical membership from Admin SDK, resolve the target record from Firestore, pass only server-resolved values to this policy, and return a minimal response. It must not accept client-supplied role, organization, station or actor fields as authoritative.
 
 No Firebase Functions runtime, credentials, deployment target, hosted configuration, or operational endpoint was created or enabled in this task. Firestore browser rules remain deny-all.
+
+### Server-owned audit event construction
+
+Added `functions/src/serverAudit.ts` and synthetic tests in `src/test/firebaseServerAudit.test.ts`. The factory requires a successful authorization decision, derives actor UID/role and organization from that decision, validates entity/action/request ID/timestamp bounds, and returns a typed audit event. Caller-supplied actor or organization overrides are not part of its input contract.
+
+This is a pure event-construction helper only. It does not persist records, provide immutable storage, or guarantee atomicity with an operational mutation. A future Admin SDK handler must write the audit event and associated Firestore state change in the same transaction where possible; audit failure must block the operation.
