@@ -22,7 +22,7 @@ const authorize = (overrides: Partial<Parameters<typeof authorizeOperationalRequ
 describe('Firebase trusted-backend authorization policy', () => {
   it('allows an active dispatcher for a station in their canonical organization membership', () => {
     expect(authorize()).toEqual({
-      allowed: true, uid: 'staff-1', organizationId: 'org-1', role: 'dispatcher',
+      allowed: true, uid: 'staff-1', organizationId: 'org-1', stationId: 'station-1', role: 'dispatcher',
     });
   });
 
