@@ -76,6 +76,9 @@ export async function submitApprovedDispatch(
   dispatch: DispatchRecord,
   approvedBy: string,
 ): Promise<DispatchSubmissionResult> {
+  if (dispatch.status !== 'approved' || dispatch.statusVerified !== true || dispatch.referencesVerified !== true) {
+    throw new Error('Dispatch status and ownership references must be verified before submission.');
+  }
   if (dispatch.status !== 'approved') {
     throw new Error('Only a dispatcher-approved dispatch may be submitted.');
   }
