@@ -84,7 +84,7 @@ Earlier repository validation passed the main CI matrix, Edge policy tests, and 
 ## CI runtime controls
 
 - Firestore/Auth emulator job and its emulator command now have explicit runtime limits (20-minute job / 12-minute test step) so a stuck emulator cannot consume an unbounded runner.
-- Firestore emulator and Supabase Edge policy workflows now also run on pushes to the Phase 1 working branch, in addition to their existing PR/main triggers.
+- Core CI, browser smoke, full-history secret scan, and Firestore emulator checks run on the open Phase 1 pull request; duplicate Phase 1 branch-push triggers were removed to avoid running the same checks twice. The Supabase Edge workflow retains its existing trigger configuration.
 - Supabase Edge policy job has a 15-minute job limit.
 - These workflow-control changes are committed on the Phase 1 branch. Their own exact-head workflow runs must be confirmed before acceptance.
 
