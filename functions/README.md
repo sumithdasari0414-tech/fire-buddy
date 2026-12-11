@@ -61,3 +61,8 @@ are complete. Firestore browser rules remain deny-all.
 ## `getAuthorizedIncidentSummary`
 
 A read-only callable for a single incident summary. It requires a verified staff identity and an active canonical membership, then authorizes against organization and station ownership read from the incident document. The response is a small allowlisted DTO and excludes exact location, contact data, narrative description, impact counts, and raw document fields. Cross-scope, missing, malformed, and legacy unscoped records are denied. The callable is not deployed and is not connected to the browser UI.
+
+
+## `getAuthorizedStationSummary`
+
+Read-only station directory callable. It requires verified staff authentication, resolves canonical membership server-side, and authorizes against the station document's organization and document ID. The response includes only station ID, bounded name and city. Coordinates, addresses, contact details, staffing information and raw fields are excluded. Synthetic emulator coverage exercises the allowed and cross-organization-denied cases. The endpoint is not deployed or wired into the UI.
