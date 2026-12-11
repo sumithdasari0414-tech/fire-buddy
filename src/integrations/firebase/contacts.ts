@@ -5,7 +5,7 @@ import { getAuth, onAuthStateChanged, signInAnonymously, type User } from 'fireb
 import {
   addDoc, collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, updateDoc, where,
 } from 'firebase/firestore';
-import { db, firebaseApp } from './client';
+import { db, firebaseApp, isFirebaseConfigured } from './client';
 import { assertOperationalWritesUnavailable } from './demoSafety';
 
 export interface EmergencyContact {
@@ -19,6 +19,9 @@ export interface EmergencyContact {
 export const auth = getAuth(firebaseApp);
 
 export function ensureUser(): Promise<User> {
+  if (!isFirebaseConfigured) {
+    return Promise.reject(new Error('Firebase is not configured; contact authentication is unavailable.'));
+  }
   return new Promise((resolve, reject) => {
     const unsub = onAuthStateChanged(auth, async (u) => {
       unsub();
@@ -39,6 +42,14 @@ export function validateContact(name: string, phone: string): string | null {
 }
 
 export function subscribeContacts(uid: string, cb: (c: EmergencyContact[]) => void, onErr: (e: Error) => void) {
+  if (!isFirebaseConfigured) {
+    onErr(new Error('Firebase is not configured'));
+    return () => {};
+  }
+  if (!uid.trim()) {
+    onErr(new Error('A signed-in account is required'));
+    return () => {};
+  }
   return onSnapshot(query(col, where('ownerUid', '==', uid)), (snap) => {
     cb(snap.docs.map((d) => {
       const x = d.data();
