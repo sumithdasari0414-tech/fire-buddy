@@ -60,6 +60,7 @@ describe("Firestore read-model contract", () => {
       pincode: "",
     });
     expect(incident.severity).toBe("critical");
+    expect(incident.severityVerified).toBe(true);
     expect(incident.status).toBe("en_route");
     expect(incident.falseAlarmScore).toBe(42);
     expect(incident.spreadPrediction).toBe("rapid");
