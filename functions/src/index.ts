@@ -7,6 +7,7 @@ import { StaffAuthenticationError } from './authentication';
 import { FirebaseAdminStaffAuthAdapter } from './firebaseAdminAuthAdapter';
 import { FirebaseAdminStaffMembershipRepository } from './firebaseAdminMembershipRepository';
 import { resolveAuthenticatedStaffContext } from './staffContext';
+import { toPublicActiveStaffContext } from './staffContextResponse';
 
 const app = getApps()[0] ?? initializeApp();
 const auth = new FirebaseAdminStaffAuthAdapter(getAuth(app));
@@ -32,17 +33,11 @@ export const getMyStaffContext = onCall(
         memberships,
       );
 
-      if (!context.membership.found || context.membership.membership.status !== 'active') {
+      const publicContext = toPublicActiveStaffContext(context);
+      if (!publicContext) {
         throw new HttpsError('permission-denied', 'An active staff membership is required.');
       }
-
-      const membership = context.membership.membership;
-      return {
-        uid: context.identity.uid,
-        organizationId: membership.organizationId,
-        role: membership.role,
-        stationIds: [...membership.stationIds],
-      };
+      return publicContext;
     } catch (error) {
       if (error instanceof HttpsError) throw error;
       if (error instanceof StaffAuthenticationError) {
