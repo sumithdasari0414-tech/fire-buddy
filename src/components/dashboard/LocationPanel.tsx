@@ -5,6 +5,7 @@ import { StatusBadge } from './StatusBadge';
 import { IncidentsLoading, IncidentsError, IncidentsEmpty } from './IncidentsDataState';
 import { MapPin, ExternalLink, Copy, Navigation, Building, Clock, Users, Cpu } from 'lucide-react';
 import { toast } from 'sonner';
+import { hasVerifiedCoordinates } from '@/lib/locationVerification';
 
 export function LocationPanel({ incidentId }: { incidentId?: string }) {
   const { incidents, loading, error, reload } = useIncidents();
@@ -15,7 +16,7 @@ export function LocationPanel({ incidentId }: { incidentId?: string }) {
   if (!incident) return <IncidentsEmpty />;
 
 
-  const locationVerified = incident.locationVerified === true && Number.isFinite(incident.location.lat) && Number.isFinite(incident.location.lng);
+  const locationVerified = hasVerifiedCoordinates(incident);
 
   const copyCoords = () => {
     if (!locationVerified) return;
