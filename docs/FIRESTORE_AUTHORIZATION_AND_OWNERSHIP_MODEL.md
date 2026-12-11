@@ -219,3 +219,7 @@ The CI workflow installs `firebase-admin@12` and `tsx` only in the runner's temp
 Added `functions/src/staffContext.ts` to compose the revocation-aware Firebase Admin Auth adapter with the Admin Firestore membership repository. It derives the membership lookup UID exclusively from the verified token identity. If authentication fails, no membership query occurs. The helper returns identity plus a fail-closed membership resolution; it does not authorize a resource operation. Callers must still resolve resource scope and invoke the backend authorization policy.
 
 The Auth/Firestore emulator integration now exercises this composed path for missing, single-membership and ambiguous multi-organization cases. The synthetic Auth UID is also the UID on the Firestore membership document, so the test verifies the identity-to-membership binding rather than two unrelated synthetic identities.
+
+### Dedicated backend typecheck
+
+Added `tsconfig.functions.json` with strict TypeScript checking for all trusted backend modules, and added a separate CI matrix job `Trusted backend typecheck`. This prevents backend security modules from being silently excluded by the frontend-only `tsconfig.app.json` check.
