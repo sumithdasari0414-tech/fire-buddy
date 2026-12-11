@@ -51,10 +51,11 @@ describe('server-owned audit event construction', () => {
   it('does not accept caller-supplied actor or organization overrides', () => {
     const event = buildServerAuditEvent({
       ...input,
-      ...({ actorUid: 'forged-user', actorRole: 'admin', organizationId: 'org-forged' } as object),
+      ...({ actorUid: 'forged-user', actorRole: 'admin', organizationId: 'org-forged', stationId: 'station-forged' } as object),
     });
     expect(event.actorUid).toBe('staff-1');
     expect(event.actorRole).toBe('dispatcher');
     expect(event.organizationId).toBe('org-1');
+    expect(event.stationId).toBe('station-1');
   });
 });
