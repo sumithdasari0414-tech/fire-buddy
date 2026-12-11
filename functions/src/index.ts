@@ -11,6 +11,7 @@ import { authorizeStaffForOperationalResource } from './operationalAuthorization
 import { toPublicIncidentSummary } from './incidentSummary';
 import { toPublicStationSummary } from './stationSummary';
 import { toPublicVehicleSummary } from './vehicleSummary';
+import { toPublicAlertSummary } from './alertSummary';
 import { resolveAuthenticatedStaffContext } from './staffContext';
 import { toPublicActiveStaffContext } from './staffContextResponse';
 
@@ -214,6 +215,57 @@ export const getAuthorizedVehicleSummary = onCall(
         throw new HttpsError('unauthenticated', 'A valid verified staff sign-in is required.');
       }
       throw new HttpsError('permission-denied', 'Vehicle access could not be verified.');
+    }
+  },
+);
+
+
+/**
+ * Returns a minimal alert summary after verified staff and server-derived
+ * organization/station authorization. Reporter, contact, location, narrative
+ * and response details are excluded. This endpoint is read-only.
+ */
+export const getAuthorizedAlertSummary = onCall(
+  {
+    timeoutSeconds: 10,
+    maxInstances: 5,
+    enforceAppCheck: process.env.FUNCTIONS_EMULATOR !== 'true',
+  },
+  async (request) => {
+    const alertId = request.data && typeof request.data === 'object'
+      ? (request.data as Record<string, unknown>).alertId
+      : undefined;
+    if (typeof alertId !== 'string' || !alertId.trim() || alertId.length > 160) {
+      throw new HttpsError('invalid-argument', 'A valid alert ID is required.');
+    }
+
+    try {
+      const authenticated = await authenticateFirebaseStaffRequest(
+        request.rawRequest.headers.authorization,
+        auth,
+      );
+      const authorization = await authorizeStaffForOperationalResource({
+        identity: authenticated.identity,
+        authUserDisabled: authenticated.authUserDisabled,
+        collection: 'alerts',
+        resourceId: alertId,
+        allowedRoles: ['viewer', 'responder', 'dispatcher', 'admin'],
+        membershipRepository: memberships,
+        resourceRepository: operationalResources,
+      });
+      if (!authorization.authorized) {
+        throw new HttpsError('permission-denied', 'Alert access is not permitted.');
+      }
+      return toPublicAlertSummary(
+        authorization.resource.resourceId,
+        authorization.resource.data,
+      );
+    } catch (error) {
+      if (error instanceof HttpsError) throw error;
+      if (error instanceof StaffAuthenticationError) {
+        throw new HttpsError('unauthenticated', 'A valid verified staff sign-in is required.');
+      }
+      throw new HttpsError('permission-denied', 'Alert access could not be verified.');
     }
   },
 );
