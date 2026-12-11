@@ -65,7 +65,7 @@ export async function fetchSourcesForIncident(incidentId: string, max = 20): Pro
   // Support both spaced and camelCase field conventions.
   const [spaced, camel] = await Promise.all([
     getDocs(query(col, where("incident id", "==", incidentId), limit(safeLimit))).catch(() => null),
-    getDocs(query(col, where("incidentId", "==", incidentId), limit(max))).catch(() => null),
+    getDocs(query(col, where("incidentId", "==", incidentId), limit(safeLimit))).catch(() => null),
   ]);
   const docs = [...(spaced?.docs ?? []), ...(camel?.docs ?? [])];
   const seen = new Set<string>();
