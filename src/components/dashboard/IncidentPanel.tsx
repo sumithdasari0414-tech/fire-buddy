@@ -44,7 +44,7 @@ export function IncidentPanel({ selectedId, onSelect }: {
                     {inc.severity}
                   </StatusBadge>
                 </div>
-                <p className="text-sm text-foreground font-medium">{inc.location.street}</p>
+                <p className="text-sm text-foreground font-medium">{inc.locationVerified === false ? 'Location unverified' : inc.location.street}</p>
                 <div className="flex items-center gap-3 mt-2 text-[11px] text-muted-foreground">
                   <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{inc.reportedAt}</span>
                   <span className="flex items-center gap-1"><Building className="w-3 h-3" />{inc.buildingType}</span>
@@ -86,7 +86,7 @@ function IncidentDetail({ incident, onBack }: { incident: Incident; onBack: () =
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <InfoCard label="Location" value={incident.location.street} sub={`${incident.location.city} - ${incident.location.pincode}`} />
+        <InfoCard label="Location" value={incident.locationVerified === false ? 'Location unverified' : incident.location.street} sub={`${incident.location.city} - ${incident.location.pincode}`} />
         <InfoCard label="Coordinates" value={incident.locationVerified === false ? 'Not available' : `${incident.location.lat.toFixed(4)}°`} sub={incident.locationVerified === false ? 'No verified GPS coordinate' : `${incident.location.lng.toFixed(4)}°`} />
         <InfoCard label="Building" value={incident.buildingType} sub={`Area: ${incident.affectedArea}`} />
         <InfoCard label="Reported" value={incident.reportedAt} sub={`Status: ${incident.status}`} />
