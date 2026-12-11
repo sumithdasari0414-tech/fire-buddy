@@ -56,6 +56,45 @@ describe('incident feed privacy and failure handling', () => {
     unmount();
   });
 
+  it('does not schedule automatic retries for Firestore permission-denied', () => {
+    vi.useFakeTimers();
+    mockedOnSnapshot.mockImplementation(((...args: unknown[]) => {
+      const onError = args[2] as ((error: Error & { code?: string }) => void) | undefined;
+      onError?.(Object.assign(new Error('permission denied'), { code: 'permission-denied' }));
+      return vi.fn();
+    }) as never);
+
+    const { result, unmount } = renderHook(() => useIncidents());
+
+    expect(result.current.status).toBe('error');
+    expect(result.current.error).toBe('Incident feed unavailable');
+    expect(vi.getTimerCount()).toBe(0);
+    unmount();
+  });
+
+  it('continues bounded backoff retries for transient unavailable errors', async () => {
+    vi.useFakeTimers();
+    mockedOnSnapshot.mockImplementation(((...args: unknown[]) => {
+      const onError = args[2] as ((error: Error & { code?: string }) => void) | undefined;
+      if (mockedOnSnapshot.mock.calls.length === 1) {
+        onError?.(Object.assign(new Error('temporary outage'), { code: 'unavailable' }));
+      }
+      return vi.fn();
+    }) as never);
+
+    const { unmount } = renderHook(() => useIncidents());
+
+    expect(mockedOnSnapshot).toHaveBeenCalledTimes(1);
+    expect(vi.getTimerCount()).toBe(1);
+
+    await act(async () => {
+      vi.advanceTimersByTime(1000);
+    });
+
+    expect(mockedOnSnapshot).toHaveBeenCalledTimes(2);
+    unmount();
+  });
+
   it('returns a generic feed error and never exposes raw provider exception details', async () => {
     vi.useFakeTimers();
     mockedOnSnapshot.mockImplementation(((...args: unknown[]) => {
