@@ -63,3 +63,9 @@ The CI workflow runs the Bun-locked build, unit tests and ESLint independently. 
 ## Release gate
 
 FireBuddy must remain a non-operational demo until all critical authorization, integration and operational checks have evidence. A public demo may be considered only with synthetic data, explicit simulation labels, no real caller intake, no live dispatch and no real emergency-service claims.
+
+## Organization and station ownership design
+
+The proposed organization/station ownership model is documented in `docs/FIRESTORE_AUTHORIZATION_AND_OWNERSHIP_MODEL.md`. It defines server-verified membership, organization and station scoping, role boundaries, mutation invariants, and the positive/negative integration matrix required before access can be restored. This is a design artifact only: it does not change active Firestore rules or create a trusted operational API.
+
+The Firestore emulator containment suite has been expanded to test unauthenticated, anonymous, unroled, unverified, viewer, responder, dispatcher, and admin clients against reads, creates, updates, deletes, nested records, audit forgery, and unknown collections. Exact-head emulator execution remains required; a cancelled workflow is not a pass.
