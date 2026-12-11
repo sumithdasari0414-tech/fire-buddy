@@ -3,7 +3,7 @@
 // calls useIncidents() — no duplicate reads. Includes:
 //   - realtime live updates
 //   - auto-retry with exponential backoff on listener failure
-//   - offline / unreachable detection (snapshot cache + navigator.onLine)
+//   - cache freshness detection (cached snapshots are never labelled live)
 //   - no persistent browser storage for incident records
 //   - proper listener teardown when no subscribers remain
 import { useEffect, useState } from "react";
@@ -18,7 +18,7 @@ export interface IncidentsState {
   incidents: Incident[];
   loading: boolean;
   error: string | null;
-  /** True only when Firestore serves an offline SDK snapshot; no browser storage fallback is used. */
+  /** True when Firestore serves a cached snapshot that is not yet server-confirmed. */
   stale: boolean;
   status: FeedStatus;
   reload: () => void;
