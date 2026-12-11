@@ -8,6 +8,7 @@ on:
   push:
     branches:
       - main
+      - chatgpt/phase1-security-foundation
     paths:
       - "supabase/functions/**"
       - ".github/workflows/supabase-edge-policy-tests.yml"
@@ -24,6 +25,7 @@ jobs:
   shared-policy:
     name: Deno shared authorization and request-body tests
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Checkout
         uses: actions/checkout@v4
