@@ -18,6 +18,7 @@ const Body = z.discriminatedUnion('action', [
   z.object({ action: z.literal('bootstrap'), idToken: z.string().min(20).max(8192) }),
   z.object({
     action: z.literal('setRole'), idToken: z.string().min(20).max(8192),
+    requestId: z.string().uuid(),
     email: z.string().email().max(254), role: z.enum(ROLES).nullable(),
     vehicleId: z.string().max(80).regex(/^[A-Za-z0-9_-]+$/).nullable().optional(),
   }),
@@ -232,6 +233,31 @@ Deno.serve(async (req) => {
   if (body.role === 'responder' && body.vehicleId) claims.vehicleId = body.vehicleId;
   else delete claims.vehicleId;
 
+  // Claim a caller-scoped idempotency key before any audit or identity mutation.
+  // Existing keys are never replayed automatically: ambiguous partial failures
+  // require operator reconciliation before a fresh request is authorized.
+  const requestRef = db.collection('roleChangeRequests').doc(`${caller.uid}_${body.requestId}`);
+  try {
+    const claimed = await db.runTransaction(async (tx) => {
+      const existing = await tx.get(requestRef);
+      if (existing.exists) return false;
+      tx.create(requestRef, {
+        requestId: body.requestId,
+        actorUid: caller.uid,
+        targetUid: target.uid,
+        requestedRole: body.role,
+        status: 'processing',
+        createdAt: FieldValue.serverTimestamp(),
+      });
+      return true;
+    });
+    if (!claimed) return json({ error: 'This role-change request was already submitted or requires operator reconciliation. Do not retry it with the same request ID.' }, 409);
+  } catch (error) {
+    const errorName = error instanceof Error ? error.name : 'UnknownError';
+    console.error(`Role-change idempotency claim failed [${errorName}]`);
+    return json({ error: 'Role-change request protection is temporarily unavailable.' }, 503);
+  }
+
   try {
     await runAuditedRoleChange({
       writeIntent: () => writeAudit(db, {
@@ -239,7 +265,7 @@ Deno.serve(async (req) => {
         actor: caller.uid,
         targetUid: target.uid,
         detail: 'Staff role change requested',
-        metadata: { requestedRole: body.role, vehicleId: body.role === 'responder' ? body.vehicleId : null },
+        metadata: { requestId: body.requestId, requestedRole: body.role, vehicleId: body.role === 'responder' ? body.vehicleId : null },
       }),
       applyClaims: () => auth.setCustomUserClaims(
         target.uid,
@@ -251,13 +277,17 @@ Deno.serve(async (req) => {
         actor: caller.uid,
         targetUid: target.uid,
         detail: 'Staff role change applied and refresh tokens revoked',
-        metadata: { role: body.role, vehicleId: body.role === 'responder' ? body.vehicleId : null },
+        metadata: { requestId: body.requestId, role: body.role, vehicleId: body.role === 'responder' ? body.vehicleId : null },
       }),
     });
   } catch (error) {
     const errorName = error instanceof Error ? error.name : 'UnknownError';
     console.error(`Role change workflow failed [${errorName}]`);
-    return json({ error: 'Role change could not be fully confirmed. Check the audit trail and account claims before retrying.' }, 500);
+    try {
+      await requestRef.update({ status: 'requires_review', failedAt: FieldValue.serverTimestamp() });
+    } catch { /* keep the original failure; intent audit remains the reconciliation source */ }
+    return json({ error: 'Role change could not be fully confirmed. The request is locked for operator reconciliation; do not resubmit it.' }, 500);
   }
-  return json({ ok: true });
+  await requestRef.update({ status: 'completed', completedAt: FieldValue.serverTimestamp() });
+  return json({ ok: true, requestId: body.requestId });
 });
