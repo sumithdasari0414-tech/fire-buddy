@@ -79,3 +79,11 @@ The latest implementation validation at `4663be70dc2996866b7c062b1d6b8f37a510e58
 - Do not enable live SOS, dispatch mutation, responder tracking, caller identity/location, emergency notifications, or real-person emergency data.
 - Do not provision paid infrastructure or change billing without explicit owner approval.
 - Any future server-side operational write service requires isolated staging, synthetic fixtures, independent security/privacy review and separate explicit authorization.
+
+
+## CI runtime controls
+
+- Firestore/Auth emulator job and its emulator command now have explicit runtime limits (20-minute job / 12-minute test step) so a stuck emulator cannot consume an unbounded runner.
+- Firestore emulator and Supabase Edge policy workflows now also run on pushes to the Phase 1 working branch, in addition to their existing PR/main triggers.
+- Supabase Edge policy job has a 15-minute job limit.
+- These workflow-control changes are committed on the Phase 1 branch. Their own exact-head workflow runs must be confirmed before acceptance.
