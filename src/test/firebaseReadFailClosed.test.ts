@@ -33,6 +33,7 @@ vi.mock('firebase/auth', () => authSdk);
 
 import { ensureUser, subscribeContacts } from '@/integrations/firebase/contacts';
 import { fetchIncidents } from '@/integrations/firebase/incidents';
+import { fetchSourcesForIncident, normalizeSourceFetchLimit } from '@/integrations/firebase/sources';
 
 describe('Firebase reads and authentication fail closed without explicit configuration', () => {
   beforeEach(() => {
@@ -75,5 +76,19 @@ describe('Firebase reads and authentication fail closed without explicit configu
     await expect(fetchIncidents()).rejects.toThrow('Firebase is not configured');
     expect(firestore.getDocs).not.toHaveBeenCalled();
     expect(firestore.query).not.toHaveBeenCalled();
+  });
+
+  it('does not attempt incident-source reads when Firebase is not configured', async () => {
+    await expect(fetchSourcesForIncident('synthetic-incident')).rejects.toThrow('Firebase is not configured');
+    expect(firestore.getDocs).not.toHaveBeenCalled();
+    expect(firestore.query).not.toHaveBeenCalled();
+  });
+
+  it('bounds source query limits to finite values from 1 through 100', () => {
+    expect(normalizeSourceFetchLimit(Number.NaN)).toBe(20);
+    expect(normalizeSourceFetchLimit(Number.POSITIVE_INFINITY)).toBe(20);
+    expect(normalizeSourceFetchLimit(-1)).toBe(1);
+    expect(normalizeSourceFetchLimit(4.9)).toBe(4);
+    expect(normalizeSourceFetchLimit(500)).toBe(100);
   });
 });
