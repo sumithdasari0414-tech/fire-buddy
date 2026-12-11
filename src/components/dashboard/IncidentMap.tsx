@@ -173,7 +173,8 @@ function TacticalMap({ onSelectIncident }: { onSelectIncident?: (id: string) => 
       </div>
 
       <div className="absolute top-3 left-3 bg-card/90 backdrop-blur border border-border rounded-lg px-3 py-2">
-        <p className="text-[10px] font-mono text-success">{cityConfig.name.toUpperCase()} SECTOR</p>
+        <p className="text-[10px] font-mono text-success">MAP PREVIEW · {cityConfig.name.toUpperCase()}</p>
+        <p className="text-[9px] font-mono text-muted-foreground">Illustrative positions only — not a live operational map.</p>
         <p className="text-[10px] font-mono text-muted-foreground">{cityConfig.center.lat.toFixed(1)}°N {cityConfig.center.lng.toFixed(1)}°E</p>
       </div>
     </div>
