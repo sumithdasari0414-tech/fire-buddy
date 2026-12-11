@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const getDocs = vi.fn();
+const { getDocs } = vi.hoisted(() => ({ getDocs: vi.fn() }));
 
 vi.mock("@/integrations/firebase/client", () => ({
   db: {},
@@ -28,7 +28,7 @@ describe("incident source read failure handling", () => {
     getDocs.mockRejectedValue(denied);
 
     await expect(fetchSourcesForIncident("synthetic-incident-01"))
-      .rejects.toMatchObject({ code: "permission-denied" });
+      .rejects.toThrow("Missing or insufficient permissions");
     expect(getDocs).toHaveBeenCalledTimes(2);
   });
 
