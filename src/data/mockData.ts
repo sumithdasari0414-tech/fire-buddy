@@ -18,6 +18,8 @@ export interface Incident {
   reportedAt: string;
   timestamp: string;
   status: LifecycleStatus;
+  /** False when the source lifecycle value is missing or unrecognized. */
+  statusVerified?: boolean;
   description: string;
   falseAlarmScore: number | null;
   spreadPrediction: 'contained' | 'slow' | 'moderate' | 'rapid' | 'unknown';
