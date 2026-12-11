@@ -17,3 +17,12 @@ The current caller-handling and fire-detection panels are demonstrations only.
 A production implementation requires provider contracts and credentials, verified caller/staff identity, explicit authorization, server-side event processing, reliable audit logs, delivery receipts, retries and idempotency, privacy controls, operational monitoring, and tested escalation/fallback procedures. It must be validated in an isolated staging environment using synthetic data before any controlled production pilot.
 
 Do not remove the demo labels or present simulated states as live monitoring, real calls, traced locations, or completed dispatches. If someone faces a real emergency, they must contact their local emergency service directly; this demo does not do that for them.
+
+
+## Dashboard and SOS truthfulness
+
+- The overview labels incidents, units, alerts and map markers as sample/demo data. It does not claim that monitoring is active, that all systems are operational, or that responder GPS units are reporting.
+- The map is a preview; it is not presented as a live operational map.
+- SOS activation is disabled. The reusable SOS component is a non-interactive notice with no countdown, confirmation, geolocation, notification, or simulated responder dispatch.
+- The dashboard does not automatically create nearest-station alerts or assignments.
+- An unconfigured Firebase backend is described as intentionally unconfigured; the interface does not imply that it is retrying a connection.
