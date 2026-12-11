@@ -216,7 +216,7 @@ try {
       transaction.set(mutationRef, { value: 'must-not-commit' });
       return 'replayed';
     },
-  }), 'Duplicate audit document must abort the transaction');
+  }));
   const mutationAfterReplay = await mutationRef.get();
   assert.equal(mutationAfterReplay.get('value'), 'first-commit', 'Mutation must roll back when audit creation fails');
   await Promise.all([mutationRef.delete(), auditRef.delete()]);
