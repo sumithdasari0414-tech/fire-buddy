@@ -76,10 +76,10 @@ export function CommandOverview({ onSelectIncident, onNavigate }: {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
             { icon: Camera, label: 'Fire Detection', tab: 'detection' },
-            { icon: MapPin, label: 'Live Map', tab: 'map' },
+            { icon: MapPin, label: 'Map Preview', tab: 'map' },
             { icon: Navigation, label: 'Location Intel', tab: 'location' },
             { icon: Building, label: 'Fire Stations', tab: 'stations' },
-            { icon: Truck, label: 'Fleet Status', tab: 'vehicles' },
+            { icon: Truck, label: 'Fleet Preview', tab: 'vehicles' },
             { icon: Phone, label: 'Caller Tracking', tab: 'callers' },
             { icon: FileText, label: 'Incident Logs', tab: 'history' },
             { icon: Activity, label: 'Safety Guide', tab: 'safety' },
@@ -96,7 +96,7 @@ export function CommandOverview({ onSelectIncident, onNavigate }: {
         </div>
 
         <div>
-          <h3 className="text-xs font-mono font-bold text-muted-foreground uppercase tracking-wider mb-2">Priority Incidents</h3>
+          <h3 className="text-xs font-mono font-bold text-muted-foreground uppercase tracking-wider mb-2">Sample Priority Incidents</h3>
           <div className="space-y-2">
             {incidentsLoading && <div className="rounded-lg border border-border bg-secondary"><IncidentsLoading /></div>}
             {incidentsError && <div className="rounded-lg border border-border bg-secondary"><IncidentsError error={incidentsError} onRetry={reloadIncidents} /></div>}
