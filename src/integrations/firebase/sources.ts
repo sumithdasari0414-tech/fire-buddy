@@ -63,11 +63,14 @@ export async function fetchSourcesForIncident(incidentId: string, max = 20): Pro
   const safeLimit = normalizeSourceFetchLimit(max);
   const col = collection(db, "sources");
   // Support both spaced and camelCase field conventions.
+  // Treat the two supported field conventions as one read operation. If either
+  // query is denied or unavailable, surface the failure instead of presenting
+  // an incomplete result as "no verification sources on record".
   const [spaced, camel] = await Promise.all([
-    getDocs(query(col, where("incident id", "==", incidentId), limit(safeLimit))).catch(() => null),
-    getDocs(query(col, where("incidentId", "==", incidentId), limit(safeLimit))).catch(() => null),
+    getDocs(query(col, where("incident id", "==", incidentId), limit(safeLimit))),
+    getDocs(query(col, where("incidentId", "==", incidentId), limit(safeLimit))),
   ]);
-  const docs = [...(spaced?.docs ?? []), ...(camel?.docs ?? [])];
+  const docs = [...spaced.docs, ...camel.docs];
   const seen = new Set<string>();
   return docs
     .filter((d) => (seen.has(d.id) ? false : (seen.add(d.id), true)))
