@@ -12,7 +12,6 @@ on:
   push:
     branches:
       - main
-      - chatgpt/phase1-security-foundation
     paths:
       - "firestore.rules"
       - "firestore.rules.proposed"
