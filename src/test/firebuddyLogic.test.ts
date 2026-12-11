@@ -67,8 +67,15 @@ describe("Firestore incident mapping", () => {
     expect(m.status).toBe("arrived");
     expect(m.severity).toBe("high");
   });
-  it("defaults unknown severity to medium", () => {
-    expect(mapFirestoreIncident({ id: "b", severity: "extreme" }).severity).toBe("medium");
+  it("retains a compatibility fallback but marks unknown severity as unverified", () => {
+    const mapped = mapFirestoreIncident({ id: "b", severity: "extreme" });
+    expect(mapped.severity).toBe("medium");
+    expect(mapped.severityVerified).toBe(false);
+  });
+  it("marks recognized source severity as verified", () => {
+    const mapped = mapFirestoreIncident({ id: "c", severity: "critical" });
+    expect(mapped.severity).toBe("critical");
+    expect(mapped.severityVerified).toBe(true);
   });
   it("does not fabricate missing coordinates, false-alarm scores, or spread predictions", () => {
     const mapped = mapFirestoreIncident({ id: "missing-data", status: "unverified" });
