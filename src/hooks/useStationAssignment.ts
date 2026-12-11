@@ -16,8 +16,8 @@ export function useStationAssignment() {
     if (!incidents.length || !stations.length) return;
 
     for (const incident of incidents) {
-      const { lat, lng } = incident.location;
       if (!hasVerifiedCoordinates(incident)) continue;
+      const { lat, lng } = incident.location;
       if (incident.status === 'resolved') continue;
 
       const station = nearestAvailableStation(stations, { lat, lng });
