@@ -44,7 +44,7 @@ export type AuthorizationFailure =
   | 'station_not_permitted';
 
 export type AuthorizationDecision =
-  | { allowed: true; uid: string; organizationId: string; role: BackendStaffRole }
+  | { allowed: true; uid: string; organizationId: string; stationId: string | null; role: BackendStaffRole }
   | { allowed: false; reason: AuthorizationFailure };
 
 const deny = (reason: AuthorizationFailure): AuthorizationDecision => ({ allowed: false, reason });
@@ -83,6 +83,7 @@ export function authorizeOperationalRequest(input: {
     allowed: true,
     uid: identity.uid,
     organizationId: membership.organizationId,
+    stationId: resource.stationId?.trim() || null,
     role: membership.role,
   };
 }
