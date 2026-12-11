@@ -35,3 +35,7 @@ Do not remove the demo labels or present simulated states as live monitoring, re
 
 - Fire-detection metrics are randomly generated demonstration values, not sensor readings or an AI fire-risk assessment. The panel does not issue evacuation or responder-deployment recommendations.
 - Notification-center messages are illustrative; the interface does not send radio, SMS, email, WhatsApp, telephone, station, or responder notifications.
+
+- The public dashboard does not automatically ingest NASA FIRMS detections or expose a manual provider-sync control.
+- The map and station panels do not request live route calculations or display operational ETAs.
+- Incident-history and overview cards withhold street-level location details unless coordinates have explicit verified provenance.
