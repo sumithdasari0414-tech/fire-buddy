@@ -33,4 +33,14 @@ describe("dispatch integration safety boundary", () => {
     await expect(submitApprovedDispatch(dispatch("approved"), "dispatcher-test"))
       .rejects.toBeInstanceOf(DispatchIntegrationUnavailableError);
   });
+
+  it("rejects an apparently approved dispatch when source status or ownership references are unverified", async () => {
+    const unverified = {
+      ...dispatch("approved"),
+      statusVerified: false,
+      referencesVerified: false,
+    };
+    await expect(submitApprovedDispatch(unverified, "dispatcher-test"))
+      .rejects.toThrow("status and ownership references must be verified");
+  });
 });
