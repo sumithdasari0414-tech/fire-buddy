@@ -224,3 +224,10 @@ No hosted Firebase/Supabase settings, secrets, billing, production data, or depl
 - Dispatch location mapping rejects malformed, out-of-range, and placeholder coordinates.
 - The external dispatch submission seam now requires an explicitly verified approved status and verified required references before it can consider provider submission. No provider is configured, and the demo write boundary remains closed.
 - Regression tests cover missing/unknown status, incomplete references, invalid coordinates, and submission attempts with unverified provenance.
+
+### Vehicle telemetry and audit read-model integrity
+- Vehicle mapping now requires explicit location provenance in addition to valid coordinates; a GeoPoint alone is not treated as proof. Invalid and placeholder coordinates are excluded.
+- Vehicle lifecycle status is separately marked verified only for recognized lifecycle values. Station and incident references are flagged only when non-empty identifiers are present; this is syntactic completeness, not proof of same-organization ownership.
+- Vehicle telemetry is marked fresh only when its timestamp is present, not in the future, and no older than five minutes. This is a provisional UI/read-model freshness indicator, not a dispatch SLA or trusted server control.
+- Audit read mapping validates required structural fields and recognized entity types. `integrityVerified` means structural completeness only; it does not authenticate the actor, prove event origin, or establish immutability. Browser audit writes remain rejected and Firestore client access remains deny-all.
+- Added synthetic tests for vehicle provenance, stale/future telemetry, malformed references and speed, plus audit mapping integrity.
