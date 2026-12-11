@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 
 vi.mock('firebase/firestore', () => ({
   GeoPoint: class GeoPoint { constructor(public latitude: number, public longitude: number) {} },
+  Timestamp: class Timestamp { constructor(private value: Date) {} toDate() { return this.value; } },
   collection: vi.fn(), doc: vi.fn(), onSnapshot: vi.fn(), query: vi.fn(),
   serverTimestamp: vi.fn(), setDoc: vi.fn(),
 }));
