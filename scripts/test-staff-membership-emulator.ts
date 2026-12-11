@@ -158,7 +158,7 @@ try {
   await incidentRef.update({ stationId: 'station-not-assigned' });
   const crossStationIncident = await callIncidentSummary(signInPayload.idToken, incidentId);
   assert.equal(crossStationIncident.status, 403, 'Cross-station incident access must be denied');
-  await incidentRef.update({ stationId: adminAuth.app.options.projectId === projectId ? 'station-test' : 'station-test' });
+  await incidentRef.update({ stationId: 'station-test' });
   await incidentRef.update({ stationId: null });
   const unscopedIncident = await callIncidentSummary(signInPayload.idToken, incidentId);
   assert.equal(unscopedIncident.status, 403, 'Unscoped incident access must be denied');
