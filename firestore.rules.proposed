@@ -1,36 +1,20 @@
 rules_version = '2';
 
-// FireBuddy Phase 1 security boundary.
-// This repository is a non-operational demo. No browser/client identity may
-// create or mutate operational records or audit events. Trusted Admin SDK
-// services are intentionally not implemented/enabled by this ruleset.
+// FireBuddy Phase 1: fail-closed non-operational demo boundary.
+// No browser client may access operational backend records until a tested
+// record/station ownership model is approved.
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
-    function isAnonymous() {
-      return signedIn() &&
-        request.auth.token.firebase.sign_in_provider == 'anonymous';
-    }
-    function verifiedStaff() {
-      return signedIn() && !isAnonymous() &&
-        request.auth.token.email_verified == true &&
-        request.auth.token.role in ['viewer', 'responder', 'dispatcher', 'admin'];
-    }
-    function isDispatcher() {
-      return verifiedStaff() &&
-        request.auth.token.role in ['dispatcher', 'admin'];
-    }
-
-    match /incidents/{id} { allow read: if verifiedStaff(); allow write: if false; }
-    match /sources/{id} { allow read: if verifiedStaff(); allow write: if false; }
-    match /stations/{id} { allow read: if verifiedStaff(); allow write: if false; }
-    match /vehicles/{id} { allow read: if verifiedStaff(); allow write: if false; }
-    match /alerts/{id} { allow read: if verifiedStaff(); allow write: if false; }
-    match /emergencyServices/{id} { allow read: if verifiedStaff(); allow write: if false; }
-    match /dispatches/{id} { allow read: if verifiedStaff(); allow write: if false; }
-    match /auditLogs/{id} { allow read: if isDispatcher(); allow write: if false; }
+    match /incidents/{id} { allow read, write: if false; }
+    match /sources/{id} { allow read, write: if false; }
+    match /stations/{id} { allow read, write: if false; }
+    match /vehicles/{id} { allow read, write: if false; }
+    match /alerts/{id} { allow read, write: if false; }
+    match /emergencyServices/{id} { allow read, write: if false; }
+    match /dispatches/{id} { allow read, write: if false; }
+    match /auditLogs/{id} { allow read, write: if false; }
     match /emergencyContacts/{id} { allow read, write: if false; }
-
+    match /sos_alerts/{id} { allow read, write: if false; }
     match /{document=**} { allow read, write: if false; }
   }
 }
