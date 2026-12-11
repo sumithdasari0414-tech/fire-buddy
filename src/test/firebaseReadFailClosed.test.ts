@@ -3,9 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 const firestore = vi.hoisted(() => ({
   addDoc: vi.fn(),
   collection: vi.fn(() => ({})),
+  deleteDoc: vi.fn(),
+  doc: vi.fn(() => ({})),
   getDocs: vi.fn(),
+  limit: vi.fn(() => ({})),
   onSnapshot: vi.fn(),
   query: vi.fn(() => ({})),
+  serverTimestamp: vi.fn(),
+  updateDoc: vi.fn(),
   where: vi.fn(() => ({})),
 }));
 const authSdk = vi.hoisted(() => ({
@@ -19,7 +24,11 @@ vi.mock('@/integrations/firebase/client', () => ({
   firebaseApp: {},
   isFirebaseConfigured: false,
 }));
-vi.mock('firebase/firestore', () => firestore);
+vi.mock('firebase/firestore', () => ({
+  ...firestore,
+  GeoPoint: class GeoPoint {},
+  Timestamp: class Timestamp {},
+}));
 vi.mock('firebase/auth', () => authSdk);
 
 import { ensureUser, subscribeContacts } from '@/integrations/firebase/contacts';
