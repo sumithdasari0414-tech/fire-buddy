@@ -10,6 +10,7 @@ const dispatch = {
   id: 'dispatch-1', organizationId: 'org-1',
   incidentId: 'incident-1', stationId: 'station-1',
 };
+const dispatchWithVehicle = { ...dispatch, vehicleId: 'vehicle-1' };
 const vehicle = {
   id: 'vehicle-1', organizationId: 'org-1',
   stationId: 'station-1', assignedIncidentId: 'incident-1',
@@ -40,7 +41,7 @@ describe('operational cross-record consistency', () => {
   });
 
   it('accepts dispatch, incident, station and optional vehicle when every link matches', () => {
-    expect(validateDispatchRecordLinks(dispatch, incident, station, vehicle))
+    expect(validateDispatchRecordLinks(dispatchWithVehicle, incident, station, vehicle))
       .toEqual({ valid: true, issues: [] });
   });
 
@@ -67,9 +68,25 @@ describe('operational cross-record consistency', () => {
     expect(result.issues).toContain('organization_scope_missing');
   });
 
+
+  it('rejects a dispatch vehicle id when the vehicle record was not resolved', () => {
+    const result = validateDispatchRecordLinks(
+      dispatchWithVehicle, incident, station,
+    );
+    expect(result.issues).toContain('dispatch_vehicle_unresolved');
+  });
+
+  it('rejects a supplied vehicle whose id differs from the dispatch reference', () => {
+    const result = validateDispatchRecordLinks(
+      dispatchWithVehicle, incident, station,
+      { ...vehicle, id: 'vehicle-other' },
+    );
+    expect(result.issues).toContain('dispatch_vehicle_mismatch');
+  });
+
   it('rejects a vehicle assigned to another station or incident', () => {
     const result = validateDispatchRecordLinks(
-      dispatch, incident, station,
+      dispatchWithVehicle, incident, station,
       { ...vehicle, stationId: 'station-other', assignedIncidentId: 'incident-other' },
     );
     expect(result.issues).toContain('vehicle_station_mismatch');
@@ -78,7 +95,7 @@ describe('operational cross-record consistency', () => {
 
   it('rejects an unassigned vehicle supplied to a dispatch validation', () => {
     const result = validateDispatchRecordLinks(
-      dispatch, incident, station,
+      dispatchWithVehicle, incident, station,
       { ...vehicle, assignedIncidentId: '' },
     );
     expect(result.issues).toContain('vehicle_incident_assignment_missing');
