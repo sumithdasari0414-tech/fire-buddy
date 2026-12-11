@@ -199,3 +199,13 @@ No hosted Firebase/Supabase settings, secrets, billing, production data, or depl
 - Estimated damage accepts finite non-negative numeric values, including fractional values; it is validated separately from integer person counts.
 - Regression tests cover absent, partial, and complete synthetic impact records.
 - This mapper behavior is not an injury-counting capability and must not be used for emergency decision-making.
+
+
+## Incident lifecycle status provenance hardening
+
+- Incident lifecycle status is now marked verified only when the source supplies a recognized lifecycle value or a documented legacy alias.
+- Missing and unknown source statuses retain the legacy `unverified` enum fallback for compatibility, but carry `statusVerified: false`.
+- Incident detail/history views label these values as unverified; sample report exports do not present the fallback as a confirmed state.
+- The read-only lifecycle timeline does not highlight any current step when the source status is unverified. It explicitly states that no current step is asserted.
+- Regression tests cover recognized values, legacy aliases, missing/unknown values, and lifecycle timeline behavior.
+- Lifecycle writes remain disabled in the non-operational demo. This change does not authorize incident transitions or enable dispatch.
