@@ -11,7 +11,7 @@ export function LifecycleControls({ status, statusVerified = true }: { incidentI
         Response Lifecycle — read only
       </p>
 
-      <div className="flex flex-wrap gap-1 mb-3" aria-label={`Current lifecycle status: ${status.replace('_', ' ')}`}>
+      <div className="flex flex-wrap gap-1 mb-3" aria-label={statusVerified ? `Current lifecycle status: ${status.replace('_', ' ')}` : 'Lifecycle status unverified'}>
         {LIFECYCLE.map((step, stepIndex) => (
           <span
             key={step}
