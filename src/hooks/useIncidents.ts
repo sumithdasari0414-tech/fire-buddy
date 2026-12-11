@@ -109,9 +109,9 @@ function startListener() {
       (snap) => {
         retryAttempt = 0; // healthy connection resets backoff
         const incidents = snap.docs.map((d) => mapFirestoreIncident({ id: d.id, ...d.data() }));
-        // fromCache with no network = device offline / Firestore unreachable
-        const offline = snap.metadata.fromCache && !navigator.onLine;
-        setState({ incidents, status: offline ? "stale" : "live", error: null });
+        // A cache snapshot is never proof of current server state, even if the
+        // browser reports that it is online and a server refresh may follow.
+        setState({ incidents, status: snap.metadata.fromCache ? "stale" : "live", error: null });
       },
       (error) => {
         // Do not persist or replay incident records after a failed subscription.
