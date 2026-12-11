@@ -79,7 +79,7 @@ const DISPATCH_STATUSES: readonly DispatchStatus[] = [
 ];
 
 function asDispatchStatus(raw: unknown): { status: DispatchStatus; verified: boolean } {
-  const v = typeof raw === 'string' ? raw.trim().toLowerCase().replace(/[\\s-]+/g, '_') : '';
+  const v = typeof raw === 'string' ? raw.trim().toLowerCase().replace(/[\s-]+/g, '_') : '';
   const verified = DISPATCH_STATUSES.includes(v as DispatchStatus);
   return { status: verified ? v as DispatchStatus : 'pending_approval', verified };
 }
