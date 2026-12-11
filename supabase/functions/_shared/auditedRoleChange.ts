@@ -3,17 +3,28 @@ export interface AuditedRoleChange {
   applyClaims: () => Promise<void>;
   revokeTokens: () => Promise<void>;
   writeApplied: () => Promise<void>;
+  markCompleted?: () => Promise<void>;
+  markForReview?: () => Promise<void>;
 }
 
 /**
- * Enforces an auditable sequence around non-transactional Firebase Auth changes.
- * An intent must be durable before claims change; completion is recorded only
- * after claims are applied and refresh tokens are revoked. Failures propagate
- * so callers cannot report success or silently retry an ambiguous operation.
+ * Runs the non-transactional identity change in a fail-closed, auditable order.
+ * Any failure, including final request-state persistence, triggers the supplied
+ * reconciliation marker. Marker failure never hides the original error.
  */
 export async function runAuditedRoleChange(change: AuditedRoleChange): Promise<void> {
-  await change.writeIntent();
-  await change.applyClaims();
-  await change.revokeTokens();
-  await change.writeApplied();
+  try {
+    await change.writeIntent();
+    await change.applyClaims();
+    await change.revokeTokens();
+    await change.writeApplied();
+    await change.markCompleted?.();
+  } catch (error) {
+    try {
+      await change.markForReview?.();
+    } catch {
+      // Preserve the triggering failure; the durable intent remains for review.
+    }
+    throw error;
+  }
 }
