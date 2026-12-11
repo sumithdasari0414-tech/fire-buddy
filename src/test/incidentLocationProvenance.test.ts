@@ -13,8 +13,15 @@ vi.mock("firebase/firestore", async (importOriginal) => {
 import { GeoPoint } from "firebase/firestore";
 import { mapFirestoreIncident } from "@/integrations/firebase/incidents";
 
-const point = (latitude: number, longitude: number) =>
-  Object.assign(Object.create(GeoPoint.prototype) as GeoPoint, { latitude, longitude });
+const point = (latitude: number, longitude: number) => {
+  const value = Object.create(GeoPoint.prototype) as GeoPoint;
+  Object.defineProperties(value, {
+    latitude: { value, configurable: true },
+    longitude: { value: longitude, configurable: true },
+  });
+  Object.defineProperty(value, "latitude", { value: latitude, configurable: true });
+  return value;
+};
 const base = {
   location: point(17.385, 78.4867),
   "location name": "Synthetic Street",
