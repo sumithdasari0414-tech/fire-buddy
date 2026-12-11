@@ -36,10 +36,11 @@ jobs:
           deno check --node-modules-dir=auto
           supabase/functions/_shared/firebaseAuth.ts
           supabase/functions/firebase-roles/index.ts
+          supabase/functions/_shared/roleChangeIdempotency.ts
           supabase/functions/compute-route/index.ts
           supabase/functions/route-matrix/index.ts
           supabase/functions/nearby-emergency-services/index.ts
           supabase/functions/fetch-firms-fires/index.ts
           supabase/functions/translate-ui/index.ts
       - name: Run shared Edge Function policy tests
-        run: deno test supabase/functions/_shared/requestBody_test.ts supabase/functions/_shared/staffAuthorizationPolicy_test.ts supabase/functions/_shared/auditedRoleChange_test.ts
+        run: deno test supabase/functions/_shared/requestBody_test.ts supabase/functions/_shared/staffAuthorizationPolicy_test.ts supabase/functions/_shared/auditedRoleChange_test.ts supabase/functions/_shared/roleChangeIdempotency_test.ts
