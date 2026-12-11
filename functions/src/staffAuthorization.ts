@@ -59,15 +59,16 @@ export function authorizeOperationalRequest(input: {
 }): AuthorizationDecision {
   const { identity, membership, resource, allowedRoles } = input;
 
-  if (!identity || !identity.uid || !identity.signInProvider) return deny('identity_missing');
+  if (!identity || !identity.uid?.trim() || !identity.signInProvider?.trim()) return deny('identity_missing');
   if (identity.signInProvider === 'anonymous') return deny('anonymous_identity');
   if (identity.emailVerified !== true) return deny('email_unverified');
   if (input.authUserDisabled) return deny('auth_user_disabled');
   if (!membership) return deny('membership_missing');
   if (membership.uid !== identity.uid) return deny('membership_identity_mismatch');
   if (membership.status !== 'active') return deny('membership_inactive');
-  if (!membership.organizationId || !resource.organizationId
+  if (!membership.organizationId?.trim() || !resource.organizationId?.trim()
     || !Array.isArray(membership.stationIds)
+    || membership.stationIds.some((stationId) => typeof stationId !== 'string' || !stationId.trim())
     || !ROLES.includes(membership.role)) return deny('membership_scope_invalid');
   if (!allowedRoles.includes(membership.role)) return deny('role_not_permitted');
   if (membership.organizationId !== resource.organizationId) return deny('organization_mismatch');
