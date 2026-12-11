@@ -244,3 +244,10 @@ No hosted Firebase/Supabase settings, secrets, billing, production data, or depl
 - Added `src/integrations/firebase/recordIntegrity.ts` with pure, fail-closed validators for incident/station and dispatch/incident/station/optional-vehicle references. When a dispatch names a vehicle, the corresponding vehicle record must be resolved and its ID, organization, station, and incident assignment must match; a vehicle object cannot be attached to a dispatch that does not name it.
 - Added `src/test/recordIntegrity.test.ts` with synthetic tests for missing scope, organization mismatch, station mismatch, incident mismatch, missing vehicle resolution and unexpected vehicle objects.
 - These validators compare only the records passed to them. They do not fetch records, authenticate callers, prove Firestore existence, enforce authorization, or make any operation safe to execute. They must be invoked inside a future trusted server boundary after server-side record resolution.
+
+### Client-side operational write-boundary audit
+
+- Audited Firebase integration write entry points for contacts, incident lifecycle, dispatch, station alerts, nearby-facility cache, vehicle telemetry/status, audit events, and NASA FIRMS ingestion.
+- Found the FIRMS persistence helper was the remaining direct Firestore incident-write path without the shared non-operational guard. Added the guard to both `storeDetections` and `ingestFirmsDetections`, so ingestion now stops before provider invocation or Firestore persistence.
+- Extended `src/test/nonOperationalWriteBoundary.test.ts` to assert that both FIRMS mutation entry points reject in the demo.
+- This audit covers browser-side helpers in the reviewed Firebase integration directory. It does not establish that all server-side provider endpoints are authorized; no Supabase source or hosted configuration was changed.
