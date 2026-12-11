@@ -6,6 +6,10 @@ import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { StaffAuthenticationError } from './authentication';
 import { FirebaseAdminStaffAuthAdapter } from './firebaseAdminAuthAdapter';
 import { FirebaseAdminStaffMembershipRepository } from './firebaseAdminMembershipRepository';
+import { FirebaseAdminOperationalResourceRepository } from './firebaseAdminOperationalResourceRepository';
+import { authenticateFirebaseStaffRequest } from './authentication';
+import { authorizeStaffForOperationalResource } from './operationalAuthorization';
+import { toPublicIncidentSummary } from './incidentSummary';
 import { resolveAuthenticatedStaffContext } from './staffContext';
 import { toPublicActiveStaffContext } from './staffContextResponse';
 
@@ -50,6 +54,63 @@ export const getMyStaffContext = onCall(
       }
       // Do not expose Firestore paths, membership data or provider errors.
       throw new HttpsError('permission-denied', 'Staff membership could not be verified.');
+    }
+  },
+);
+
+
+const operationalResources = new FirebaseAdminOperationalResourceRepository(getFirestore(app));
+
+/**
+ * Returns a minimal incident summary only after server-side identity,
+ * canonical membership, organization and station authorization.
+ * Exact location, caller/contact data, descriptions and impact details are
+ * intentionally excluded. No write or dispatch capability is provided.
+ */
+export const getAuthorizedIncidentSummary = onCall(
+  {
+    timeoutSeconds: 10,
+    maxInstances: 5,
+    enforceAppCheck: process.env.FUNCTIONS_EMULATOR !== 'true',
+  },
+  async (request) => {
+    const incidentId = request.data && typeof request.data === 'object'
+      ? (request.data as Record<string, unknown>).incidentId
+      : undefined;
+    if (typeof incidentId !== 'string' || !incidentId.trim() || incidentId.length > 160) {
+      throw new HttpsError('invalid-argument', 'A valid incident ID is required.');
+    }
+
+    try {
+      // Verify the token and disabled state before any operational read.
+      const authenticated = await authenticateFirebaseStaffRequest(
+        request.rawRequest.headers.authorization,
+        auth,
+      );
+      const authorization = await authorizeStaffForOperationalResource({
+        identity: authenticated.identity,
+        authUserDisabled: authenticated.authUserDisabled,
+        collection: 'incidents',
+        resourceId: incidentId,
+        allowedRoles: ['viewer', 'responder', 'dispatcher', 'admin'],
+        membershipRepository: memberships,
+        resourceRepository: operationalResources,
+      });
+
+      if (!authorization.authorized) {
+        // Deliberately avoid revealing whether a cross-scope record exists.
+        throw new HttpsError('permission-denied', 'Incident access is not permitted.');
+      }
+      return toPublicIncidentSummary(
+        authorization.resource.resourceId,
+        authorization.resource.data,
+      );
+    } catch (error) {
+      if (error instanceof HttpsError) throw error;
+      if (error instanceof StaffAuthenticationError) {
+        throw new HttpsError('unauthenticated', 'A valid verified staff sign-in is required.');
+      }
+      throw new HttpsError('permission-denied', 'Incident access could not be verified.');
     }
   },
 );
