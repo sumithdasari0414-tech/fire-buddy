@@ -80,7 +80,7 @@ export function CommandOverview({ onSelectIncident, onNavigate }: {
             { icon: Navigation, label: 'Location Intel', tab: 'location' },
             { icon: Building, label: 'Fire Stations', tab: 'stations' },
             { icon: Truck, label: 'Fleet Preview', tab: 'vehicles' },
-            { icon: Phone, label: 'Caller Tracking', tab: 'callers' },
+            { icon: Phone, label: 'Caller UI Preview', tab: 'callers' },
             { icon: FileText, label: 'Incident Logs', tab: 'history' },
             { icon: Activity, label: 'Safety Guide', tab: 'safety' },
           ].map(action => (
@@ -114,8 +114,8 @@ export function CommandOverview({ onSelectIncident, onNavigate }: {
                     {inc.severity}
                   </StatusBadge>
                   <div>
-                    <p className="text-sm font-medium">{inc.id} — {inc.location.street}</p>
-                    <p className="text-[11px] text-muted-foreground">{inc.reportedAt} · Spread: {inc.spreadPrediction} · Humans: {inc.humansDetected}</p>
+                    <p className="text-sm font-medium">{inc.id} — {inc.locationVerified === true ? inc.location.street : 'Location unverified'}</p>
+                    <p className="text-[11px] text-muted-foreground">{inc.reportedAt} · Sample severity: {inc.severity}</p>
                   </div>
                 </div>
               </button>
