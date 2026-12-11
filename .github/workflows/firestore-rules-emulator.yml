@@ -52,11 +52,15 @@ jobs:
       - name: Install isolated emulator test dependencies
         timeout-minutes: 8
         run: |
-          npm install --prefix "$RUNNER_TEMP/firestore-test-tools" --no-save --package-lock=false --ignore-scripts @firebase/rules-unit-testing firebase firebase-tools firebase-admin@13 tsx
+          npm install --prefix "$RUNNER_TEMP/firestore-test-tools" --no-save --package-lock=false --ignore-scripts @firebase/rules-unit-testing firebase firebase-tools firebase-admin@13.0.2 tsx
           ln -s "$RUNNER_TEMP/firestore-test-tools/node_modules" "$GITHUB_WORKSPACE/node_modules"
       - name: Install and build Firebase Functions emulator target
         timeout-minutes: 8
-        run: npm install --prefix functions --ignore-scripts --no-audit --no-fund && npm --prefix functions run build
+        run: |
+          npm install --prefix functions --ignore-scripts --no-audit --no-fund
+          npm --prefix functions run build
+          rm -rf "$GITHUB_WORKSPACE/node_modules/firebase-admin"
+          ln -s "$GITHUB_WORKSPACE/functions/node_modules/firebase-admin" "$GITHUB_WORKSPACE/node_modules/firebase-admin"
       - name: Run Firestore emulator access-control tests
         timeout-minutes: 12
         run: timeout --signal=TERM --kill-after=30s 8m npx firebase emulators:exec --only firestore,auth,functions --project demo-firebuddy-rules --non-interactive "node scripts/test-firestore-rules.mjs && npx tsx scripts/test-staff-membership-emulator.ts"
