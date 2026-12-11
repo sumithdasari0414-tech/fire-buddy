@@ -58,9 +58,12 @@ describe("Firestore incident reads", () => {
 });
 
 describe("Firestore incident mapping", () => {
-  it("keeps real coordinates and maps legacy status wording", () => {
+  it("withholds coordinates without explicit provenance and maps legacy status wording", () => {
     const m = mapFirestoreIncident({ id: "a", location: new GeoPoint(17.38, 78.48), status: "on scene", severity: "HIGH" });
-    expect(m.location).toMatchObject({ lat: 17.38, lng: 78.48 });
+    expect(m.locationVerified).toBe(false);
+    expect(Number.isNaN(m.location.lat)).toBe(true);
+    expect(Number.isNaN(m.location.lng)).toBe(true);
+    expect(m.location.street).toBe("Location unverified");
     expect(m.status).toBe("arrived");
     expect(m.severity).toBe("high");
   });
