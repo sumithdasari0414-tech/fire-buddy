@@ -68,6 +68,26 @@ function clearRetry() {
   }
 }
 
+// Authorization and request/configuration failures will not recover by retrying.
+// In particular, permission-denied must not create a repeating request loop.
+const NON_RETRYABLE_FIRESTORE_CODES = new Set([
+  "permission-denied",
+  "unauthenticated",
+  "invalid-argument",
+  "failed-precondition",
+  "unimplemented",
+  "not-found",
+  "already-exists",
+]);
+
+function shouldRetryListenerError(error: unknown): boolean {
+  if (!error || typeof error !== "object" || !("code" in error)) return true;
+  const rawCode = (error as { code?: unknown }).code;
+  if (typeof rawCode !== "string") return true;
+  const code = rawCode.replace(/^firestore\//, "");
+  return !NON_RETRYABLE_FIRESTORE_CODES.has(code);
+}
+
 function scheduleRetry() {
   clearRetry();
   const delay = Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** retryAttempt);
@@ -93,12 +113,14 @@ function startListener() {
         const offline = snap.metadata.fromCache && !navigator.onLine;
         setState({ incidents, status: offline ? "stale" : "live", error: null });
       },
-      () => {
+      (error) => {
         // Do not persist or replay incident records after a failed subscription.
-        // Provider details are not exposed to the UI.
+        // Provider details are not exposed to the UI. Retry transient failures
+        // only; authorization/configuration failures wait for explicit reload.
         unsubscribe = null;
         setState({ incidents: [], status: "error", error: "Incident feed unavailable" });
-        scheduleRetry();
+        if (shouldRetryListenerError(error)) scheduleRetry();
+        else clearRetry();
       }
     );
   } catch {
