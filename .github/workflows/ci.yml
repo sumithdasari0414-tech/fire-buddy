@@ -29,6 +29,10 @@ jobs:
             command: bunx tsc -p tsconfig.app.json --noEmit
           - check: Trusted backend typecheck
             command: bunx tsc -p tsconfig.functions.json --noEmit
+          - check: Firebase Functions runtime build
+            command: npm install --prefix functions --ignore-scripts --no-audit --no-fund && npm --prefix functions run build
+          - check: Firebase Functions production dependency audit
+            command: npm install --prefix functions --ignore-scripts --no-audit --no-fund && npm audit --prefix functions --omit=dev
           - check: Unit tests
             command: bun run test -- --reporter=dot
           - check: ESLint
