@@ -187,3 +187,9 @@ Eight synthetic tests cover valid authentication and each rejection path. The ad
 Added `functions/src/staffMembership.ts` with a fail-closed parser for a membership document already retrieved by a trusted server, plus six synthetic tests. It checks expected UID equality, organization ID, recognized role, active/suspended/revoked status, and explicit station ID array; malformed or unknown values are rejected. It normalizes whitespace and deduplicates station IDs.
 
 The parser deliberately does not query Firestore or decide which membership document is authoritative. The server must choose the lookup path from verified identity and the approved ownership model. Multi-organization membership and the canonical document path remain unresolved; until those decisions are approved, this parser is not wired to an operational request handler.
+
+### Atomic mutation/audit transaction contract
+
+Added `functions/src/atomicAudit.ts` and three synthetic tests. The helper requires an injected transaction runner and stages both the operational mutation and audit append through the same transaction object. Tests assert that a mutation is not committed when audit persistence fails, and an audit is not committed when the mutation fails.
+
+This verifies the contract against a fake transaction runner only. It is not a Firebase Admin Firestore adapter and does not prove production transaction semantics until integrated and emulator-tested with the actual Admin SDK. No operation handler uses it yet.
