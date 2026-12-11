@@ -25,6 +25,14 @@ test('home page identifies FireBuddy as a non-operational demo', async ({ page }
   await expect(page.getByRole('button', { name: /RETRY/i })).toHaveCount(0);
 });
 
+test('map interface is labelled as a preview, not live operations', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Map Preview' }).click();
+  await expect(page.getByRole('heading', { name: 'MAP PREVIEW' })).toBeVisible();
+  await expect(page.getByText(/Illustrative positions only — not a live operational map/i)).toBeVisible();
+  await expect(page.getByText(/LIVE MAP|LIVE GPS|real-time emergency telemetry/i)).toHaveCount(0);
+});
+
 test('SOS panel remains unavailable in the browser UI', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: /SOS Alerts/i }).click();
