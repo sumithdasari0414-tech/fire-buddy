@@ -38,13 +38,29 @@ function formatDate(v: unknown): string {
 }
 
 /** Validate and map a raw Firestore source document, with sensible fallbacks. */
+function safeSourceUrl(value: unknown): string {
+  if (typeof value !== "string" || !value.trim()) return "";
+  try {
+    const parsed = new URL(value.trim());
+    if (
+      (parsed.protocol !== "https:" && parsed.protocol !== "http:") ||
+      parsed.username ||
+      parsed.password
+    ) return "";
+    return parsed.toString();
+  } catch {
+    return "";
+  }
+}
+
+/** Map a Firestore source document; links are restricted to absolute HTTP(S) URLs. */
 export function mapSource(id: string, doc: Record<string, unknown>): IncidentSource {
   return {
     id,
     incidentId: asString(firstField(doc, "incident id", "incidentId"), "Unknown"),
     sourceName: asString(firstField(doc, "source name", "sourceName"), "Unknown source"),
     sourceType: asString(firstField(doc, "source type", "sourceType"), "Unknown"),
-    sourceUrl: asString(firstField(doc, "source url", "sourceUrl")),
+    sourceUrl: safeSourceUrl(firstField(doc, "source url", "sourceUrl")),
     publicationDate: formatDate(firstField(doc, "publicationdate", "publication date", "publicationDate")),
     notes: asString(doc["notes"], "—"),
   };
