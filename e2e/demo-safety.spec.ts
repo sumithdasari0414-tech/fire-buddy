@@ -7,6 +7,21 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test('dashboard navigation exposes keyboard and screen-reader state', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const navigation = page.getByRole('navigation');
+  const overview = navigation.getByRole('button', { name: 'Command Center' });
+  await expect(overview).toHaveAttribute('aria-current', 'page');
+
+  const collapse = page.getByRole('button', { name: 'Collapse navigation' });
+  await expect(collapse).toHaveAttribute('aria-expanded', 'true');
+  await collapse.click();
+  const expand = page.getByRole('button', { name: 'Expand navigation' });
+  await expect(expand).toHaveAttribute('aria-expanded', 'false');
+  await expand.click();
+  await expect(page.getByRole('button', { name: 'Collapse navigation' })).toHaveAttribute('aria-expanded', 'true');
+});
+
 test('home page identifies FireBuddy as a non-operational demo', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   const root = page.locator('#root');
