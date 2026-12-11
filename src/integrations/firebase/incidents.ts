@@ -38,6 +38,10 @@ function asOptionalCount(v: unknown): number | null {
   return typeof v === "number" && Number.isSafeInteger(v) && v >= 0 ? v : null;
 }
 
+function asOptionalAmount(v: unknown): number | null {
+  return typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null;
+}
+
 function asSpreadPrediction(v: unknown): Incident["spreadPrediction"] {
   return v === "contained" || v === "slow" || v === "moderate" || v === "rapid" ? v : "unknown";
 }
@@ -106,7 +110,7 @@ export function mapFirestoreIncident(doc: FirestoreIncident): Incident {
   const fireType = asString(doc["fire type"]);
   const injuries = asOptionalCount(doc["injuries"]);
   const deaths = asOptionalCount(doc["deaths"]);
-  const estimatedDamage = asOptionalCount(doc["estimated damage"]);
+  const estimatedDamage = asOptionalAmount(doc["estimated damage"]);
   const impactCountsVerified = injuries !== null && deaths !== null;
 
   return {
