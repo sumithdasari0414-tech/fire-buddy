@@ -58,7 +58,7 @@ export function NearestStationsPanel({ incidentId }: { incidentId?: string }) {
         <div>
           <h2 className="text-sm font-bold tracking-tight">STATION PROXIMITY PREVIEW</h2>
           <p className="text-[10px] font-mono text-muted-foreground mt-0.5">
-            Relative to: {incident.location.street}
+            Relative to: {locationVerified ? incident.location.street : 'Location unverified'}
           </p>
         </div>
         <StatusBadge variant="info">{stations.length} SAMPLE RECORDS</StatusBadge>
