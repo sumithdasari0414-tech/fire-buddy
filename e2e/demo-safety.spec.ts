@@ -22,7 +22,7 @@ test('home page identifies FireBuddy as a non-operational demo', async ({ page }
   await expect(page.getByText('Sample Map Markers')).toBeVisible();
   await expect(page.getByText(/HYDERABAD LIVE MAP/)).toHaveCount(0);
   await expect(page.getByText(/FIREBASE NOT CONFIGURED — no backend connection is attempted/i)).toBeVisible();
-  await expect(page.getByRole('button', { name: /RETRY/i })).toHaveCount(0);
+  await expect(page.getByTestId('connection-status-banner').getByRole('button')).toHaveCount(0);
 });
 
 test('public map preview does not request live route calculations', async ({ page }) => {
@@ -32,7 +32,7 @@ test('public map preview does not request live route calculations', async ({ pag
   });
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Map Preview' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: 'Map Preview' }).click();
   await expect(page.getByText(/Illustrative positions only — not a live operational map/i)).toBeVisible();
   expect(routeRequests).toEqual([]);
 });
@@ -52,7 +52,7 @@ test('public dashboard does not start automatic NASA FIRMS ingestion', async ({ 
 test('map interface is labelled as a preview, not live operations', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Map Preview' }).click();
-  await expect(page.getByText(/MAP PREVIEW/)).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'MAP PREVIEW' })).toBeVisible();
   await expect(page.getByText(/Illustrative positions only — not a live operational map/i)).toBeVisible();
   await expect(page.getByText(/LIVE MAP|LIVE GPS|real-time emergency telemetry/i)).toHaveCount(0);
 });
@@ -70,7 +70,7 @@ test('fire detection output remains explicitly synthetic', async ({ page }) => {
 
 test('notification center identifies all messages as illustrative', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Alerts' }).click();
+  await page.getByRole('navigation').getByRole('button', { name: /^Alerts/ }).click();
   await expect(page.getByRole('heading', { name: 'SAMPLE NOTIFICATIONS' })).toBeVisible();
   await expect(page.getByText(/Illustrative messages only — no notification or dispatch was sent/i)).toBeVisible();
 });
