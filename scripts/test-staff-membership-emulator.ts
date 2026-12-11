@@ -8,6 +8,7 @@ import { authenticateFirebaseStaffRequest, StaffAuthenticationError } from '../f
 import { resolveAuthenticatedStaffContext } from '../functions/src/staffContext';
 import { FirebaseAdminStaffMembershipRepository } from '../functions/src/firebaseAdminMembershipRepository';
 import { resolveCanonicalStaffMembership } from '../functions/src/staffMembershipResolver';
+import { commitFirebaseMutationWithAudit } from '../functions/src/firebaseAdminAtomicAudit';
 
 async function callStaffContext(idToken: string, data: Record<string, unknown> = {}) {
   return fetch(
@@ -121,6 +122,48 @@ try {
   await db.doc(pathA).update({ status: 'suspended' });
   const suspendedCallable = await callStaffContext(signInPayload.idToken);
   assert.equal(suspendedCallable.status, 403, 'Callable must deny suspended memberships');
+
+  // Verify the real Admin SDK transaction adapter: mutation and audit commit
+  // together, and an existing audit ID prevents a replayed mutation.
+  const auditRequestId = randomUUID();
+  const mutationRef = db.collection('auditAdapterTests').doc(randomUUID());
+  const auditEvent = {
+    action: 'emulator_test_mutation',
+    actorUid: createdUser.uid,
+    actorRole: 'dispatcher',
+    organizationId: orgA,
+    stationId: 'station-test',
+    entityType: 'incident' as const,
+    entityId: 'synthetic-incident',
+    requestId: auditRequestId,
+    createdAt: new Date(),
+    detail: 'Synthetic transaction adapter test',
+  };
+  await commitFirebaseMutationWithAudit({
+    firestore: db,
+    auditEvent,
+    applyMutation: async (transaction) => {
+      transaction.create(mutationRef, { value: 'first-commit' });
+      return 'committed';
+    },
+  });
+  const auditRef = db.collection('auditLogs').doc(`${createdUser.uid}_${auditRequestId}`);
+  const [mutationAfterCommit, auditAfterCommit] = await Promise.all([mutationRef.get(), auditRef.get()]);
+  assert.equal(mutationAfterCommit.get('value'), 'first-commit');
+  assert.equal(auditAfterCommit.exists, true);
+  assert.ok(auditAfterCommit.get('createdAt')?.toDate, 'Audit timestamp must be a Firestore server timestamp');
+
+  await assert.rejects(commitFirebaseMutationWithAudit({
+    firestore: db,
+    auditEvent,
+    applyMutation: async (transaction) => {
+      transaction.set(mutationRef, { value: 'must-not-commit' });
+      return 'replayed';
+    },
+  }), 'Duplicate audit document must abort the transaction');
+  const mutationAfterReplay = await mutationRef.get();
+  assert.equal(mutationAfterReplay.get('value'), 'first-commit', 'Mutation must roll back when audit creation fails');
+  await Promise.all([mutationRef.delete(), auditRef.delete()]);
 
   console.log('Firebase Admin Auth/Firestore/Functions callable emulator integration: PASS');
 } finally {
