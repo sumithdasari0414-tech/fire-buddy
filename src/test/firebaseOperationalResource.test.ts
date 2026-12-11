@@ -15,6 +15,7 @@ describe('resolveOperationalResourceScope', () => {
       .resolves.toEqual({
         found: true, collection: 'incidents', resourceId: 'incident-1',
         organizationId: 'org-1', stationId: 'station-2',
+        data: { organizationId: 'org-1', stationId: 'station-2' },
       });
   });
 
