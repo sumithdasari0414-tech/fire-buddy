@@ -36,13 +36,13 @@ export function IncidentHistoryPanel() {
       .join('\n\n');
 
     const blob = new Blob(
-      [`FIREWATCH INCIDENT REPORT\nGenerated: ${new Date().toISOString()}\n${'='.repeat(60)}\n\n${report}`],
+      [`FIREBUDDY DEMO SAMPLE REPORT\nGenerated: ${new Date().toISOString()}\n${'='.repeat(60)}\n\n${report}`],
       { type: 'text/plain' },
     );
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `firewatch-report-${new Date().toISOString().slice(0, 10)}.txt`;
+    a.download = `firebuddy-demo-sample-report-${new Date().toISOString().slice(0, 10)}.txt`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -52,14 +52,14 @@ export function IncidentHistoryPanel() {
       <div className="flex items-center justify-between p-4 border-b border-border">
         <div className="flex items-center gap-2">
           <FileText className="w-4 h-4 text-info" />
-          <h2 className="text-sm font-bold tracking-tight">INCIDENT HISTORY</h2>
-          <span className="text-[10px] font-mono text-muted-foreground">{history.length} RECORDS</span>
+          <h2 className="text-sm font-bold tracking-tight">SAMPLE INCIDENT HISTORY</h2>
+          <span className="text-[10px] font-mono text-muted-foreground">{history.length} SAMPLE RECORDS</span>
         </div>
         <button
           onClick={generateReport}
           className="flex items-center gap-1.5 px-3 py-1.5 bg-secondary border border-border rounded-lg text-xs font-mono hover:bg-muted transition-colors"
         >
-          <Download className="w-3 h-3" /> EXPORT REPORT
+          <Download className="w-3 h-3" /> EXPORT SAMPLE REPORT
         </button>
       </div>
 
