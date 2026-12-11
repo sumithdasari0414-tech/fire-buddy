@@ -16,8 +16,8 @@ export function ConnectionStatusBanner() {
           {backendNotConfigured
             ? 'FIREBASE NOT CONFIGURED — no backend connection is attempted in this demo.'
             : stale
-              ? 'DATA CONNECTION UNREACHABLE — showing cached or demo content. Retrying…'
-              : `DATA SOURCE OFFLINE — ${error ?? 'no cached data available'}. Retrying…`}
+              ? 'DATA CONNECTION UNREACHABLE — showing cached or demo content. Manual retry available.'
+              : `DATA SOURCE OFFLINE — ${error ?? 'no cached data available'}. Manual retry available.`}
         </p>
       </div>
       {!backendNotConfigured && (
