@@ -16,7 +16,7 @@ vi.mock("firebase/firestore", () => ({
   where: vi.fn((...args: unknown[]) => args),
 }));
 
-import { fetchSourcesForIncident } from "@/integrations/firebase/sources";
+import { fetchSourcesForIncident, mapSource } from "@/integrations/firebase/sources";
 
 describe("incident source read failure handling", () => {
   beforeEach(() => getDocs.mockReset());
@@ -50,5 +50,27 @@ describe("incident source read failure handling", () => {
   it("rejects a blank incident identifier before issuing any Firestore query", async () => {
     await expect(fetchSourcesForIncident("   ")).rejects.toThrow("An incident ID is required");
     expect(getDocs).not.toHaveBeenCalled();
+  });
+});
+
+
+describe("incident source URL validation", () => {
+  it("allows absolute HTTP and HTTPS source links", () => {
+    expect(mapSource("source-1", { sourceUrl: "https://example.org/report" }).sourceUrl)
+      .toBe("https://example.org/report");
+    expect(mapSource("source-2", { sourceUrl: "http://example.org/report" }).sourceUrl)
+      .toBe("http://example.org/report");
+  });
+
+  it("rejects script, data, relative, malformed, and credential-bearing URLs", () => {
+    for (const sourceUrl of [
+      "javascript:alert(1)",
+      "data:text/html,unsafe",
+      "/relative/path",
+      "not a URL",
+      "https://user:password@example.org/report",
+    ]) {
+      expect(mapSource("source-unsafe", { sourceUrl }).sourceUrl).toBe("");
+    }
   });
 });
