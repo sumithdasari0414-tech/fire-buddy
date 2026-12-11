@@ -1,0 +1,43 @@
+# Firebase and public-demo boundaries
+
+**Purpose:** document the Firebase-side controls that keep the current FireBuddy build non-operational.
+
+## Runtime configuration
+
+- Firebase web configuration is accepted only when the environment explicitly opts into the isolated staging mode.
+- Missing, partial, placeholder, or non-opted-in values resolve to the local demo project identifier and `configured: false`.
+- A public demo build must not contain a production Firebase project identifier or API key.
+- Firebase web API keys are public client configuration, not privileged credentials. They must still be restricted appropriately in the provider console.
+
+## Client read and authentication boundaries
+
+- Incident collection reads fail immediately when Firebase is not explicitly configured.
+- Personal-contact anonymous authentication is not started when Firebase is not configured.
+- Personal-contact subscriptions require a non-empty owner UID and do not open a Firestore listener when Firebase is unavailable.
+- Dispatch, vehicle, audit, and other protected feeds must expose generic unavailable states and never fall back to browser-persisted incident or location records.
+- Firestore rules on the Phase 1 branch deny all browser reads and writes. This intentionally prevents the browser from accessing operational records until a server-owned record/station authorization model has been independently reviewed.
+
+## Operational actions
+
+- Client-side incident lifecycle, dispatch, vehicle/GPS, station-alert, emergency-service-cache, and personal-contact mutations remain blocked by the non-operational write guard.
+- Client-side audit creation remains unavailable; audit events must be created by a trusted server after authenticating the actor and validating the event.
+- SOS activation, caller tracking, responder mobilization, and external dispatch are not connected or enabled.
+- A UI confirmation, timer, simulated detector, map marker, or generated value is not evidence that an emergency service has been contacted or that a real-world event has been detected.
+
+## User-interface truthfulness
+
+- Dashboard headline and metrics identify themselves as demo/sample data.
+- The dashboard does not claim that all systems are operational, that monitoring is active, or that GPS units are reporting.
+- Sample incidents, units, alerts, and map markers are not verified operational records.
+- The top-level demo notice remains visible and explicitly states that the app is not for emergency use.
+
+## Verification
+
+- Unit coverage in `src/test/firebaseReadFailClosed.test.ts` verifies that unconfigured Firebase does not start anonymous authentication, contact listeners, or incident reads.
+- Browser coverage in `e2e/demo-safety.spec.ts` verifies that the overview does not show operational/live claims or an SOS activation control.
+- The most recent completed browser run before these latest Firebase/UI changes passed 16 desktop/mobile checks. The updated assertions and Firebase guard tests still require a fresh exact-head CI run.
+- No hosted Firebase settings, rules, data, credentials, or billing configuration were changed by these repository edits.
+
+## Explicit non-goals
+
+This document does not certify FireBuddy for emergency response, public safety operations, dispatch, caller intake, location tracking, or responder coordination. Enabling those functions requires an independently reviewed server-side architecture, verified authorization and ownership rules, privacy review, isolated staging, real-device testing, disaster-recovery evidence, and explicit operational approval.
