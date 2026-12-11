@@ -32,6 +32,8 @@
 
 - Dashboard headline and metrics identify themselves as demo/sample data.
 - The dashboard does not claim that all systems are operational, that monitoring is active, or that GPS units are reporting.
+- Fire-detection metrics are synthetic values, not sensor readings or AI assessments; the demo does not generate evacuation or responder-deployment recommendations.
+- Notification-center entries are illustrative only; no delivery status is claimed and no external notification is sent.
 - Map overlays and metrics are labelled as previews/sample data rather than live operational telemetry.
 - Location details withhold unverified coordinates and map actions; the communication panel explicitly states that no notifications or calls were sent.
 - An unconfigured Firebase backend is identified as intentionally unconfigured; the UI does not offer a meaningless retry action.
