@@ -53,3 +53,8 @@ This document does not certify FireBuddy for emergency response, public safety o
 
 - The public dashboard does not mount the NASA FIRMS ingestion status bar, schedule ingestion polling, or expose a manual sync action. Provider ingestion is not part of the public demo.
 - Google Maps may render a base-map preview, but the public map does not request live route calculations or display operational dispatch routes.
+
+- Device GPS sharing is disabled: the demo does not request browser geolocation or write device coordinates to vehicle records.
+- The call-handling panel does not simulate incoming emergency calls, caller identities, or location traces. No phone service or call intake is connected.
+- The emergency chat is disabled because its canned responses are not qualified, contextual, or validated emergency advice.
+- Safety information is limited to general reminders. The demo does not claim to know building-specific exits, floor plans, hazards, or emergency-service availability.
