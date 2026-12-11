@@ -40,6 +40,7 @@ export function CommandOverview({ onSelectIncident, onNavigate }: {
   const cityConfig = getCityConfig();
 
   const activeIncidents = incidents.filter(i => i.status !== 'resolved').length;
+  const verifiedSeverityCount = incidents.filter(i => i.status !== 'resolved' && i.severityVerified !== false).length;
   const unreadAlerts = notifications.filter(n => !n.read).length;
 
   return (
@@ -61,7 +62,7 @@ export function CommandOverview({ onSelectIncident, onNavigate }: {
 
       <div className="p-4 space-y-4">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <StatCard icon={Flame} label="Sample Incidents" value={incidentsLoading ? '…' : incidentsError ? '!' : activeIncidents} sub={incidentsError ? 'Demo feed unavailable' : 'Unverified demonstration data'} variant="critical" />
+          <StatCard icon={Flame} label="Sample Incidents" value={incidentsLoading ? '…' : incidentsError ? '!' : activeIncidents} sub={incidentsError ? 'Demo feed unavailable' : `${verifiedSeverityCount} with verified severity · demo only`} variant="critical" />
           <StatCard icon={Truck} label="Fleet Feed" value="OFF" sub="No vehicle feed is connected" variant="warning" />
           <StatCard icon={Bell} label="Sample Alerts" value={unreadAlerts} sub={`${notifications.length} illustrative items`} variant="info" />
           <StatCard icon={Shield} label="Verified Demo Markers" value={incidents.filter(hasVerifiedCoordinates).length} sub="No responder or station markers" variant="success" />
