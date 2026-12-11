@@ -7,6 +7,7 @@ import { z } from 'npm:zod@3';
 import { cert, getApps, initializeApp } from 'npm:firebase-admin@12/app';
 import { getAuth } from 'npm:firebase-admin@12/auth';
 import { FieldValue, getFirestore } from 'npm:firebase-admin@12/firestore';
+import { runAuditedRoleChange } from '../_shared/auditedRoleChange.ts';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -148,20 +149,25 @@ Deno.serve(async (req) => {
       });
       if (!acquired) return json({ error: 'First-admin bootstrap has already been claimed or requires operator review.' }, 409);
 
-      // Persist the intent before granting the first privileged claim.
-      await writeAudit(db, {
-        action: 'role.bootstrap_admin.requested',
-        actor: caller.uid,
-        targetUid: caller.uid,
-        detail: 'Designated first administrator bootstrap requested',
-      });
       const firstAdminUser = await auth.getUser(caller.uid);
-      await auth.setCustomUserClaims(caller.uid, { ...(firstAdminUser.customClaims ?? {}), role: 'admin' });
-      await writeAudit(db, {
-        action: 'role.bootstrap_admin.applied',
-        actor: caller.uid,
-        targetUid: caller.uid,
-        detail: 'Designated first administrator provisioned',
+      await runAuditedRoleChange({
+        writeIntent: () => writeAudit(db, {
+          action: 'role.bootstrap_admin.requested',
+          actor: caller.uid,
+          targetUid: caller.uid,
+          detail: 'Designated first administrator bootstrap requested',
+        }),
+        applyClaims: () => auth.setCustomUserClaims(caller.uid, {
+          ...(firstAdminUser.customClaims ?? {}),
+          role: 'admin',
+        }),
+        revokeTokens: () => auth.revokeRefreshTokens(caller.uid),
+        writeApplied: () => writeAudit(db, {
+          action: 'role.bootstrap_admin.applied',
+          actor: caller.uid,
+          targetUid: caller.uid,
+          detail: 'Designated first administrator provisioned',
+        }),
       });
       await lockRef.update({ status: 'completed', completedAt: FieldValue.serverTimestamp() });
       return json({ ok: true });
@@ -227,27 +233,26 @@ Deno.serve(async (req) => {
   else delete claims.vehicleId;
 
   try {
-    // Write an immutable intent record before changing Auth claims. If this
-    // audit write fails, no privilege change is attempted.
-    await writeAudit(db, {
-      action: 'role.set.requested',
-      actor: caller.uid,
-      targetUid: target.uid,
-      detail: 'Staff role change requested',
-      metadata: { requestedRole: body.role, vehicleId: body.role === 'responder' ? body.vehicleId : null },
-    });
-
-    await auth.setCustomUserClaims(target.uid, Object.keys(claims).length ? claims : null);
-    await auth.revokeRefreshTokens(target.uid);
-
-    // This second append records confirmed completion. If it fails, the
-    // durable requested event remains as an explicit reconciliation signal.
-    await writeAudit(db, {
-      action: 'role.set.applied',
-      actor: caller.uid,
-      targetUid: target.uid,
-      detail: 'Staff role change applied and refresh tokens revoked',
-      metadata: { role: body.role, vehicleId: body.role === 'responder' ? body.vehicleId : null },
+    await runAuditedRoleChange({
+      writeIntent: () => writeAudit(db, {
+        action: 'role.set.requested',
+        actor: caller.uid,
+        targetUid: target.uid,
+        detail: 'Staff role change requested',
+        metadata: { requestedRole: body.role, vehicleId: body.role === 'responder' ? body.vehicleId : null },
+      }),
+      applyClaims: () => auth.setCustomUserClaims(
+        target.uid,
+        Object.keys(claims).length ? claims : null,
+      ),
+      revokeTokens: () => auth.revokeRefreshTokens(target.uid),
+      writeApplied: () => writeAudit(db, {
+        action: 'role.set.applied',
+        actor: caller.uid,
+        targetUid: target.uid,
+        detail: 'Staff role change applied and refresh tokens revoked',
+        metadata: { role: body.role, vehicleId: body.role === 'responder' ? body.vehicleId : null },
+      }),
     });
   } catch (error) {
     const errorName = error instanceof Error ? error.name : 'UnknownError';
