@@ -37,6 +37,30 @@ describe('incident feed privacy and failure handling', () => {
     expect(localStorage.getItem('firewatch_incidents_cache_v1')).toBeNull();
   });
 
+  it('labels cached snapshots stale even when the browser is online', async () => {
+    const originalOnline = Object.getOwnPropertyDescriptor(navigator, 'onLine');
+    Object.defineProperty(navigator, 'onLine', { configurable: true, value: true });
+    mockedOnSnapshot.mockImplementation(((...args: unknown[]) => {
+      const onData = args[1] as ((snapshot: unknown) => void) | undefined;
+      onData?.({
+        docs: [{ id: 'cached-synthetic-incident', data: () => ({}) }],
+        metadata: { fromCache: true },
+      });
+      return vi.fn();
+    }) as never);
+
+    try {
+      const { result, unmount } = renderHook(() => useIncidents());
+
+      await waitFor(() => expect(result.current.status).toBe('stale'));
+      expect(result.current.stale).toBe(true);
+      unmount();
+    } finally {
+      if (originalOnline) Object.defineProperty(navigator, 'onLine', originalOnline);
+      else Reflect.deleteProperty(navigator, 'onLine');
+    }
+  });
+
   it('does not persist incident snapshots in localStorage', async () => {
     const setItem = vi.spyOn(Storage.prototype, 'setItem');
     mockedOnSnapshot.mockImplementation(((...args: unknown[]) => {
