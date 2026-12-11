@@ -9,18 +9,23 @@
 - The application SOS panel has a separate change that renders an unavailable state and does not subscribe to or query the SOS table.
 - These repository changes do not prove that the migration has been applied to any hosted Supabase project. Verify the migration history and effective grants/policies in the actual project before any production use.
 
-## Firestore rules: critical
+## Firestore rules: fail-closed containment
 
-The current `firestore.rules` file is not suitable for production. It allows public reads on operational collections including incidents, vehicles, alerts, emergency services, dispatches and audit logs. It also permits broad writes by any signed-in account on several collections.
+The Phase 1 branch's active `firestore.rules` and `firestore.rules.proposed` now deny all browser reads and writes across operational collections and unknown collections. This intentionally blocks client access until a station/record ownership model and trusted server-side operational API have been independently reviewed.
 
-`firestore.rules.proposed` is a stricter draft using Firebase custom claims. It is not a verified drop-in replacement. Before adopting it:
-1. Run Firebase Emulator Suite rules tests for anonymous, ordinary authenticated, viewer, responder, dispatcher and admin identities.
-2. Exercise every real client workflow against the proposed rules, including incident lifecycle transitions, vehicle GPS updates, alerts, dispatch approval, audit writes and emergency contacts.
-3. Confirm all trusted backend writers use Admin SDK credentials held only in server-side secret storage.
-4. Verify no client can assign or alter custom claims.
-5. Confirm the production Firebase project and deployed rules version independently.
+This is a safe containment posture, not a completed production authorization model. It means the browser cannot use Firestore for operational dashboards, contacts, audit reads, dispatch, vehicle telemetry, or incident updates. Trusted Admin SDK services bypass Firestore rules and must enforce caller authentication and authorization independently.
 
-Do not publish either rules file merely because it exists in the repository.
+The emulator suite exercises synthetic anonymous, unroled, unverified, viewer, responder, dispatcher, and admin identities and verifies that all browser access is denied. The suite also checks incident creation, dispatch mutation, forged audit writes, and unknown collections.
+
+Before any selective access is restored:
+1. Define record ownership and station boundaries for every collection.
+2. Specify server-owned role assignment and trusted backend operations.
+3. Add explicit allow/deny tests for every role and collection, including cross-station isolation.
+4. Keep audit creation server-only and test forged-client attempts.
+5. Run emulator and isolated staging integration tests with synthetic data.
+6. Have the Firebase project owner independently verify the project ID and deployed rules before any reviewed deployment.
+
+The hosted Firebase project's deployed rules have not been independently verified in this work session. Do not deploy or weaken the deny-all rules merely to make the browser UI appear functional.
 
 ## SOS and dispatch safety
 
