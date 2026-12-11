@@ -89,3 +89,27 @@ Deno.test('concurrent submissions of the same key admit exactly one request', as
   assert(outcomes.filter(Boolean).length === 1, 'exactly one concurrent request must be admitted');
   assert(records.size === 1, 'only one idempotency record may exist');
 });
+
+
+Deno.test('rejects reuse of a request ID with a different payload', async () => {
+  const records = new Map<string, unknown>();
+  const db = {
+    async runTransaction<T>(work: (tx: {
+      get: (key: string) => Promise<{ exists: boolean }>;
+      create: (key: string, value: unknown) => void;
+    }) => Promise<T>): Promise<T> {
+      return work({
+        get: async (key) => ({ exists: records.has(key) }),
+        create: (key, value) => { records.set(key, value); },
+      });
+    },
+  };
+  assert(await claimIdempotencyKey(db, 'admin-a/request-payload', {
+    actorUid: 'admin-a', targetUid: 'staff-a', requestedRole: 'viewer',
+  }), 'initial payload must be admitted');
+  assert(!(await claimIdempotencyKey(db, 'admin-a/request-payload', {
+    actorUid: 'admin-a', targetUid: 'staff-b', requestedRole: 'dispatcher',
+  })), 'same key with altered payload must be rejected');
+  const saved = records.get('admin-a/request-payload') as { targetUid: string; requestedRole: string };
+  assert(saved.targetUid === 'staff-a' && saved.requestedRole === 'viewer', 'original payload must remain unchanged');
+});
