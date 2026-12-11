@@ -87,3 +87,14 @@ The latest implementation validation at `4663be70dc2996866b7c062b1d6b8f37a510e58
 - Firestore emulator and Supabase Edge policy workflows now also run on pushes to the Phase 1 working branch, in addition to their existing PR/main triggers.
 - Supabase Edge policy job has a 15-minute job limit.
 - These workflow-control changes are committed on the Phase 1 branch. Their own exact-head workflow runs must be confirmed before acceptance.
+
+
+## Supabase Edge endpoint policy matrix
+
+- Added `supabase/functions/_shared/edgeFunctionPolicy.ts` as the single source of truth for endpoint role allowlists and per-user rate limits.
+- Updated all five Firebase-authenticated Edge endpoints to consume the central policy rather than duplicating role/quota literals in handlers.
+- `fetch-firms-fires` remains restricted to dispatcher/admin and capped at four requests per minute. Route, route-matrix, nearby-emergency-services and translation endpoints retain their existing role set and respective quotas.
+- Unknown endpoint names have no policy and fail closed in the policy lookup.
+- Added Deno tests for policy completeness, bounded quotas, supported roles, the FIRMS restriction, and unknown-endpoint denial.
+- The Edge policy workflow now type-checks the policy module and runs the new policy-matrix test.
+- This is repository-level policy and test coverage; it does not verify hosted Supabase configuration, gateway deployment state, external provider credentials, or live provider behavior.
