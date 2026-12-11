@@ -10,5 +10,10 @@
     "forceConsistentCasingInFileNames": true,
     "types": []
   },
-  "include": ["functions/src/**/*.ts"]
+  "include": [
+    "functions/src/**/*.ts"
+  ],
+  "exclude": [
+    "functions/src/index.ts"
+  ]
 }
