@@ -1,0 +1,147 @@
+# Firestore authorization and ownership model
+
+**Status:** proposed security architecture; not deployed and not an authorization implementation.
+**Current enforcement:** `firestore.rules` remains deny-all for browser clients.
+**Data policy:** synthetic fixtures only until a separate owner-approved staging environment exists.
+
+## 1. Security boundary
+
+The browser is an untrusted presentation client. A Firebase custom claim, hidden button, route guard, document ID, or client-supplied actor field is not sufficient proof of record ownership.
+
+Before any future operational API is enabled, the trusted server must:
+
+1. Verify the Firebase ID token with signature, issuer, audience, expiry, and revocation checks.
+2. Reject anonymous identities, disabled users, and unverified email identities where staff email verification is required.
+3. Read the canonical staff membership from server-controlled Firestore data. Do not trust a client-supplied role, organization, station, vehicle, or actor UID.
+4. Require an active membership and a recognized role. Unknown, missing, suspended, or stale membership fails closed.
+5. Resolve the target record and its organization/station scope on the server, then apply the operation-specific permission below.
+6. Validate allowed fields and lifecycle transitions; reject mass assignment and immutable-field changes.
+7. Commit the state change and its audit event together in a Firestore transaction where both are Firestore writes. If an external side effect is ever authorized, use an idempotent outbox workflow and never claim that a Firestore transaction also committed the external operation.
+8. Return only the minimum fields needed by the caller. Do not expose broad collection scans.
+
+Firebase Admin SDK bypasses Firestore Security Rules. Every privileged server handler must implement this authorization independently. The current application has no approved trusted operational API, so this model does not grant access today.
+
+## 2. Ownership data model
+
+Every operational record must carry immutable server-assigned scope fields:
+
+- `organizationId`: the owning fire-service organization/tenant.
+- `stationId`: the station responsible for the record, where station-scoped.
+- `createdByUid`: Firebase UID of the authenticated creator, set by the server rather than accepted from the request.
+- `createdAt` and `updatedAt`: server timestamps.
+- `schemaVersion`: explicit record schema version.
+
+Proposed server-managed membership documents:
+
+- `organizations/{organizationId}`: organization metadata and lifecycle state.
+- `organizations/{organizationId}/staff/{uid}`: active/suspended membership, organization-scoped role, and optional allowed station IDs.
+- `organizations/{organizationId}/stations/{stationId}`: station metadata.
+- `organizations/{organizationId}/stations/{stationId}/members/{uid}`: explicit active station membership when station-scoped membership is required.
+
+Membership and organization records are written only by a separately authorized administration service. Clients cannot create or edit their own role, organization membership, station membership, or suspension state.
+
+Custom claims may contain only compact identity hints such as a coarse role and authorization version. The server must re-read canonical membership for every privileged operation; station membership must not be trusted from a long-lived token claim.
+
+### Required record scope
+
+| Collection | Required ownership fields | Additional constraints |
+|---|---|---|
+| incidents | organizationId, stationId | station assignment is server-controlled; source provenance remains separate from ownership |
+| stations | organizationId | station ID is canonical; verification and operational status are server-maintained |
+| vehicles | organizationId, stationId | vehicle assignment and device identity are server-controlled |
+| alerts | organizationId, stationId, incidentId | must reference an incident in the same organization and station |
+| dispatches | organizationId, stationId, incidentId | server verifies all references and permitted state transition |
+| emergencyServices | organizationId or explicit public-cache classification | do not mix public directory data with private operational records |
+| sources | organizationId where privately curated; otherwise explicit public-source classification | ingestion identity and provenance are server-controlled |
+| auditLogs | organizationId, actorUid, entity scope | append-only; server-generated actor and timestamp; no client reads/writes by default |
+| emergencyContacts / SOS | organizationId and subject ownership | disabled until separate privacy, consent, retention, and operational review |
+
+Legacy records without a valid organization/station scope are quarantined from operational queries. Do not infer ownership from a display name, geographic proximity, client-supplied station label, or document ID.
+
+## 3. Role and scope matrix
+
+All permissions below are **proposed server API permissions**, not current Firestore client permissions.
+
+| Operation | Viewer | Responder | Dispatcher | Organization admin |
+|---|---:|---:|---:|---:|
+| Read organization directory | limited | limited | limited | yes |
+| Read station metadata | assigned stations | assigned stations | assigned stations | organization-wide |
+| Read incidents | assigned station(s), redacted fields | assigned station(s) | assigned station(s) | organization-wide |
+| Read assigned incident detail | if separately granted | assigned incidents | assigned station(s) | organization-wide |
+| Submit incident report | no | proposed, validated intake only | proposed, validated intake only | yes |
+| Change incident lifecycle | no | request permitted transitions for assigned incidents only | authorize only explicitly permitted transitions | oversight; no silent state rewrite |
+| Create dispatch request | no | request only for assigned station/incident | yes, within assigned station(s) | organization-wide oversight |
+| Approve/reject dispatch | no | no | yes, within assigned station(s) | emergency override only if separately specified and audited |
+| Update vehicle telemetry | no | device-bound vehicle only through trusted ingestion | no manual arbitrary location edits | no manual arbitrary location edits |
+| Manage station membership | no | no | no | yes, within own organization |
+| Assign organization roles | no | no | no | yes, within own organization; separate re-authentication and audit required |
+| Read audit events | no by default | no by default | scoped operational summaries only if approved | organization-scoped audit access |
+| Write audit events | never | never | never | never; server only |
+
+An organization admin is not a global platform administrator. No role may cross an organization boundary. Cross-station incident transfer must be an explicit server-side workflow that validates both stations, records the prior and new scope, and emits an immutable audit event.
+
+## 4. Operation-specific invariants
+
+### Incident reads and transitions
+- A viewer/responder/dispatcher can access only records in an active organization and station membership scope.
+- A responder's incident write path must verify active assignment and allowed transition from the current server-read state. A client cannot set `status`, `stationId`, `organizationId`, verification flags, severity provenance, audit fields, or dispatch outcome directly.
+- Unknown or legacy lifecycle states are non-actionable until reconciled by an authorized server workflow.
+- The current UI lifecycle controls remain read-only.
+
+### Dispatch
+- A dispatch request must reference an existing incident and station in the same organization. A vehicle, if present, must belong to that station and be eligible under server-validated state.
+- Dispatcher authority is checked against the target station, not just a global dispatcher claim.
+- Approve/reject operations re-read the dispatch and incident inside a transaction, validate the current state, and append an audit event. Replayed requests are rejected using a caller-scoped idempotency key.
+- No external emergency-service handoff is implied by an internal dispatch record.
+
+### Vehicles
+- A vehicle telemetry identity is bound server-side to one vehicle and station. The client cannot choose a different vehicle ID, station ID, or assigned incident in a location update.
+- Telemetry must be timestamped, bounded, replay-resistant, and auditable. Stale or malformed fixes are not treated as current location.
+- Browser clients cannot directly write vehicle documents.
+
+### Audit
+- Actor UID, role, organization, station scope, timestamp, request ID, and target record are derived or validated by the server.
+- Clients cannot submit audit actor identity or create, update, or delete audit documents.
+- Audit failures block the associated privileged mutation or leave an explicit reconciliation state; they must never be reported as successful.
+
+## 5. Firestore Rules strategy
+
+The active rules remain:
+
+- deny all client reads and writes for every collection and nested path;
+- deny unknown collections by default;
+- do not add broad role-based read rules;
+- do not rely on UI checks or custom claims alone to establish station ownership.
+
+A future rules change requires a separate reviewed implementation and emulator evidence for every collection, role, organization boundary, station boundary, nested collection, and mutation. If all operational access is mediated through trusted server APIs, keeping operational collections inaccessible to browsers is the preferred initial posture.
+
+## 6. Required negative and positive tests before implementation
+
+The current emulator suite tests the deny-all containment state. The following matrix is required before any access is restored:
+
+- active member can read an in-scope record only through the approved API;
+- inactive/suspended member is denied even with an otherwise valid token;
+- same role in another station is denied;
+- same role in another organization is denied;
+- client cannot forge organizationId, stationId, createdByUid, role, assignment, verification, or audit actor;
+- responder cannot approve dispatch or update an unassigned vehicle;
+- dispatcher cannot approve a dispatch belonging to another station;
+- organization admin cannot access another organization;
+- unknown roles, missing membership, deleted membership, stale authorization version, and missing record scope are denied;
+- nested documents inherit the same ownership boundary;
+- audit creation and state mutation fail together or enter a visible reconciliation state;
+- duplicate and concurrent mutation requests are idempotently rejected.
+
+Tests must use synthetic organizations, stations, staff UIDs, incidents, vehicles, and dispatches. A passing policy unit test is not a substitute for Firebase Auth/Firestore emulator integration tests of the actual server implementation.
+
+## 7. Decisions required before implementation
+
+The product owner must confirm, in a later design review:
+
+1. Whether one staff account may belong to multiple organizations.
+2. Whether a responder may be assigned to multiple stations or only one active station at a time.
+3. Whether organization admins can transfer incidents between stations, and what second-person approval is required.
+4. Which incident fields are visible to viewers versus responders and dispatchers.
+5. Whether emergency contacts/SOS are in scope at all, and the privacy/consent/retention model if they are.
+
+Until these decisions and the trusted server implementation are complete, keep the deny-all rules and non-operational demo boundary unchanged.
