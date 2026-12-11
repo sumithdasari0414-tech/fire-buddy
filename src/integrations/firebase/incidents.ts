@@ -91,7 +91,7 @@ export function mapFirestoreIncident(doc: FirestoreIncident): Incident {
   // explicit provenance flag and must not present this fallback as a verified rating.
   const severity = (severityVerified ? rawSeverity : "medium") as Incident["severity"];
 
-  const rawStatus = asString(doc["status"], "unverified").toLowerCase().replace(/[\s-]+/g, "_");
+  const rawStatus = asString(doc["status"]).toLowerCase().replace(/[\s-]+/g, "_");
   // Legacy / provider wording mapped onto the responder lifecycle.
   const statusAliases: Record<string, Incident["status"]> = {
     active: "unverified",
@@ -102,6 +102,9 @@ export function mapFirestoreIncident(doc: FirestoreIncident): Incident {
     closed: "resolved",
     contained: "resolved",
   };
+  const knownLifecycleValues = ["unverified", "acknowledged", "verified", "dispatch_ready", "dispatched", "en_route", "arrived", "resolved"];
+  const statusVerified = rawStatus.length > 0
+    && (Object.prototype.hasOwnProperty.call(statusAliases, rawStatus) || knownLifecycleValues.includes(rawStatus));
   const status: Incident["status"] = statusAliases[rawStatus] ?? asLifecycle(rawStatus, "unverified");
 
   const incidentDate = asTimestamp(doc["incident date"]) ?? asTimestamp(doc["created at"]);
