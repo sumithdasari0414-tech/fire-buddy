@@ -248,3 +248,7 @@ The Firestore/Auth emulator workflow now also builds and starts the Firebase Fun
 ### App Check enforcement
 
 The deployed `getMyStaffContext` callable now requires Firebase App Check. The local Functions emulator explicitly disables App Check enforcement for deterministic synthetic integration tests. The browser client initializes App Check with a ReCaptcha v3 site key supplied through `VITE_FIREBASE_APP_CHECK_SITE_KEY`, only when an explicitly configured Firebase backend is enabled. No site key is committed. A deployed environment without a valid App Check client configuration will fail closed rather than silently accept unverified calls. App Check provider registration and environment-specific site-key configuration remain operator-controlled prerequisites; no hosted settings were changed.
+
+### Frontend staff-context client
+
+Added `src/integrations/firebase/staffContext.ts` as a narrow callable client. It requires explicit staging backend configuration and an authenticated Firebase user, invokes only `getMyStaffContext` through the Firebase Functions SDK (which supplies the user's current ID token), and verifies that the returned UID matches the signed-in user. The response parser in `staffContextContract.ts` validates role and station scope, caps station entries, rejects duplicates, and strips unrecognized fields. This wrapper is not yet wired into application navigation or role-sensitive UI; that must wait until the authentication screens and UX flow are reviewed.
