@@ -85,6 +85,16 @@ describe("Firestore incident mapping", () => {
     expect(mapped.falseAlarmScore).toBeNull();
     expect(mapped.spreadPrediction).toBe("unknown");
   });
+  it("does not convert missing or partial injury/death counts into zero impact", () => {
+    const missing = mapFirestoreIncident({ id: "missing-impact" });
+    const partial = mapFirestoreIncident({ id: "partial-impact", injuries: 2 });
+    const complete = mapFirestoreIncident({ id: "complete-impact", injuries: 2, deaths: 1 });
+    expect(missing.humansDetected).toBeNull();
+    expect(partial.humansDetected).toBeNull();
+    expect(complete.humansDetected).toBe(3);
+    expect(missing.aiRecommendation).toContain("Injuries: not reported, deaths: not reported");
+    expect(partial.aiRecommendation).toContain("Injuries: 2, deaths: not reported");
+  });
 });
 
 describe("vehicle telemetry validation", () => {
