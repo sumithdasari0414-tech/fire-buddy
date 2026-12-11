@@ -73,3 +73,7 @@ The Firestore emulator containment suite has been expanded to test unauthenticat
 ## Dispatch record integrity
 
 The dispatch read model now carries explicit status and required-reference provenance. Unknown/missing status values cannot be mistaken for a pending approval, malformed ownership references are flagged, and invalid coordinates are excluded. The external submission seam requires positive provenance flags as well as an approved status. This remains client-side defensive validation only: it does not establish record ownership, validate incident/station existence, or replace the future trusted server authorization layer. No dispatch provider or operational write path has been enabled.
+
+## Vehicle telemetry and audit integrity
+
+Vehicle read models now distinguish explicit coordinate provenance, recognized lifecycle status, syntactically present station/incident references, and telemetry freshness. The five-minute freshness window is a provisional presentation threshold only. Audit mapping flags structural completeness without asserting actor authenticity or tamper resistance. These client-side checks do not establish station ownership, cross-record consistency, or immutable audit storage; those require trusted server-side enforcement and review. Browser writes remain blocked.
