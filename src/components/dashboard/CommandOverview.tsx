@@ -5,8 +5,7 @@ import { useIncidents } from '@/hooks/useIncidents';
 import { IncidentsLoading, IncidentsError, IncidentsEmpty } from './IncidentsDataState';
 import { StatusBadge } from './StatusBadge';
 import { IncidentMap } from './IncidentMap';
-import { SosEmergencyButton } from './SosEmergencyButton';
-import { Flame, Truck, Bell, Shield, Phone, MapPin, Activity, Zap, Camera, Building, FileText, Navigation } from 'lucide-react';
+import { Flame, Truck, Bell, Shield, Phone, MapPin, Activity, Camera, Building, FileText, Navigation } from 'lucide-react';
 
 function StatCard({ icon: Icon, label, value, sub, variant }: {
   icon: React.ElementType; label: string; value: string | number; sub: string;
@@ -51,27 +50,23 @@ export function CommandOverview({ onSelectIncident, onNavigate }: {
         <div>
           <h1 className="text-lg font-bold tracking-tight flex items-center gap-2">
             <Flame className="w-5 h-5 text-primary" />
-            FIREWATCH — {cityConfig.name.toUpperCase()} COMMAND
+            FIREBUDDY — {cityConfig.name.toUpperCase()} DEMO VIEW
           </h1>
           <p className="text-xs text-muted-foreground font-mono mt-0.5">
-            {new Date().toLocaleString()} — {cityConfig.state.toUpperCase()} · ALL SYSTEMS OPERATIONAL
+            {new Date().toLocaleString()} — {cityConfig.state.toUpperCase()} · DEMONSTRATION DATA ONLY
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <SosEmergencyButton />
-          <StatusBadge variant="critical" pulse>LIVE</StatusBadge>
-          <div className="hidden sm:flex items-center gap-1 px-2 py-1 bg-success/10 rounded text-[10px] font-mono text-success">
-            <Zap className="w-3 h-3" /> 24/7 MONITORING
-          </div>
+          <span className="rounded border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-[10px] font-mono font-semibold text-amber-300">DEMO VIEW · NOT LIVE</span>
         </div>
       </div>
 
       <div className="p-4 space-y-4">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <StatCard icon={Flame} label="Active Incidents" value={incidentsLoading ? '…' : incidentsError ? '!' : activeIncidents} sub={incidentsError ? 'Data unavailable' : `${incidents.length} total today`} variant="critical" />
-          <StatCard icon={Truck} label="Deployed Units" value={vehiclesError ? '!' : deployedVehicles} sub={vehiclesError ? 'Fleet feed unavailable' : `${vehicles.length} registered units`} variant="warning" />
-          <StatCard icon={Bell} label="Unread Alerts" value={unreadAlerts} sub={`${notifications.length} total`} variant="info" />
-          <StatCard icon={Shield} label="Live GPS Units" value={vehicles.filter(v => v.location).length} sub="Reporting real position" variant="success" />
+          <StatCard icon={Flame} label="Sample Incidents" value={incidentsLoading ? '…' : incidentsError ? '!' : activeIncidents} sub={incidentsError ? 'Demo feed unavailable' : 'Unverified demonstration data'} variant="critical" />
+          <StatCard icon={Truck} label="Sample Units" value={vehiclesError ? '!' : deployedVehicles} sub={vehiclesError ? 'Demo feed unavailable' : 'Illustrative only · not deployed'} variant="warning" />
+          <StatCard icon={Bell} label="Sample Alerts" value={unreadAlerts} sub={`${notifications.length} illustrative items`} variant="info" />
+          <StatCard icon={Shield} label="Sample Map Markers" value={vehicles.filter(v => v.location).length} sub="Illustrative positions · not GPS" variant="success" />
         </div>
 
         <div className="rounded-lg border border-border overflow-hidden" style={{ height: '340px' }}>
