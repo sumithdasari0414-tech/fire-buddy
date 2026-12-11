@@ -44,12 +44,14 @@ function pick(data: Record<string, unknown>, ...keys: string[]): unknown {
   return undefined;
 }
 
-function asStatus(raw: unknown): VerifiedStation['status'] {
-  const v = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
-  return v === 'busy' || v === 'offline' ? v : 'operational';
+function asStatus(raw: unknown): VerifiedStation['status'] | null {
+  if (typeof raw !== 'string') return null;
+  const v = raw.trim().toLowerCase();
+  return v === 'operational' || v === 'busy' || v === 'offline' ? v : null;
 }
 
 function asNum(raw: unknown): number | null {
+  if (typeof raw !== 'number' && (typeof raw !== 'string' || raw.trim() === '')) return null;
   const n = Number(raw);
   return Number.isFinite(n) ? n : null;
 }
@@ -65,19 +67,34 @@ export function mapStation(id: string, data: Record<string, unknown>): VerifiedS
     lat = asNum(pick(data, 'latitude', 'lat'));
     lng = asNum(pick(data, 'longitude', 'lng'));
   }
-  // A station without real coordinates cannot be routed to — drop it.
-  if (lat === null || lng === null || (lat === 0 && lng === 0)) return null;
+  // Require explicit verification, a recognized status and valid coordinates.
+  // Missing fields must never be interpreted as operational/verified defaults.
+  const status = asStatus(pick(data, 'status'));
+  if (
+    pick(data, 'verified') !== true ||
+    status === null ||
+    lat === null ||
+    lng === null ||
+    lat < -90 ||
+    lat > 90 ||
+    lng < -180 ||
+    lng > 180 ||
+    (lat === 0 && lng === 0)
+  ) return null;
+
+  const name = pick(data, 'name', 'station name');
+  if (typeof name !== 'string' || !name.trim()) return null;
 
   return {
     id,
-    name: (pick(data, 'name', 'station name') as string) || id,
+    name: name.trim(),
     location: { lat, lng },
     address: (pick(data, 'address') as string) || '—',
     phone: (pick(data, 'phone', 'contact') as string) || '—',
     engines: asNum(pick(data, 'engines')),
     ambulances: asNum(pick(data, 'ambulances')),
-    status: asStatus(pick(data, 'status')),
-    verified: pick(data, 'verified') !== false,
+    status,
+    verified: true,
   };
 }
 
