@@ -57,7 +57,7 @@ describe('Firebase reads and authentication fail closed without explicit configu
     subscribeContacts('   ', onData, onError);
 
     expect(onError).toHaveBeenCalledWith(expect.objectContaining({
-      message: 'Firebase is not configured',
+      message: 'A signed-in account is required',
     }));
     expect(firestore.onSnapshot).not.toHaveBeenCalled();
   });
