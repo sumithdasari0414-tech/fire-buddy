@@ -17,7 +17,7 @@ export interface OperationalResourceRepository {
 }
 
 export type OperationalResourceResolution =
-  | { found: true; collection: OperationalResourceCollection; resourceId: string; organizationId: string; stationId: string | null }
+  | { found: true; collection: OperationalResourceCollection; resourceId: string; organizationId: string; stationId: string | null; data: Record<string, unknown> }
   | { found: false; reason: 'resource_id_invalid' | 'resource_type_invalid' | 'resource_not_found' | 'resource_document_invalid' | 'resource_lookup_failed' };
 
 const allowedCollections: readonly string[] = OPERATIONAL_RESOURCE_COLLECTIONS;
@@ -33,8 +33,9 @@ function boundedId(value: unknown): value is string {
 }
 
 /**
- * The collection and document ID are identifiers only. Ownership is read from
- * the canonical document; malformed or legacy records are deliberately denied.
+ * Returns the exact server-read data snapshot alongside its verified ownership
+ * scope. Callers must project a minimal DTO from this same snapshot to avoid a
+ * second read and a time-of-check/time-of-use gap.
  */
 export async function resolveOperationalResourceScope(
   collection: string,
@@ -56,8 +57,6 @@ export async function resolveOperationalResourceScope(
   const data = record(document.data);
   if (!data || !boundedId(data.organizationId)) return { found: false, reason: 'resource_document_invalid' };
 
-  // A station document is itself the station scope. Other resource records
-  // must carry an explicit stationId; no geographic or display-name inference.
   const stationId = collection === 'stations' ? resourceId : data.stationId;
   if (!boundedId(stationId)) return { found: false, reason: 'resource_document_invalid' };
 
@@ -67,5 +66,6 @@ export async function resolveOperationalResourceScope(
     resourceId,
     organizationId: data.organizationId,
     stationId,
+    data,
   };
 }
