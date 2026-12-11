@@ -274,3 +274,12 @@ This is a reusable authorization foundation only. No incident, dispatch, vehicle
 - Audit timestamps are written with Firestore `FieldValue.serverTimestamp()`.
 - The emulator integration script now checks successful joint commit and verifies that duplicate audit creation aborts the retried mutation.
 - The adapter is not yet used by an operational callable. Authorization must be completed before invoking it; the mutation callback must complete all transaction reads before writes. No operational mutation endpoint has been enabled.
+
+## 10. Read-only incident summary callable (implemented; exact-head verification pending)
+
+- Exported `getAuthorizedIncidentSummary`, which authenticates a verified Firebase user, resolves canonical staff membership, and checks organization and station scope from the server-read incident document before returning data.
+- The endpoint accepts only an incident ID; it does not accept caller-selected identity, role, organization, or station.
+- Its DTO is allowlisted to incident ID, bounded title, city, recognized severity/status values, and a valid incident timestamp. It excludes exact coordinates, street address, caller/contact details, descriptions, impact counts, and raw ownership fields.
+- The same server-read resource snapshot used for ownership validation is used for DTO projection, avoiding a second resource read and its associated time-of-check/time-of-use gap.
+- Emulator coverage now exercises an authorized read, cross-station denial, unscoped-record denial, and exclusion of private fields.
+- This is repository code only. It is not deployed or connected to the browser UI; App Check and staging prerequisites remain outstanding. Firestore browser rules remain deny-all.
