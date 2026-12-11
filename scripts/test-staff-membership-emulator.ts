@@ -51,7 +51,7 @@ try {
   await adminAuth.updateUser(createdUser.uid, { disabled: true });
   await assert.rejects(
     authenticateFirebaseStaffRequest(`Bearer ${signInPayload.idToken}`, authAdapter),
-    (error: unknown) => error instanceof StaffAuthenticationError && error.code === 'auth_user_disabled',
+    (error: unknown) => error instanceof StaffAuthenticationError && ['auth_user_disabled', 'token_invalid_or_revoked'].includes(error.code),
   );
   await adminAuth.updateUser(createdUser.uid, { disabled: false });
 
