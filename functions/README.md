@@ -66,3 +66,8 @@ A read-only callable for a single incident summary. It requires a verified staff
 ## `getAuthorizedStationSummary`
 
 Read-only station directory callable. It requires verified staff authentication, resolves canonical membership server-side, and authorizes against the station document's organization and document ID. The response includes only station ID, bounded name and city. Coordinates, addresses, contact details, staffing information and raw fields are excluded. Synthetic emulator coverage exercises the allowed and cross-organization-denied cases. The endpoint is not deployed or wired into the UI.
+
+
+## `getAuthorizedVehicleSummary`
+
+Read-only vehicle directory callable. It requires verified staff authentication, resolves canonical membership server-side, and authorizes the vehicle against server-read organization and station scope. The response contains only vehicle ID, bounded display label and normalized status. It excludes live location, crew, route, dispatch assignment, contacts and raw document fields. Unknown statuses are represented as `unknown`. Synthetic emulator coverage exercises allowed access, privacy minimization and cross-station denial. The endpoint is not deployed or wired into the UI.
