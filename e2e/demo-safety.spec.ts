@@ -25,6 +25,30 @@ test('home page identifies FireBuddy as a non-operational demo', async ({ page }
   await expect(page.getByRole('button', { name: /RETRY/i })).toHaveCount(0);
 });
 
+test('public map preview does not request live route calculations', async ({ page }) => {
+  const routeRequests: string[] = [];
+  page.on('request', request => {
+    if (/functions\/v1\/compute-route|compute-route/.test(request.url())) routeRequests.push(request.url());
+  });
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('button', { name: 'Map Preview' }).click();
+  await expect(page.getByText(/Illustrative positions only — not a live operational map/i)).toBeVisible();
+  expect(routeRequests).toEqual([]);
+});
+
+test('public dashboard does not start automatic NASA FIRMS ingestion', async ({ page }) => {
+  const ingestionRequests: string[] = [];
+  page.on('request', request => {
+    if (/functions\/v1\/fetch-firms-fires|fetch-firms-fires/.test(request.url())) ingestionRequests.push(request.url());
+  });
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('button', { name: /^SYNC$/ })).toHaveCount(0);
+  await expect(page.getByText(/NASA FIRMS VIIRS — syncing/i)).toHaveCount(0);
+  expect(ingestionRequests).toEqual([]);
+});
+
 test('map interface is labelled as a preview, not live operations', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   await page.getByRole('button', { name: 'Map Preview' }).click();
