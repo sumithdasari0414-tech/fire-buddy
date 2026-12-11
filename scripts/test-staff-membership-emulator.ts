@@ -39,6 +39,21 @@ async function callIncidentSummary(idToken: string, incidentId: string) {
 }
 
 
+
+async function callVehicleSummary(idToken: string, vehicleId: string) {
+  return fetch(
+    'http://127.0.0.1:5001/demo-firebuddy-rules/us-central1/getAuthorizedVehicleSummary',
+    {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({ data: { vehicleId } }),
+    },
+  );
+}
+
 async function callStationSummary(idToken: string, stationId: string) {
   return fetch(
     'http://127.0.0.1:5001/demo-firebuddy-rules/us-central1/getAuthorizedStationSummary',
@@ -210,6 +225,37 @@ try {
   assert.equal(crossOrganizationStation.status, 403, 'Cross-organization station access must be denied');
   await stationRef.delete();
 
+
+  // Read-only vehicle summary: expose only bounded label and normalized status.
+  const vehicleRef = db.collection('vehicles').doc('vehicle-test');
+  await vehicleRef.set({
+    organizationId: orgA,
+    stationId: 'station-test',
+    label: 'Synthetic Engine 4',
+    status: 'available',
+    latitude: 18.5,
+    longitude: 73.8,
+    crew: ['private crew'],
+    driverPhone: '+100000000',
+    route: ['private route'],
+    assignment: 'private dispatch assignment',
+  });
+  const allowedVehicle = await callVehicleSummary(signInPayload.idToken, 'vehicle-test');
+  assert.equal(allowedVehicle.status, 200, 'Assigned station membership should permit vehicle summary');
+  const vehiclePayload = await allowedVehicle.json() as { result?: Record<string, unknown> };
+  assert.deepEqual(vehiclePayload.result, {
+    id: 'vehicle-test',
+    label: 'Synthetic Engine 4',
+    status: 'available',
+  }, 'Callable must return only the allowlisted vehicle DTO');
+  assert.equal('latitude' in (vehiclePayload.result ?? {}), false);
+  assert.equal('crew' in (vehiclePayload.result ?? {}), false);
+
+  await vehicleRef.update({ stationId: 'station-not-assigned' });
+  const crossStationVehicle = await callVehicleSummary(signInPayload.idToken, 'vehicle-test');
+  assert.equal(crossStationVehicle.status, 403, 'Cross-station vehicle access must be denied');
+  await vehicleRef.delete();
+
   await db.doc(pathB).set(membership(orgB));
   const ambiguousCallable = await callStaffContext(signInPayload.idToken);
   assert.equal(ambiguousCallable.status, 403, 'Callable must deny ambiguous memberships');
@@ -271,6 +317,7 @@ try {
 } finally {
   await db.collection('incidents').where('title', '==', 'Synthetic warehouse fire').get().then(snapshot => Promise.all(snapshot.docs.map(doc => doc.ref.delete()))).catch(() => undefined);
   await db.collection('stations').doc('station-test').delete().catch(() => undefined);
+  await db.collection('vehicles').doc('vehicle-test').delete().catch(() => undefined);
   await db.doc(pathA).delete().catch(() => undefined);
   await db.doc(pathB).delete().catch(() => undefined);
   if (authUid) await adminAuth.deleteUser(authUid).catch(() => undefined);
