@@ -132,6 +132,7 @@ export function mapFirestoreIncident(doc: FirestoreIncident): Incident {
     reportedAt: relativeTime(incidentDate),
     timestamp: formatTimestamp(incidentDate),
     status,
+    statusVerified,
     description: asString(doc["description"], title),
     falseAlarmScore: asOptionalPercent(doc["false alarm score"]),
     spreadPrediction: asSpreadPrediction(doc["spread prediction"] ?? doc["spreadPrediction"]),
