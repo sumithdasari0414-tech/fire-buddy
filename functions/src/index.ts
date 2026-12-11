@@ -10,6 +10,7 @@ import { FirebaseAdminOperationalResourceRepository } from './firebaseAdminOpera
 import { authorizeStaffForOperationalResource } from './operationalAuthorization';
 import { toPublicIncidentSummary } from './incidentSummary';
 import { toPublicStationSummary } from './stationSummary';
+import { toPublicVehicleSummary } from './vehicleSummary';
 import { resolveAuthenticatedStaffContext } from './staffContext';
 import { toPublicActiveStaffContext } from './staffContextResponse';
 
@@ -162,6 +163,57 @@ export const getAuthorizedStationSummary = onCall(
         throw new HttpsError('unauthenticated', 'A valid verified staff sign-in is required.');
       }
       throw new HttpsError('permission-denied', 'Station access could not be verified.');
+    }
+  },
+);
+
+
+/**
+ * Returns a minimal vehicle directory entry after server-side staff and
+ * resource-scope authorization. Live coordinates, crew, route, assignment,
+ * contact and raw operational fields are never returned.
+ */
+export const getAuthorizedVehicleSummary = onCall(
+  {
+    timeoutSeconds: 10,
+    maxInstances: 5,
+    enforceAppCheck: process.env.FUNCTIONS_EMULATOR !== 'true',
+  },
+  async (request) => {
+    const vehicleId = request.data && typeof request.data === 'object'
+      ? (request.data as Record<string, unknown>).vehicleId
+      : undefined;
+    if (typeof vehicleId !== 'string' || !vehicleId.trim() || vehicleId.length > 160) {
+      throw new HttpsError('invalid-argument', 'A valid vehicle ID is required.');
+    }
+
+    try {
+      const authenticated = await authenticateFirebaseStaffRequest(
+        request.rawRequest.headers.authorization,
+        auth,
+      );
+      const authorization = await authorizeStaffForOperationalResource({
+        identity: authenticated.identity,
+        authUserDisabled: authenticated.authUserDisabled,
+        collection: 'vehicles',
+        resourceId: vehicleId,
+        allowedRoles: ['viewer', 'responder', 'dispatcher', 'admin'],
+        membershipRepository: memberships,
+        resourceRepository: operationalResources,
+      });
+      if (!authorization.authorized) {
+        throw new HttpsError('permission-denied', 'Vehicle access is not permitted.');
+      }
+      return toPublicVehicleSummary(
+        authorization.resource.resourceId,
+        authorization.resource.data,
+      );
+    } catch (error) {
+      if (error instanceof HttpsError) throw error;
+      if (error instanceof StaffAuthenticationError) {
+        throw new HttpsError('unauthenticated', 'A valid verified staff sign-in is required.');
+      }
+      throw new HttpsError('permission-denied', 'Vehicle access could not be verified.');
     }
   },
 );
