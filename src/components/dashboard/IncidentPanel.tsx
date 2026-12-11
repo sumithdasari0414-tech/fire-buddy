@@ -79,8 +79,8 @@ function IncidentDetail({ incident, onBack }: { incident: Incident; onBack: () =
       <div>
         <div className="flex items-center justify-between mb-2">
           <span className="font-mono text-lg font-bold">{incident.id}</span>
-          <StatusBadge variant={incident.severity} pulse={incident.severity === 'critical'}>
-            {incident.severity}
+          <StatusBadge variant={incident.severityVerified === false ? 'warning' : incident.severity} pulse={incident.severityVerified !== false && incident.severity === 'critical'}>
+            {incident.severityVerified === false ? 'severity unverified' : incident.severity}
           </StatusBadge>
         </div>
         <p className="text-sm text-muted-foreground">{incident.description}</p>
