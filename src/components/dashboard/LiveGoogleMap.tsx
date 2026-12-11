@@ -1,31 +1,14 @@
-// Optional Google Maps rendering surface for the non-operational preview.
-// The public demo must not be interpreted as a live incident, fleet, or dispatch map.
+// Google Maps base-map preview only. This component deliberately does not
+// subscribe to incident, station, or vehicle feeds and does not request routes.
 import { useEffect, useRef, useState } from 'react';
 import { loadGoogleMaps } from '@/lib/googleMaps';
 import { getCityConfig } from '@/data/mockData';
-import { useIncidents } from '@/hooks/useIncidents';
-import { useVehicles } from '@/hooks/useVehicles';
-import { useStations } from '@/hooks/useStations';
-import { hasVerifiedCoordinates } from '@/lib/locationVerification';
 import { Loader2, AlertTriangle } from 'lucide-react';
 
-const vehicleIcons: Record<string, string> = {
-  fire_engine: '🚒',
-  ambulance: '🚑',
-  police: '🚓',
-  other: '🚐',
-};
-
-function cssVar(name: string, fallback: string) {
-  if (typeof window === 'undefined') return fallback;
-  const v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
-  return v ? `hsl(${v})` : fallback;
-}
-
 const darkStyle: google.maps.MapTypeStyle[] = [
-  { elementType: 'geometry', stylers: [{ color: '#0e0e11' }] },
-  { elementType: 'labels.text.stroke', stylers: [{ color: '#0e0e11' }] },
-  { elementType: 'labels.text.fill', stylers: [{ color: '#8a8a94' }] },
+  { elementType: 'geometry', stylers: [{ color: '#17171d' }] },
+  { elementType: 'labels.text.fill', stylers: [{ color: '#85858f' }] },
+  { elementType: 'labels.text.stroke', stylers: [{ color: '#17171d' }] },
   { featureType: 'poi', stylers: [{ visibility: 'off' }] },
   { featureType: 'transit', stylers: [{ visibility: 'off' }] },
   { featureType: 'road', elementType: 'geometry', stylers: [{ color: '#22222a' }] },
@@ -35,20 +18,13 @@ const darkStyle: google.maps.MapTypeStyle[] = [
   { featureType: 'administrative', elementType: 'geometry.stroke', stylers: [{ color: '#3a3a44' }] },
 ];
 
-export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: string) => void }) {
+export function LiveGoogleMap() {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
-  const markersRef = useRef<google.maps.Marker[]>([]);
-  const infoRef = useRef<google.maps.InfoWindow | null>(null);
   const [ready, setReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
-
-  const { incidents, loading, error } = useIncidents();
-  const { vehicles } = useVehicles();
-  const { stations } = useStations();
   const city = getCityConfig();
 
-  // Initialise the map once.
   useEffect(() => {
     let cancelled = false;
     loadGoogleMaps()
@@ -63,7 +39,6 @@ export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: st
           gestureHandling: 'greedy',
           clickableIcons: false,
         });
-        infoRef.current = new maps.InfoWindow();
         setReady(true);
       })
       .catch((err: unknown) => {
@@ -71,172 +46,36 @@ export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: st
       });
     return () => {
       cancelled = true;
+      mapRef.current = null;
     };
+    // Map is initialized once; city changes are handled below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Re-centre when the demo city selection changes.
   useEffect(() => {
-    if (ready && mapRef.current) mapRef.current.setCenter({ lat: city.center.lat, lng: city.center.lng });
-  }, [ready, city.center.lat, city.center.lng]);
-
-  // Render only explicitly verified coordinates; this view is still a demo preview.
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!ready || !map) return;
-    const maps = window.google.maps;
-
-    markersRef.current.forEach((m) => m.setMap(null));
-    markersRef.current = [];
-
-    const severityColor: Record<string, string> = {
-      critical: cssVar('--critical', '#ef4444'),
-      high: cssVar('--primary', '#f97316'),
-      medium: cssVar('--warning', '#eab308'),
-      low: cssVar('--info', '#3b82f6'),
-    };
-
-    const bounds = new maps.LatLngBounds();
-    let hasPoint = false;
-
-    const open = (marker: google.maps.Marker, html: string) => {
-      infoRef.current?.setContent(`<div style="font-family:ui-monospace,monospace;font-size:12px;color:#111">${html}</div>`);
-      infoRef.current?.open({ anchor: marker, map });
-    };
-
-    stations.forEach((s) => {
-      const marker = new maps.Marker({
-        position: s.location,
-        map,
-        title: s.name,
-        icon: {
-          path: maps.SymbolPath.BACKWARD_CLOSED_ARROW,
-          scale: 5,
-          fillColor: cssVar('--success', '#22c55e'),
-          fillOpacity: 0.9,
-          strokeColor: '#000',
-          strokeWeight: 1,
-        },
-      });
-      marker.addListener('click', () =>
-        open(marker, `<b>${s.name}</b><br/>${s.address}<br/>Status: ${s.status}`),
-      );
-      markersRef.current.push(marker);
-      bounds.extend(s.location);
-      hasPoint = true;
-    });
-
-    incidents.filter(hasVerifiedCoordinates).forEach((inc) => {
-      const marker = new maps.Marker({
-        position: { lat: inc.location.lat, lng: inc.location.lng },
-        map,
-        title: inc.id,
-        zIndex: 50,
-        icon: {
-          path: maps.SymbolPath.CIRCLE,
-          scale: inc.severity === 'critical' ? 11 : 8,
-          fillColor: severityColor[inc.severity] ?? severityColor.medium,
-          fillOpacity: 0.85,
-          strokeColor: '#fff',
-          strokeWeight: 1.5,
-        },
-      });
-      marker.addListener('click', () => {
-        open(
-          marker,
-          `<b>${inc.id}</b><br/>${inc.location.street}<br/>Severity: ${inc.severity}<br/>Status: ${inc.status.replace('_', ' ')}`,
-        );
-        onSelectIncident?.(inc.id);
-      });
-      markersRef.current.push(marker);
-      bounds.extend({ lat: inc.location.lat, lng: inc.location.lng });
-      hasPoint = true;
-    });
-
-    vehicles.forEach((v) => {
-      if (!v.location) return; // only real reported GPS fixes are plotted
-      const marker = new maps.Marker({
-        position: v.location,
-        map,
-        title: v.callsign,
-        zIndex: 60,
-        label: { text: vehicleIcons[v.type] ?? '🚐', fontSize: '18px' },
-        icon: { path: maps.SymbolPath.CIRCLE, scale: 0, fillOpacity: 0, strokeOpacity: 0 },
-      });
-      marker.addListener('click', () =>
-        open(
-          marker,
-          `<b>${v.callsign}</b><br/>${v.status.replace('_', ' ')}${
-            v.speedKmh !== null ? `<br/>${v.speedKmh} km/h` : ''
-          }${v.updatedAt ? `<br/>Last fix: ${v.updatedAt.toLocaleTimeString()}` : ''}`,
-        ),
-      );
-      markersRef.current.push(marker);
-      bounds.extend(v.location);
-      hasPoint = true;
-    });
-
-    if (hasPoint && !bounds.isEmpty()) {
-      map.fitBounds(bounds, 60);
-      if ((map.getZoom() ?? 11) > 15) map.setZoom(15);
+    if (ready && mapRef.current) {
+      mapRef.current.setCenter({ lat: city.center.lat, lng: city.center.lng });
     }
-  }, [ready, incidents, vehicles, stations, onSelectIncident]);
-
-  // Clean up on unmount.
-  useEffect(
-    () => () => {
-      markersRef.current.forEach((m) => m.setMap(null));
-      markersRef.current = [];
-    },
-    [],
-  );
+  }, [ready, city.center.lat, city.center.lng]);
 
   return (
     <div className="relative w-full h-full min-h-[400px] rounded-lg overflow-hidden bg-secondary">
       <div ref={containerRef} className="absolute inset-0" />
-
-      {(!ready || loading) && !mapError && (
+      {!ready && !mapError && (
         <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 bg-background/70">
           <Loader2 className="w-6 h-6 animate-spin text-primary" />
-          <p className="text-xs font-mono text-muted-foreground">Loading map preview…</p>
+          <p className="text-xs font-mono text-muted-foreground">Loading base map preview…</p>
         </div>
       )}
-
-      {(mapError || (!loading && error)) && (
+      {mapError && (
         <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 bg-background/80 p-4 text-center">
           <AlertTriangle className="w-6 h-6 text-critical" />
-          <p className="text-xs font-mono text-muted-foreground">{mapError ?? 'Incident data unavailable'}</p>
+          <p className="text-xs font-mono text-muted-foreground">Base map unavailable</p>
         </div>
       )}
-
       <div className="absolute top-3 left-3 z-20 bg-card/90 backdrop-blur border border-border rounded-lg px-3 py-2">
         <p className="text-[10px] font-mono text-success">{city.name.toUpperCase()} MAP PREVIEW</p>
-        <p className="text-[10px] font-mono text-muted-foreground">
-          {incidents.length} sample incidents · {vehicles.filter((v) => v.location).length} sample units · {stations.length} sample stations
-        </p>
-        <p className="text-[9px] font-mono text-muted-foreground">Illustrative positions only — not a live operational map.</p>
-      </div>
-
-      <div className="absolute bottom-3 right-3 z-20 bg-card/90 backdrop-blur border border-border rounded-lg p-3">
-        <p className="text-[10px] font-mono text-muted-foreground mb-2 uppercase tracking-wider">Legend</p>
-        <div className="space-y-1.5">
-          {['critical', 'high', 'medium', 'low'].map((s) => (
-            <div key={s} className="flex items-center gap-2">
-              <span
-                className={`w-2.5 h-2.5 rounded-full ${
-                  s === 'critical' ? 'bg-critical' : s === 'high' ? 'bg-primary' : s === 'medium' ? 'bg-warning' : 'bg-info'
-                }`}
-              />
-              <span className="text-[10px] text-muted-foreground capitalize">{s}</span>
-            </div>
-          ))}
-          {Object.entries(vehicleIcons).map(([type, icon]) => (
-            <div key={type} className="flex items-center gap-2">
-              <span className="text-xs">{icon}</span>
-              <span className="text-[10px] text-muted-foreground capitalize">{type.replace('_', ' ')}</span>
-            </div>
-          ))}
-        </div>
+        <p className="text-[9px] font-mono text-muted-foreground">Base map only — no incident, station, vehicle, or route data is connected.</p>
       </div>
     </div>
   );
