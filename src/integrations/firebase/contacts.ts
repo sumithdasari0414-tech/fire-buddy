@@ -42,12 +42,12 @@ export function validateContact(name: string, phone: string): string | null {
 }
 
 export function subscribeContacts(uid: string, cb: (c: EmergencyContact[]) => void, onErr: (e: Error) => void) {
-  if (!isFirebaseConfigured) {
-    onErr(new Error('Firebase is not configured'));
-    return () => {};
-  }
   if (!uid.trim()) {
     onErr(new Error('A signed-in account is required'));
+    return () => {};
+  }
+  if (!isFirebaseConfigured) {
+    onErr(new Error('Firebase is not configured'));
     return () => {};
   }
   return onSnapshot(query(col, where('ownerUid', '==', uid)), (snap) => {
