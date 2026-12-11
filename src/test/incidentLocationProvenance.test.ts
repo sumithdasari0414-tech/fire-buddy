@@ -1,15 +1,14 @@
 import { describe, expect, it, vi } from "vitest";
 
-vi.mock("firebase/firestore", () => ({
-  GeoPoint: class GeoPoint {
-    constructor(public latitude: number, public longitude: number) {}
-  },
-  Timestamp: class Timestamp {},
-  collection: vi.fn(),
-  getDocs: vi.fn(),
-  limit: vi.fn(),
-  query: vi.fn(),
+vi.mock("@/integrations/firebase/client", () => ({
+  db: {},
+  isFirebaseConfigured: true,
 }));
+
+vi.mock("firebase/firestore", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("firebase/firestore")>();
+  return { ...actual };
+});
 
 import { GeoPoint } from "firebase/firestore";
 import { mapFirestoreIncident } from "@/integrations/firebase/incidents";
