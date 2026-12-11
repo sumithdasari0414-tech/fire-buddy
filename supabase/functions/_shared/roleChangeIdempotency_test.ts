@@ -58,3 +58,34 @@ Deno.test('preserves failed claims as locked records rather than replaying them'
   assert(!(await claimIdempotencyKey(db, 'admin-a/request-1', { status: 'processing' })), 'failed request must remain locked');
   assert(records.get('admin-a/request-1')?.status === 'requires_review', 'reconciliation state must remain intact');
 });
+
+
+Deno.test('concurrent submissions of the same key admit exactly one request', async () => {
+  const records = new Map<string, unknown>();
+  let tail = Promise.resolve();
+  const db = {
+    async runTransaction<T>(work: (tx: {
+      get: (key: string) => Promise<{ exists: boolean }>;
+      create: (key: string, value: unknown) => void;
+    }) => Promise<T>): Promise<T> {
+      let release!: () => void;
+      const previous = tail;
+      tail = new Promise<void>((resolve) => { release = resolve; });
+      await previous;
+      try {
+        return await work({
+          get: async (key) => ({ exists: records.has(key) }),
+          create: (key, value) => { records.set(key, value); },
+        });
+      } finally {
+        release();
+      }
+    },
+  };
+  const outcomes = await Promise.all([
+    claimIdempotencyKey(db, 'admin-a/request-concurrent', { actorUid: 'admin-a' }),
+    claimIdempotencyKey(db, 'admin-a/request-concurrent', { actorUid: 'admin-a' }),
+  ]);
+  assert(outcomes.filter(Boolean).length === 1, 'exactly one concurrent request must be admitted');
+  assert(records.size === 1, 'only one idempotency record may exist');
+});
