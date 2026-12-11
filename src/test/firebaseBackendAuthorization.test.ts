@@ -50,6 +50,13 @@ describe('Firebase trusted-backend authorization policy', () => {
       .toEqual({ allowed: false, reason: 'membership_scope_invalid' });
   });
 
+  it('rejects whitespace-only identity and malformed station membership entries', () => {
+    expect(authorize({ identity: { ...identity, uid: '   ' } }))
+      .toEqual({ allowed: false, reason: 'identity_missing' });
+    expect(authorize({ membership: { ...membership, stationIds: ['station-1', '   '] } }))
+      .toEqual({ allowed: false, reason: 'membership_scope_invalid' });
+  });
+
   it('rejects a role outside the operation allowlist', () => {
     expect(authorize({ allowedRoles: ['viewer'] }))
       .toEqual({ allowed: false, reason: 'role_not_permitted' });
