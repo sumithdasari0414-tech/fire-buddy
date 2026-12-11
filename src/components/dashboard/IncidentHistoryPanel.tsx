@@ -31,7 +31,7 @@ export function IncidentHistoryPanel() {
     const report = history
       .map(
         (inc) =>
-          `[${inc.timestamp}] ${inc.id} | ${inc.severityVerified === false ? 'SEVERITY UNVERIFIED' : inc.severity.toUpperCase()} | ${inc.status} | ${hasVerifiedCoordinates(inc) ? `${inc.location.street}, ${inc.location.city}` : 'Location unverified'}\n  ${inc.description}`,
+          `[${inc.timestamp}] ${inc.id} | ${inc.severityVerified === false ? 'SEVERITY UNVERIFIED' : inc.severity.toUpperCase()} | ${inc.statusVerified === false ? 'STATUS UNVERIFIED' : inc.status} | ${hasVerifiedCoordinates(inc) ? `${inc.location.street}, ${inc.location.city}` : 'Location unverified'}\n  ${inc.description}`,
       )
       .join('\n\n');
 
@@ -103,8 +103,8 @@ export function IncidentHistoryPanel() {
                   </div>
                   <div className="flex gap-1.5 flex-shrink-0">
                     <StatusBadge variant={inc.severityVerified === false ? 'warning' : inc.severity}>{inc.severityVerified === false ? 'unverified severity' : inc.severity}</StatusBadge>
-                    <StatusBadge variant={statusVariant[inc.status] ?? 'info'}>
-                      {inc.status.replace('_', ' ')}
+                    <StatusBadge variant={inc.statusVerified === false ? 'warning' : statusVariant[inc.status] ?? 'info'}>
+                      {inc.statusVerified === false ? 'unverified status' : inc.status.replace('_', ' ')}
                     </StatusBadge>
                   </div>
                 </div>
