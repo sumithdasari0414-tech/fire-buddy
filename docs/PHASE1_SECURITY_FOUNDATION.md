@@ -19,7 +19,7 @@ No hosted Firebase/Supabase settings, secrets, billing, production data, or depl
 - Firebase role management and first-admin bootstrap use the sequence: durable intent audit → custom-claims update → refresh-token revocation → completion audit.
 - Deno tests cover successful ordering and failure at each stage.
 - This is not a distributed transaction across Firestore and Firebase Auth. If the workflow stops after intent or claims update, operator reconciliation is required before retrying.
-- Role-change requests now require a UUID request ID and atomically claim a caller-scoped Firestore request record before changing claims. Replays are rejected; ambiguous failures are marked for operator reconciliation rather than automatically retried. This is at-most-once request admission, not a distributed exactly-once transaction.
+- Role-change requests now require a UUID request ID and atomically claim a caller-scoped Firestore request record before changing claims. Replays are rejected; ambiguous failures are marked for operator reconciliation rather than automatically retried. A shared idempotency helper has unit tests for replay rejection, caller scoping, locked failure records, and concurrent duplicate submissions. This is at-most-once request admission, not a distributed exactly-once transaction.
 
 ### Supabase Edge authorization
 - Existing shared middleware verifies Firebase ID tokens with revocation checks, rejects anonymous/unverified/unknown-role identities, enforces endpoint role allowlists, bounds request bodies and applies fail-closed per-user/per-function rate limits.
@@ -52,6 +52,7 @@ The rules and emulator tests were subsequently tightened further to deny all bro
 | Prevent broad cross-station reads | Safely contained | All client reads of backend collections denied pending ownership model |
 | Server-side role-change audit sequence | Implemented | Intent → claims → token revocation → completion; not atomic |
 | Duplicate role-change request admission | Implemented in code | Transactional caller-scoped UUID claim; repeated IDs are rejected |
+| Idempotency helper unit tests | Added and wired into CI | Replay, caller scoping, locked failures, concurrent duplicate admission |
 | Partial role-change recovery | Guarded, manual reconciliation required | Failed requests remain locked as `requires_review`; no automatic retry or exactly-once claim |
 | Shared Supabase staff authorization | Repository controls reviewed and tested | Hosted endpoint integration tests remain |
 | Provider input validation and rate limiting | Existing controls reviewed and tested in CI | Hosted quotas/secrets/configuration unverified |
@@ -66,7 +67,7 @@ The rules and emulator tests were subsequently tightened further to deny all bro
 
 ## Remaining acceptance gates
 
-1. Confirm successful workflow results on the newest PR head after the stricter read-deny rules and emulator tests.
+1. Confirm successful workflow results on the newest PR head after the stricter read-deny rules, emulator tests, and newly wired idempotency test suite.
 2. Implement request-level idempotency for role changes, including safe recovery from intent-only and claims-applied partial failures.
 3. Create an explicit station/record ownership model before selectively restoring any client reads.
 4. Run isolated Firebase Auth/Supabase endpoint integration tests with synthetic identities and data.
