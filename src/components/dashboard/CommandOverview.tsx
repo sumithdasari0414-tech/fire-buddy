@@ -101,7 +101,7 @@ export function CommandOverview({ onSelectIncident, onNavigate }: {
             {!incidentsLoading && !incidentsError && incidents.length === 0 && (
               <div className="rounded-lg border border-border bg-secondary"><IncidentsEmpty /></div>
             )}
-            {incidents.filter(i => i.severity === 'critical' || i.severity === 'high').map(inc => (
+            {incidents.filter(i => i.severityVerified !== false && (i.severity === 'critical' || i.severity === 'high')).map(inc => (
               <button
                 key={inc.id}
                 onClick={() => { onSelectIncident(inc.id); onNavigate('incidents'); }}
