@@ -85,6 +85,7 @@ describe("Firestore read-model contract", () => {
     expect(incident.severity).toBe("medium");
     expect(incident.severityVerified).toBe(false);
     expect(incident.status).toBe("unverified");
+    expect(incident.statusVerified).toBe(false);
     expect(incident.falseAlarmScore).toBeNull();
     expect(incident.spreadPrediction).toBe("unknown");
   });
