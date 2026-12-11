@@ -37,13 +37,14 @@ export function NearestStationsPanel({ incidentId }: { incidentId?: string }) {
   const { incidents, loading, error, reload } = useIncidents();
   const { stations, loading: stationsLoading, error: stationsError, reload: reloadStations } = useStations();
   const incident = incidents.find((i) => i.id === incidentId) || incidents[0];
+  const locationVerified = !!incident && incident.locationVerified === true && Number.isFinite(incident.location.lat) && Number.isFinite(incident.location.lng);
 
   const sortedStations = useMemo(() => {
-    if (!incident) return [];
+    if (!locationVerified) return [];
     return stations
       .map((station) => ({ ...station, distance: distanceKm(station.location, incident.location) }))
       .sort((a, b) => a.distance - b.distance);
-  }, [incident, stations]);
+  }, [incident, locationVerified, stations]);
 
   if (loading || stationsLoading) return <IncidentsLoading />;
   if (error) return <IncidentsError error={error} onRetry={reload} />;
@@ -54,15 +55,21 @@ export function NearestStationsPanel({ incidentId }: { incidentId?: string }) {
     <div className="flex flex-col h-full">
       <div className="flex items-center justify-between p-4 border-b border-border">
         <div>
-          <h2 className="text-sm font-bold tracking-tight">NEAREST FIRE STATIONS</h2>
+          <h2 className="text-sm font-bold tracking-tight">STATION PROXIMITY PREVIEW</h2>
           <p className="text-[10px] font-mono text-muted-foreground mt-0.5">
             Relative to: {incident.location.street}
           </p>
         </div>
-        <StatusBadge variant="info">{stations.length} STATIONS</StatusBadge>
+        <StatusBadge variant="info">{stations.length} SAMPLE RECORDS</StatusBadge>
       </div>
 
-      {sortedStations.length === 0 ? (
+      {!locationVerified ? (
+        <div className="flex-1 flex items-center justify-center p-6">
+          <p role="note" className="text-xs font-mono text-muted-foreground text-center max-w-sm">
+            Station proximity and ETA are unavailable until the incident coordinates are explicitly verified. No station assignment or dispatch is created here.
+          </p>
+        </div>
+      ) : sortedStations.length === 0 ? (
         <div className="flex-1 flex items-center justify-center p-6">
           <p className="text-xs font-mono text-muted-foreground text-center max-w-sm">
             No verified fire stations on record. Stations with real coordinates must exist in the
