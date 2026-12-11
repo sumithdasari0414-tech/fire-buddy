@@ -62,6 +62,7 @@ describe("Firestore read-model contract", () => {
     expect(incident.severity).toBe("critical");
     expect(incident.severityVerified).toBe(true);
     expect(incident.status).toBe("en_route");
+    expect(incident.statusVerified).toBe(true);
     expect(incident.falseAlarmScore).toBe(42);
     expect(incident.spreadPrediction).toBe("rapid");
     expect(incident.humansDetected).toBe(3);
