@@ -11,7 +11,8 @@
 
 ## Client read and authentication boundaries
 
-- Incident collection reads fail immediately when Firebase is not explicitly configured.
+- Incident and incident-source collection reads fail immediately when Firebase is not explicitly configured.
+- Source reads require a non-empty incident ID and apply a finite query limit to both supported field-name variants.
 - Personal-contact anonymous authentication is not started when Firebase is not configured.
 - Personal-contact subscriptions require a non-empty owner UID and do not open a Firestore listener when Firebase is unavailable.
 - Dispatch, vehicle, audit, and other protected feeds must expose generic unavailable states and never fall back to browser-persisted incident or location records.
