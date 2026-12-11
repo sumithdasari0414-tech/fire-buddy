@@ -1,7 +1,5 @@
-// Real-time Google Maps view of the live Firestore data:
-// FIRMS incidents, verified fire stations and emergency vehicles with real GPS fixes.
-// Routes drawn here are real driving routes returned by the secure backend routing
-// function — nothing is estimated or simulated in the browser.
+// Optional Google Maps rendering surface for the non-operational preview.
+// The public demo must not be interpreted as a live incident, fleet, or dispatch map.
 import { useEffect, useRef, useState } from 'react';
 import { loadGoogleMaps } from '@/lib/googleMaps';
 import { getCityConfig } from '@/data/mockData';
@@ -84,7 +82,7 @@ export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: st
     if (ready && mapRef.current) mapRef.current.setCenter({ lat: city.center.lat, lng: city.center.lng });
   }, [ready, city.center.lat, city.center.lng]);
 
-  // Draw markers for every real record, refreshing whenever the live data changes.
+  // Render only explicitly verified coordinates; this view is still a demo preview.
   useEffect(() => {
     const map = mapRef.current;
     if (!ready || !map) return;
