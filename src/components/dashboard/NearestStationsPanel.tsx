@@ -105,7 +105,7 @@ export function NearestStationsPanel({ incidentId }: { incidentId?: string }) {
                 ) : (
                   <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground font-mono">
                     <Clock className="w-3 h-3" />
-                    <span>ETA on acknowledgement</span>
+                    <span>ETA unavailable in demo</span>
                   </div>
                 )}
                 <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
