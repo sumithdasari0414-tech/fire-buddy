@@ -140,6 +140,7 @@ export function mapDispatch(id: string, data: Record<string, unknown>): Dispatch
     externalReference: asNonEmptyString(pick(data, 'external reference', 'externalReference')),
     history: asHistory(pick(data, 'history')),
   };
+}
 
 /** Realtime subscription to dispatch records, newest first. */
 export function subscribeDispatches(
