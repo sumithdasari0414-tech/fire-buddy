@@ -28,14 +28,14 @@ export async function authorizeStaffForOperationalResource(input: {
     input.identity.uid,
     input.membershipRepository,
   );
-  if (!membership.found) return { authorized: false, reason: membership.reason };
+  if (membership.found === false) return { authorized: false, reason: membership.reason };
 
   const resource = await resolveOperationalResourceScope(
     input.collection,
     input.resourceId,
     input.resourceRepository,
   );
-  if (!resource.found) return { authorized: false, reason: resource.reason };
+  if (resource.found === false) return { authorized: false, reason: resource.reason };
 
   const decision = authorizeOperationalRequest({
     identity: input.identity,
@@ -47,7 +47,7 @@ export async function authorizeStaffForOperationalResource(input: {
     },
     allowedRoles: input.allowedRoles,
   });
-  if (!decision.allowed) return { authorized: false, reason: decision.reason };
+  if (decision.allowed === false) return { authorized: false, reason: decision.reason };
 
   return {
     authorized: true,
