@@ -6,7 +6,6 @@ import { getCityConfig } from '@/data/mockData';
 import { useIncidents } from '@/hooks/useIncidents';
 import { useVehicles } from '@/hooks/useVehicles';
 import { useStations } from '@/hooks/useStations';
-import { computeRoute } from '@/hooks/useRoute';
 import { hasVerifiedCoordinates } from '@/lib/locationVerification';
 import { Loader2, AlertTriangle } from 'lucide-react';
 
@@ -40,7 +39,6 @@ export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: st
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
   const markersRef = useRef<google.maps.Marker[]>([]);
-  const linesRef = useRef<google.maps.Polyline[]>([]);
   const infoRef = useRef<google.maps.InfoWindow | null>(null);
   const [ready, setReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
@@ -77,7 +75,7 @@ export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: st
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Re-centre when the operator switches city.
+  // Re-centre when the demo city selection changes.
   useEffect(() => {
     if (ready && mapRef.current) mapRef.current.setCenter({ lat: city.center.lat, lng: city.center.lng });
   }, [ready, city.center.lat, city.center.lng]);
@@ -184,55 +182,11 @@ export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: st
     }
   }, [ready, incidents, vehicles, stations, onSelectIncident]);
 
-  // Real driving routes for vehicles that have a GPS fix and an assigned incident.
-  const routeKey = vehicles
-    .filter((v) => v.location && v.assignedIncidentId)
-    .map((v) => `${v.id}:${v.location!.lat.toFixed(4)},${v.location!.lng.toFixed(4)}->${v.assignedIncidentId}`)
-    .join('|');
-
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!ready || !map) return;
-    let cancelled = false;
-    const maps = window.google.maps;
-
-    linesRef.current.forEach((l) => l.setMap(null));
-    linesRef.current = [];
-
-    const pending = vehicles.filter((v) => v.location && v.assignedIncidentId);
-    pending.forEach(async (v) => {
-      const incident = incidents.find((i) => i.id === v.assignedIncidentId);
-      if (!incident || !hasVerifiedCoordinates(incident) || !Number.isFinite(incident.location.lat) || !Number.isFinite(incident.location.lng)) return;
-      try {
-        const route = await computeRoute(v.location!, { lat: incident.location.lat, lng: incident.location.lng });
-        if (cancelled || !route.polyline) return;
-        const path = maps.geometry.encoding.decodePath(route.polyline);
-        const line = new maps.Polyline({
-          path,
-          map,
-          strokeColor: cssVar('--primary', '#f97316'),
-          strokeOpacity: 0.9,
-          strokeWeight: 4,
-        });
-        linesRef.current.push(line);
-      } catch {
-        // Route failures are surfaced in the fleet panel; the map simply omits the line.
-      }
-    });
-
-    return () => {
-      cancelled = true;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, routeKey]);
-
   // Clean up on unmount.
   useEffect(
     () => () => {
       markersRef.current.forEach((m) => m.setMap(null));
-      linesRef.current.forEach((l) => l.setMap(null));
       markersRef.current = [];
-      linesRef.current = [];
     },
     [],
   );
