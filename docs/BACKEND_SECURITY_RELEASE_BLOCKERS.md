@@ -69,3 +69,7 @@ FireBuddy must remain a non-operational demo until all critical authorization, i
 The proposed organization/station ownership model is documented in `docs/FIRESTORE_AUTHORIZATION_AND_OWNERSHIP_MODEL.md`. It defines server-verified membership, organization and station scoping, role boundaries, mutation invariants, and the positive/negative integration matrix required before access can be restored. This is a design artifact only: it does not change active Firestore rules or create a trusted operational API.
 
 The Firestore emulator containment suite has been expanded to test unauthenticated, anonymous, unroled, unverified, viewer, responder, dispatcher, and admin clients against reads, creates, updates, deletes, nested records, audit forgery, and unknown collections. Exact-head emulator execution remains required; a cancelled workflow is not a pass.
+
+## Dispatch record integrity
+
+The dispatch read model now carries explicit status and required-reference provenance. Unknown/missing status values cannot be mistaken for a pending approval, malformed ownership references are flagged, and invalid coordinates are excluded. The external submission seam requires positive provenance flags as well as an approved status. This remains client-side defensive validation only: it does not establish record ownership, validate incident/station existence, or replace the future trusted server authorization layer. No dispatch provider or operational write path has been enabled.
