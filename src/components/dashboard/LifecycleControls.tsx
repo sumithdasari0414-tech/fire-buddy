@@ -30,6 +30,7 @@ export function LifecycleControls({ status, statusVerified = true }: { incidentI
       </div>
 
       <p role="note" className="text-[11px] leading-relaxed text-muted-foreground">
+        {statusVerified ? 'Lifecycle state is source-verified. ' : 'The source lifecycle value is missing or unrecognized; no current step is asserted. '}
         Lifecycle updates are disabled in this non-operational demonstration. This view does not change incident,
         station, vehicle, or responder state.
       </p>
