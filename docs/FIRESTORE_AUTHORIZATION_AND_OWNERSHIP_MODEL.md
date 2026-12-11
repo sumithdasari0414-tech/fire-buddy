@@ -199,3 +199,11 @@ This verifies the contract against a fake transaction runner only. It is not a F
 Added `functions/src/staffMembershipResolver.ts` and eight synthetic tests. The resolver accepts only a verified UID and a trusted repository adapter, validates the exact proposed path shape `organizations/{organizationId}/staff/{uid}`, checks that the path organization matches the parsed document, and returns a membership only when exactly one organization membership exists.
 
 **Multi-organization safety:** because the product has not decided how one staff account selects or operates across multiple organizations, the resolver rejects zero matches, malformed paths, and multiple matches. It never chooses the first membership or accepts an organization selector from the caller. The repository adapter is still an injected interface; no Firebase Admin SDK query implementation or callable endpoint has been wired.
+
+### Firebase Admin Firestore membership adapter and emulator integration
+
+Added `functions/src/firebaseAdminMembershipRepository.ts`, which uses the Admin Firestore collection-group query `staff` filtered by the verified UID and returns document paths/data to the fail-closed resolver. It accepts a structural Admin Firestore interface so the pure policy layer remains SDK-independent; server construction must pass an Admin SDK Firestore instance, never a browser client.
+
+Added adapter unit tests and `scripts/test-staff-membership-emulator.ts`. The emulator script uses Firebase Admin SDK against the local Firestore emulator to verify missing membership, a single valid membership, and rejection of multiple organization memberships. The Firestore emulator workflow now installs isolated `firebase-admin@12` and `tsx` test dependencies and runs this integration script after existing Firestore rules and role-change emulator tests. Workflow path filters include the backend source and integration script.
+
+This is still a repository adapter, not a deployed endpoint. The Admin SDK is only instantiated by the emulator test; no production credentials or hosted project are accessed.
