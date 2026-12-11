@@ -104,7 +104,8 @@ function startListener() {
     return;
   }
   try {
-    unsubscribe = onSnapshot(
+    let listenerFailed = false;
+    const unsubscribeListener = onSnapshot(
       query(collection(db, "incidents"), limit(MAX_DOCS)),
       (snap) => {
         retryAttempt = 0; // healthy connection resets backoff
@@ -117,12 +118,17 @@ function startListener() {
         // Do not persist or replay incident records after a failed subscription.
         // Provider details are not exposed to the UI. Retry transient failures
         // only; authorization/configuration failures wait for explicit reload.
+        listenerFailed = true;
         unsubscribe = null;
         setState({ incidents: [], status: "error", error: "Incident feed unavailable" });
         if (shouldRetryListenerError(error)) scheduleRetry();
         else clearRetry();
       }
     );
+    // A synchronous SDK/mock error can fire before onSnapshot returns its
+    // unsubscribe function. Do not retain a dead handle that blocks retries.
+    if (listenerFailed) unsubscribeListener();
+    else unsubscribe = unsubscribeListener;
   } catch (error) {
     unsubscribe = null;
     setState({ incidents: [], status: "error", error: "Incident feed unavailable" });
