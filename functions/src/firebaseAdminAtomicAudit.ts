@@ -13,20 +13,11 @@ import {
   type Transaction,
 } from 'firebase-admin/firestore';
 import type { ServerAuditEvent } from './serverAudit';
+import { auditDocumentId } from './auditIdentity';
 
 export type FirebaseTransactionMutation<Result> = (
   transaction: Transaction,
 ) => Promise<Result>;
-
-export function auditDocumentId(event: Pick<ServerAuditEvent, 'actorUid' | 'requestId'>): string {
-  if (!event.actorUid || event.actorUid.includes('/')) {
-    throw new Error('Audit actor UID is invalid.');
-  }
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(event.requestId)) {
-    throw new Error('Audit request ID is invalid.');
-  }
-  return `${event.actorUid}_${event.requestId}`;
-}
 
 export async function commitFirebaseMutationWithAudit<Result>(input: {
   firestore: Firestore;
