@@ -21,6 +21,8 @@ on:
       - "supabase/functions/_shared/roleChangeEmulator_test.ts"
       - ".github/workflows/firestore-rules-emulator.yml"
 
+  workflow_dispatch:
+
 permissions:
   contents: read
 
@@ -49,4 +51,4 @@ jobs:
         run: npm install --no-save --package-lock=false --ignore-scripts @firebase/rules-unit-testing firebase firebase-tools firebase-admin
       - name: Run Firestore emulator access-control tests
         timeout-minutes: 12
-        run: npx firebase emulators:exec --only firestore,auth --project demo-firebuddy-rules --non-interactive "node scripts/test-firestore-rules.mjs && deno test --allow-env --allow-net --allow-read --node-modules-dir=auto supabase/functions/_shared/roleChangeEmulator_test.ts"
+        run: timeout --signal=TERM --kill-after=30s 8m npx firebase emulators:exec --only firestore,auth --project demo-firebuddy-rules --non-interactive "node scripts/test-firestore-rules.mjs && deno test --allow-env --allow-net --allow-read --node-modules-dir=auto supabase/functions/_shared/roleChangeEmulator_test.ts"
