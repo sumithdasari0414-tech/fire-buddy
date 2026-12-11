@@ -139,7 +139,7 @@ function IncidentDetail({ incident, onBack }: { incident: Incident; onBack: () =
         )}
       </div>
 
-      <LifecycleControls incidentId={incident.id} status={incident.status} />
+      <LifecycleControls incidentId={incident.id} status={incident.status} statusVerified={incident.statusVerified !== false} />
 
       <IncidentSources incidentId={incident.id} />
     </motion.div>
