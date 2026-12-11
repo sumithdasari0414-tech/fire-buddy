@@ -89,6 +89,8 @@ describe("Firestore incident mapping", () => {
     expect(unknown.statusVerified).toBe(false);
     expect(known.status).toBe("dispatch_ready");
     expect(known.statusVerified).toBe(true);
+    expect(contained.status).toBe("unverified");
+    expect(contained.statusVerified).toBe(false);
   });
   it("does not fabricate missing coordinates, false-alarm scores, or spread predictions", () => {
     const mapped = mapFirestoreIncident({ id: "missing-data", status: "unverified" });
