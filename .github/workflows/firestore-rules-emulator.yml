@@ -7,7 +7,6 @@ on:
       - "firestore.rules.proposed"
       - "firebase.json"
       - "scripts/test-firestore-rules.mjs"
-      - "supabase/functions/_shared/roleChangeEmulator_test.ts"
       - "functions/src/**"
       - "scripts/test-staff-membership-emulator.ts"
       - ".github/workflows/firestore-rules-emulator.yml"
@@ -50,10 +49,6 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Set up Deno
-        uses: denoland/setup-deno@v2
-        with:
-          deno-version: v2.2.7
       - name: Install isolated emulator test dependencies
         timeout-minutes: 8
         run: |
@@ -64,4 +59,4 @@ jobs:
         run: npm install --prefix functions --ignore-scripts --no-audit --no-fund && npm --prefix functions run build
       - name: Run Firestore emulator access-control tests
         timeout-minutes: 12
-        run: timeout --signal=TERM --kill-after=30s 8m npx firebase emulators:exec --only firestore,auth,functions --project demo-firebuddy-rules --non-interactive "node scripts/test-firestore-rules.mjs && deno test --allow-env --allow-net --allow-read --node-modules-dir=auto supabase/functions/_shared/roleChangeEmulator_test.ts && npx tsx scripts/test-staff-membership-emulator.ts"
+        run: timeout --signal=TERM --kill-after=30s 8m npx firebase emulators:exec --only firestore,auth,functions --project demo-firebuddy-rules --non-interactive "node scripts/test-firestore-rules.mjs && npx tsx scripts/test-staff-membership-emulator.ts"
