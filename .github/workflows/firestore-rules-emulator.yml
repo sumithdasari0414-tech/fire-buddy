@@ -52,6 +52,15 @@ jobs:
       - name: Install isolated emulator test dependencies
         timeout-minutes: 8
         run: |
+          mkdir -p "$RUNNER_TEMP/firestore-test-tools"
+          cat > "$RUNNER_TEMP/firestore-test-tools/package.json" <<'EOF'
+          {
+            "private": true,
+            "overrides": {
+              "bare-fs": "4.8.4"
+            }
+          }
+          EOF
           npm install --prefix "$RUNNER_TEMP/firestore-test-tools" --no-save --package-lock=false --ignore-scripts @firebase/rules-unit-testing firebase firebase-tools@13.35.1 firebase-admin@13.0.2 tsx
           ln -s "$RUNNER_TEMP/firestore-test-tools/node_modules" "$GITHUB_WORKSPACE/node_modules"
       - name: Install and build Firebase Functions emulator target
