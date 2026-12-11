@@ -40,6 +40,20 @@ async function callIncidentSummary(idToken: string, incidentId: string) {
 
 
 
+async function callAlertSummary(idToken: string, alertId: string) {
+  return fetch(
+    'http://127.0.0.1:5001/demo-firebuddy-rules/us-central1/getAuthorizedAlertSummary',
+    {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({ data: { alertId } }),
+    },
+  );
+}
+
 async function callVehicleSummary(idToken: string, vehicleId: string) {
   return fetch(
     'http://127.0.0.1:5001/demo-firebuddy-rules/us-central1/getAuthorizedVehicleSummary',
@@ -256,7 +270,43 @@ try {
   assert.equal(crossStationVehicle.status, 403, 'Cross-station vehicle access must be denied');
   await vehicleRef.delete();
 
-  await db.doc(pathB).set(membership(orgB));
+// Read-only alert summary: return only public directory fields, deny cross-station access.
+  const alertId = `synthetic-alert-${randomUUID()}`;
+  const alertRef = db.collection('alerts').doc(alertId);
+  await alertRef.set({
+    organizationId: orgA,
+    stationId: 'station-test',
+    title: 'Synthetic weather alert',
+    city: 'Synthetic City',
+    severity: 'high',
+    status: 'active',
+    latitude: 18.5,
+    longitude: 73.8,
+    address: 'Must not be returned',
+    reporterPhone: '+100000000',
+    description: 'Private narrative details',
+    responseNotes: 'Private responder notes',
+  });
+  const allowedAlert = await callAlertSummary(signInPayload.idToken, alertId);
+  assert.equal(allowedAlert.status, 200, 'Assigned station membership should permit alert summary');
+  const alertPayload = await allowedAlert.json() as { result?: Record<string, unknown> };
+  assert.deepEqual(alertPayload.result, {
+    id: alertId,
+    title: 'Synthetic weather alert',
+    city: 'Synthetic City',
+    severity: 'high',
+    status: 'active',
+  }, 'Callable must return only the allowlisted alert DTO');
+  assert.equal('reporterPhone' in (alertPayload.result ?? {}), false);
+  assert.equal('address' in (alertPayload.result ?? {}), false);
+  assert.equal('responseNotes' in (alertPayload.result ?? {}), false);
+
+  await alertRef.update({ stationId: 'station-not-assigned' });
+  const crossStationAlert = await callAlertSummary(signInPayload.idToken, alertId);
+  assert.equal(crossStationAlert.status, 403, 'Cross-station alert access must be denied');
+  await alertRef.delete();
+
+    await db.doc(pathB).set(membership(orgB));
   const ambiguousCallable = await callStaffContext(signInPayload.idToken);
   assert.equal(ambiguousCallable.status, 403, 'Callable must deny ambiguous memberships');
   const ambiguous = await resolveCanonicalStaffMembership(uid, repository);
@@ -318,6 +368,7 @@ try {
   await db.collection('incidents').where('title', '==', 'Synthetic warehouse fire').get().then(snapshot => Promise.all(snapshot.docs.map(doc => doc.ref.delete()))).catch(() => undefined);
   await db.collection('stations').doc('station-test').delete().catch(() => undefined);
   await db.collection('vehicles').doc('vehicle-test').delete().catch(() => undefined);
+  await db.collection('alerts').where('title', '==', 'Synthetic weather alert').get().then(snapshot => Promise.all(snapshot.docs.map(doc => doc.ref.delete()))).catch(() => undefined);
   await db.doc(pathA).delete().catch(() => undefined);
   await db.doc(pathB).delete().catch(() => undefined);
   if (authUid) await adminAuth.deleteUser(authUid).catch(() => undefined);
