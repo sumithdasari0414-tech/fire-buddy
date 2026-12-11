@@ -23,6 +23,15 @@ export interface LiveVehicle {
   callsign: string;
   type: VehicleType;
   status: LifecycleStatus;
+  /** Source status belongs to the recognized lifecycle vocabulary. */
+  statusVerified?: boolean;
+  /** Coordinates are explicitly marked verified by the source. */
+  locationVerified?: boolean;
+  /** Assignment and station references are present as non-empty identifiers. */
+  assignmentVerified?: boolean;
+  stationVerified?: boolean;
+  /** Telemetry timestamp is within the accepted freshness window. */
+  telemetryFresh?: boolean;
   location: { lat: number; lng: number } | null;
   speedKmh: number | null;
   assignedIncidentId: string | null;
@@ -35,6 +44,22 @@ export function isValidVehicleFix(fix: { lat: number; lng: number; speedKmh?: nu
     fix.lat >= -90 && fix.lat <= 90 && fix.lng >= -180 && fix.lng <= 180 &&
     !(fix.lat === 0 && fix.lng === 0) &&
     (fix.speedKmh == null || (Number.isFinite(fix.speedKmh) && fix.speedKmh >= 0 && fix.speedKmh <= 250));
+}
+
+export const VEHICLE_TELEMETRY_MAX_AGE_MS = 5 * 60 * 1000;
+
+function asNonEmptyString(raw: unknown): string | null {
+  return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : null;
+}
+
+function asDate(raw: unknown): Date | null {
+  return raw instanceof Timestamp ? raw.toDate() : raw instanceof Date && Number.isFinite(raw.getTime()) ? raw : null;
+}
+
+export function isVehicleTelemetryFresh(updatedAt: Date | null, now = Date.now(), maxAgeMs = VEHICLE_TELEMETRY_MAX_AGE_MS): boolean {
+  if (!updatedAt || !Number.isFinite(now) || !Number.isFinite(maxAgeMs) || maxAgeMs < 0) return false;
+  const age = now - updatedAt.getTime();
+  return age >= 0 && age <= maxAgeMs;
 }
 
 function pick(data: Record<string, unknown>, ...keys: string[]): unknown {
@@ -53,27 +78,36 @@ function validPoint(lat: number, lng: number) {
     !(lat === 0 && lng === 0);
 }
 
-export function mapVehicle(id: string, data: Record<string, unknown>): LiveVehicle {
+export function mapVehicle(id: string, data: Record<string, unknown>, now = Date.now()): LiveVehicle {
   const geo = pick(data, 'location', 'position');
-  const geoPoint = geo instanceof GeoPoint && validPoint(geo.latitude, geo.longitude)
-    ? { lat: geo.latitude, lng: geo.longitude } : null;
-  const lat = Number(pick(data, 'latitude', 'lat'));
-  const lng = Number(pick(data, 'longitude', 'lng'));
-  const fallbackPoint = validPoint(lat, lng) ? { lat, lng } : null;
+  const lat = geo instanceof GeoPoint ? geo.latitude : Number(pick(data, 'latitude', 'lat'));
+  const lng = geo instanceof GeoPoint ? geo.longitude : Number(pick(data, 'longitude', 'lng'));
+  const pointValid = validPoint(lat, lng);
+  const locationVerified = pick(data, 'location verified', 'locationVerified') === true && pointValid;
   const rawSpeed = pick(data, 'speed kmh', 'speedKmh', 'speed');
   const speed = typeof rawSpeed === 'number' ? rawSpeed : Number.NaN;
-  const updated = pick(data, 'updated at', 'updatedAt', 'last seen', 'lastSeen');
-
+  const updatedAt = asDate(pick(data, 'updated at', 'updatedAt', 'last seen', 'lastSeen'));
+  const rawStatus = pick(data, 'status');
+  const statusVerified = typeof rawStatus === 'string'
+    && (LIFECYCLE as readonly string[]).includes(rawStatus.trim().toLowerCase().replace(/[\\s-]+/g, '_'));
+  const assignedIncidentId = asNonEmptyString(pick(data, 'assigned incident', 'assignedIncidentId', 'incident id'));
+  const stationId = asNonEmptyString(pick(data, 'station id', 'stationId'));
+  const callsign = asNonEmptyString(pick(data, 'callsign', 'call sign', 'name'));
   return {
     id,
-    callsign: (pick(data, 'callsign', 'call sign', 'name') as string) || id,
+    callsign: callsign ?? 'Unknown vehicle',
     type: asType(pick(data, 'type', 'vehicle type')),
-    status: asLifecycle(pick(data, 'status'), 'unverified'),
-    location: geoPoint ?? fallbackPoint,
+    status: asLifecycle(rawStatus, 'unverified'),
+    statusVerified,
+    location: locationVerified ? { lat, lng } : null,
+    locationVerified,
     speedKmh: Number.isFinite(speed) && speed >= 0 && speed <= 250 ? speed : null,
-    assignedIncidentId: (pick(data, 'assigned incident', 'assignedIncidentId', 'incident id') as string) || null,
-    stationId: (pick(data, 'station id', 'stationId') as string) || null,
-    updatedAt: updated instanceof Timestamp ? updated.toDate() : updated instanceof Date ? updated : null,
+    assignedIncidentId,
+    assignmentVerified: assignedIncidentId !== null,
+    stationId,
+    stationVerified: stationId !== null,
+    updatedAt,
+    telemetryFresh: isVehicleTelemetryFresh(updatedAt, now),
   };
 }
 
