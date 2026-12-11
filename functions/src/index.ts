@@ -27,7 +27,7 @@ export const getMyStaffContext = onCall(
     try {
       // Authenticate before performing any membership lookup. The helper
       // verifies token revocation and re-reads the Auth user disabled state.
-            const context = await resolveAuthenticatedStaffContext(
+      const context = await resolveAuthenticatedStaffContext(
         authorizationHeader,
         auth,
         memberships,
