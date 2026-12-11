@@ -24,7 +24,8 @@ export interface Incident {
   affectedArea: string;
   buildingType: string;
   detectionSource: 'camera' | 'sensor' | 'manual' | 'phone';
-  humansDetected: number;
+  /** Null when injury/death counts are absent or incomplete in the source. */
+  humansDetected: number | null;
   aiRecommendation: string;
 }
 
