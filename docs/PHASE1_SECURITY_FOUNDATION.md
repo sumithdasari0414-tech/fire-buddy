@@ -35,7 +35,7 @@ No hosted Firebase/Supabase settings, secrets, billing, production data, or depl
 
 ## Latest verification
 
-The current PR head is `291bf266e0a1ff1a53d180ed9765d0f652500952`. Exact-head workflows have started. CI has already completed ESLint, unit tests, TypeScript typecheck and TypeScript build successfully; its remaining jobs are still running. Firestore emulator, Supabase Edge policy, browser smoke and dependency audit workflows are still pending or in progress. No final green verdict is recorded until all exact-head jobs complete.
+The latest implementation validation at `4663be70dc2996866b7c062b1d6b8f37a510e584` passed CI, Supabase Edge policy tests and dependency audit. Firestore/Auth emulator integration and browser smoke jobs were still in progress at last inspection. A full-history Gitleaks workflow has now been added and requires its own successful run. No final green verdict is recorded until all exact-head jobs complete.
 
 ## Phase 1 acceptance ledger
 
