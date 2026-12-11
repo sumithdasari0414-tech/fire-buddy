@@ -14,6 +14,8 @@ const dispatch = (status: DispatchRecord["status"]) => ({
   vehicleId: null,
   incidentLocation: null,
   status,
+  statusVerified: true,
+  referencesVerified: true,
 } as DispatchRecord);
 
 describe("dispatch integration safety boundary", () => {
