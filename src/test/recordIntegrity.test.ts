@@ -98,6 +98,7 @@ describe('operational cross-record consistency', () => {
       dispatchWithVehicle, incident, station,
       { ...vehicle, assignedIncidentId: '' },
     );
+    expect(result.issues).toContain('unexpected_vehicle_reference');
     expect(result.issues).toContain('vehicle_incident_assignment_missing');
   });
 });
