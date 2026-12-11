@@ -291,3 +291,12 @@ This is a reusable authorization foundation only. No incident, dispatch, vehicle
 - The response parser enforces the ID match, bounded title/city, recognized severity/status enums, valid timestamps, and an explicit field allowlist. Unexpected server properties are not forwarded to UI code.
 - Contract tests cover field stripping, malformed payloads, oversized text, enum violations, date validation, and ID mismatch.
 - This service is intentionally not wired into dashboard navigation or any operational workflow until staging data ownership, App Check, and exact-head tests are verified.
+
+
+## 12. Read-only station summary vertical slice
+
+The trusted Functions package exports `getAuthorizedStationSummary`. It authenticates a verified, non-anonymous Firebase identity with revocation checking, resolves the canonical server-side membership, and authorizes the station document using its server-read organization scope and station document ID. The caller cannot select an organization, role, or station membership.
+
+The response is a minimal allowlisted DTO containing only station ID, bounded name, and bounded city. It excludes coordinates, addresses, contact details, staffing data, ownership metadata, and raw document fields. Cross-organization, unassigned, missing, and malformed resources fail closed. The client wrapper and runtime response parser are present but are not connected to application UI.
+
+Synthetic emulator coverage verifies an assigned station read, DTO field minimization, and cross-organization denial. This endpoint is repository code only: it is not deployed, App Check configuration remains an operator prerequisite, and browser Firestore rules remain deny-all.
