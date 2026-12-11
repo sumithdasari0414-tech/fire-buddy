@@ -103,6 +103,8 @@ No hosted Firebase/Supabase settings, secrets, billing, production data, or depl
 
 ## Incident-feed retry reliability
 
+- Firestore snapshots marked `fromCache` are now labelled **stale** even when the browser is online; only a server-confirmed snapshot is labelled live. This avoids presenting cached data as current while the SDK is reconnecting.
+
 - The shared Firestore incident listener now distinguishes permanent authorization/configuration failures from transient transport/service failures.
 - Firestore `permission-denied`, `unauthenticated`, and invalid request/configuration codes do not trigger automatic retry loops. The UI receives only a generic feed error; a user-initiated reload remains available.
 - Transient failures continue using bounded exponential backoff (1–30 seconds), reset after a healthy snapshot, and are cancelled when the final subscriber unmounts.
