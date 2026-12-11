@@ -8,6 +8,7 @@ import { cert, getApps, initializeApp } from 'npm:firebase-admin@12/app';
 import { getAuth } from 'npm:firebase-admin@12/auth';
 import { FieldValue, getFirestore } from 'npm:firebase-admin@12/firestore';
 import { runAuditedRoleChange } from '../_shared/auditedRoleChange.ts';
+import { claimIdempotencyKey } from '../_shared/roleChangeIdempotency.ts';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -238,18 +239,13 @@ Deno.serve(async (req) => {
   // require operator reconciliation before a fresh request is authorized.
   const requestRef = db.collection('roleChangeRequests').doc(`${caller.uid}_${body.requestId}`);
   try {
-    const claimed = await db.runTransaction(async (tx) => {
-      const existing = await tx.get(requestRef);
-      if (existing.exists) return false;
-      tx.create(requestRef, {
-        requestId: body.requestId,
-        actorUid: caller.uid,
-        targetUid: target.uid,
-        requestedRole: body.role,
-        status: 'processing',
-        createdAt: FieldValue.serverTimestamp(),
-      });
-      return true;
+    const claimed = await claimIdempotencyKey(db, requestRef, {
+      requestId: body.requestId,
+      actorUid: caller.uid,
+      targetUid: target.uid,
+      requestedRole: body.role,
+      status: 'processing',
+      createdAt: FieldValue.serverTimestamp(),
     });
     if (!claimed) return json({ error: 'This role-change request was already submitted or requires operator reconciliation. Do not retry it with the same request ID.' }, 409);
   } catch (error) {
