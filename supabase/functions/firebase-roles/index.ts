@@ -8,7 +8,7 @@ import { cert, getApps, initializeApp } from 'npm:firebase-admin@12/app';
 import { getAuth } from 'npm:firebase-admin@12/auth';
 import { FieldValue, getFirestore } from 'npm:firebase-admin@12/firestore';
 import { runAuditedRoleChange } from '../_shared/auditedRoleChange.ts';
-import { claimIdempotencyKey } from '../_shared/roleChangeIdempotency.ts';
+import { claimIdempotencyKey, type IdempotencyDatabase } from '../_shared/roleChangeIdempotency.ts';
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
@@ -238,8 +238,17 @@ Deno.serve(async (req) => {
   // Existing keys are never replayed automatically: ambiguous partial failures
   // require operator reconciliation before a fresh request is authorized.
   const requestRef = db.collection('roleChangeRequests').doc(`${caller.uid}_${body.requestId}`);
+  const idempotencyDb: IdempotencyDatabase<typeof requestRef, Record<string, unknown>> = {
+    runTransaction: (work) => db.runTransaction((tx) => work({
+      get: async (ref) => {
+        const snapshot = await tx.get(ref);
+        return { exists: snapshot.exists };
+      },
+      create: (ref, data) => { tx.create(ref, data); },
+    })),
+  };
   try {
-    const claimed = await claimIdempotencyKey(db, requestRef, {
+    const claimed = await claimIdempotencyKey(idempotencyDb, requestRef, {
       requestId: body.requestId,
       actorUid: caller.uid,
       targetUid: target.uid,
