@@ -123,10 +123,11 @@ function startListener() {
         else clearRetry();
       }
     );
-  } catch {
+  } catch (error) {
     unsubscribe = null;
     setState({ incidents: [], status: "error", error: "Incident feed unavailable" });
-    scheduleRetry();
+    if (shouldRetryListenerError(error)) scheduleRetry();
+    else clearRetry();
   }
 }
 
