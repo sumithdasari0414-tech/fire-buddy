@@ -262,6 +262,7 @@ export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: st
         <p className="text-[10px] font-mono text-muted-foreground">
           {incidents.length} sample incidents · {vehicles.filter((v) => v.location).length} sample units · {stations.length} sample stations
         </p>
+        <p className="text-[9px] font-mono text-muted-foreground">Illustrative positions only — not a live operational map.</p>
       </div>
 
       <div className="absolute bottom-3 right-3 z-20 bg-card/90 backdrop-blur border border-border rounded-lg p-3">
