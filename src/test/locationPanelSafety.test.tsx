@@ -4,24 +4,24 @@ import type { Incident } from '@/data/mockData';
 
 const mocks = vi.hoisted(() => ({
   sampleIncident: {
-  id: 'DEMO-INCIDENT-01',
-  severity: 'high',
-  locationVerified: false,
-  location: {
-    lat: 17.385,
-    lng: 78.4867,
-    street: 'Synthetic Street',
-    city: 'Hyderabad',
-    pincode: '500001',
+    id: 'DEMO-INCIDENT-01',
+    severity: 'high',
+    locationVerified: false,
+    location: {
+      lat: 17.385,
+      lng: 78.4867,
+      street: 'Synthetic Street',
+      city: 'Hyderabad',
+      pincode: '500001',
+    },
+    buildingType: 'Residential',
+    affectedArea: 'Demo area',
+    humansDetected: 2,
+    detectionSource: 'simulation',
+    reportedAt: 'Demo timestamp',
+    timestamp: '2026-12-11 10:00:00',
+    aiRecommendation: 'Synthetic recommendation',
   },
-  buildingType: 'Residential',
-  affectedArea: 'Demo area',
-  humansDetected: 2,
-  detectionSource: 'simulation',
-  reportedAt: 'Demo timestamp',
-  timestamp: '2026-12-11 10:00:00',
-  aiRecommendation: 'Synthetic recommendation',
-}; ,
 }));
 
 vi.mock('@/hooks/useIncidents', () => ({
