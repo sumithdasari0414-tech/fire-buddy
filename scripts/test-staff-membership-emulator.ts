@@ -27,7 +27,7 @@ const membership = (organizationId: string) => ({
 try {
   const repository = new FirebaseAdminStaffMembershipRepository(db);
 
-  const createdUser = await adminAuth.createUser({ email, password, emailVerified: true });
+  const createdUser = await adminAuth.createUser({ uid, email, password, emailVerified: true });
   authUid = createdUser.uid;
   const signInResponse = await fetch(
     'http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/accounts:signInWithPassword?key=fake-api-key',
@@ -64,6 +64,7 @@ try {
   if (found.found) {
     assert.equal(found.documentPath, pathA);
     assert.equal(found.membership.uid, uid);
+    assert.equal(found.membership.uid, authenticated.identity.uid);
     assert.equal(found.membership.organizationId, orgA);
     assert.equal(found.membership.role, 'dispatcher');
   }
