@@ -21,7 +21,12 @@ const memberships = new FirebaseAdminStaffMembershipRepository(getFirestore(app)
  * The caller cannot select a UID, organization, role or station scope.
  */
 export const getMyStaffContext = onCall(
-  { timeoutSeconds: 10, maxInstances: 5 },
+  {
+    timeoutSeconds: 10,
+    maxInstances: 5,
+    // Emulator integration runs without App Check; deployed endpoints require it.
+    enforceAppCheck: process.env.FUNCTIONS_EMULATOR !== 'true',
+  },
   async (request) => {
     const authorizationHeader = request.rawRequest.headers.authorization;
     try {
