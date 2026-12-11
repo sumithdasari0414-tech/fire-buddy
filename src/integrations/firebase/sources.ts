@@ -2,7 +2,7 @@
 // Sources provide provenance/verification for incidents — they are displayed
 // only inside the incident details view and never power dashboard statistics.
 import { collection, getDocs, limit, query, where, Timestamp } from "firebase/firestore";
-import { db } from "./client";
+import { db, isFirebaseConfigured } from "./client";
 
 export interface IncidentSource {
   id: string;
@@ -50,12 +50,21 @@ export function mapSource(id: string, doc: Record<string, unknown>): IncidentSou
   };
 }
 
-/** Fetch all sources linked to a given incident. Returns [] on no matches. */
+/** Bound source reads to a finite page. */
+export function normalizeSourceFetchLimit(max: number): number {
+  if (!Number.isFinite(max)) return 20;
+  return Math.min(100, Math.max(1, Math.floor(max)));
+}
+
+/** Fetch sources linked to an incident. Returns [] on no matches. */
 export async function fetchSourcesForIncident(incidentId: string, max = 20): Promise<IncidentSource[]> {
+  if (!isFirebaseConfigured) throw new Error('Firebase is not configured');
+  if (!incidentId.trim()) throw new Error('An incident ID is required');
+  const safeLimit = normalizeSourceFetchLimit(max);
   const col = collection(db, "sources");
   // Support both spaced and camelCase field conventions.
   const [spaced, camel] = await Promise.all([
-    getDocs(query(col, where("incident id", "==", incidentId), limit(max))).catch(() => null),
+    getDocs(query(col, where("incident id", "==", incidentId), limit(safeLimit))).catch(() => null),
     getDocs(query(col, where("incidentId", "==", incidentId), limit(max))).catch(() => null),
   ]);
   const docs = [...(spaced?.docs ?? []), ...(camel?.docs ?? [])];
