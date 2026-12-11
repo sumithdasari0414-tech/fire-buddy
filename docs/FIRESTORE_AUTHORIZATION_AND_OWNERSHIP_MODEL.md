@@ -223,3 +223,20 @@ The Auth/Firestore emulator integration now exercises this composed path for mis
 ### Dedicated backend typecheck
 
 Added `tsconfig.functions.json` with strict TypeScript checking for all trusted backend modules, and added a separate CI matrix job `Trusted backend typecheck`. This prevents backend security modules from being silently excluded by the frontend-only `tsconfig.app.json` check.
+
+## Firebase Functions runtime and read-only staff-context endpoint
+
+Added an isolated `functions/` Node.js 22 package using pinned direct dependencies (`firebase-admin@13.0.2`, `firebase-functions@6.3.2`, `typescript@5.8.3`). The Firebase CLI configuration now points at this source directory and runs dependency installation plus the TypeScript build as a predeploy check. This is repository configuration only; no deployment occurred.
+
+Added the callable `getMyStaffContext`. It:
+- verifies the caller's Firebase ID token with revocation checking and re-reads the Auth user disabled state;
+- derives the UID only from the verified token, then resolves the canonical staff membership through the Admin Firestore adapter;
+- rejects missing, ambiguous, suspended or revoked membership;
+- returns only the caller's UID, organization ID, role and station IDs;
+- does not accept caller-supplied UID, organization, role or station selectors;
+- exposes no incident, contact, dispatch, vehicle or alert data and has no mutation capability;
+- maps failures to generic callable errors without exposing Firestore paths or provider internals.
+
+Added a tested response projection that strips internal membership document paths and denies inactive or unresolved memberships. CI now has separate Functions runtime build and production-dependency audit jobs. The frontend-independent backend policy typecheck excludes the runtime entrypoint; the dedicated Functions build typechecks that entrypoint against the actual Firebase SDK packages.
+
+The endpoint is not deployed or connected to the client. App Check enforcement, production origin/configuration review, dependency lockfile generation, emulator callable invocation, and operational resource authorization remain outstanding. Operational writes remain disabled.
