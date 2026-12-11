@@ -37,6 +37,7 @@ jobs:
           supabase/functions/_shared/firebaseAuth.ts
           supabase/functions/firebase-roles/index.ts
           supabase/functions/_shared/roleChangeIdempotency.ts
+          supabase/functions/_shared/roleChangeEmulator_test.ts
           supabase/functions/compute-route/index.ts
           supabase/functions/route-matrix/index.ts
           supabase/functions/nearby-emergency-services/index.ts
