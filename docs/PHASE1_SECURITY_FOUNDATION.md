@@ -35,18 +35,15 @@ No hosted Firebase/Supabase settings, secrets, billing, production data, or depl
 
 ## Latest verification
 
-**Latest documentation head:** `e3bd10b599e31c8836dddce7896152493a583b2f`. The application and test code in that documentation commit is unchanged from code head `56ea8ed9ab5f2ecc6efb0667ffc5d74ad875f83a`.
+**Latest tested application/test code head:** `0aff347ec5dda7b965db59020fe965c28699eba8`. Documentation-only updates followed; a fresh exact-head run is required after the latest documentation and test updates.
 
-- Core CI, browser smoke, Firestore/Auth emulator, dependency audit and full-history secret scan have been triggered for this head.
-- Full-history Gitleaks scan passed on code head `56ea8ed9ab5f2ecc6efb0667ffc5d74ad875f83a` (run `48820109219`).
-- Dependency audit passed on code head `56ea8ed9ab5f2ecc6efb0667ffc5d74ad875f83a` (run `48820109165`).
-- Browser run `48820109126` on code head `56ea8ed9ab5f2ecc6efb0667ffc5d74ad875f83a` completed dependency installation and application build, but Chromium installation was cancelled before browser assertions. A job retry was also cancelled during Chromium installation; no browser pass is claimed.
-- Firestore/Auth emulator run `48820109156` on code head `56ea8ed9ab5f2ecc6efb0667ffc5d74ad875f83a` completed isolated dependency installation and started the emulator test command, but the attempt was cancelled. A job retry was also cancelled during isolated dependency installation; no emulator pass is claimed.
-- Core CI run `48820109103` was queued without a job assigned at last poll.
-- The previous browser run on `96a84494343a774151918db448982f5cfffb8ff9` passed the application build and Chromium installation, but failed 6 of 22 desktop/mobile test executions. The 6 failures came from ambiguous Playwright selectors (map heading/navigation and Alerts navigation) and a broad retry-button assertion that matched a separate incident-feed retry control. The remaining 16 executions passed. Those selectors and assertions have since been narrowed, and additional no-FIRMS/no-route-request and history-location privacy tests were added. The updated suite still requires a fresh completed run.
-- The previous Firestore/Auth emulator run on `96a84494343a774151918db448982f5cfffb8ff9` completed isolated dependency installation and started four Deno emulator tests, but was cancelled before a final result. It is not counted as a pass.
-- An earlier core CI run on `96a84494343a774151918db448982f5cfffb8ff9` passed TypeScript build, typecheck, unit tests, ESLint and bundle budget. The current head still requires exact-head confirmation.
-- No final green verdict is recorded until all current-head checks complete.
+- Full-history Gitleaks passed on code head `0aff347ec5dda7b965db59020fe965c28699eba8` (run `48820982452`).
+- Core CI, browser smoke, Firestore/Auth emulator and dependency audit runs for that code head were cancelled after a later documentation commit updated the PR. No pass is claimed for those runs.
+- The prior code head `d863dc06b158e73922377aba740040e37b8aa4b4` had passed core CI, dependency audit and full-history Gitleaks. Browser Chromium installation and Firestore/Auth emulator tests were still in progress; those are not acceptance passes.
+- The earlier browser run on `96a84494343a774151918db448982f5cfffb8ff9` passed the app build and Chromium install but failed 6 of 22 desktop/mobile executions due to ambiguous selectors and an over-broad retry assertion. The selectors were subsequently narrowed.
+- Earlier Firestore/Auth emulator runs were cancelled before a final test result. They are not counted as passes.
+- No final green verdict is recorded. Exact-head browser and emulator checks remain mandatory.
+
 ## Phase 1 acceptance ledger
 
 | Requirement | Status | Evidence / limitation |
@@ -102,6 +99,15 @@ No hosted Firebase/Supabase settings, secrets, billing, production data, or depl
 - Added a regression test for history address redaction and browser assertions that the public dashboard does not initiate FIRMS ingestion or route calculations.
 - The browser workflow exposed three selector/assertion problems in the earlier test suite. Those were corrected with navigation-scoped selectors and a banner-specific test ID; exact-head rerun is pending.
 - These are public-demo client/UI changes only. No Supabase source files, hosted services, credentials, or Firebase settings were changed.
+
+
+## Additional public-demo privacy and safety boundaries
+
+- Device GPS sharing has been replaced with a disabled placeholder. The demo does not request browser geolocation or transmit device coordinates to vehicle records.
+- The toll-free/call-handling panel no longer fabricates incoming calls, caller identities, call states, or location traces.
+- The emergency chatbot is disabled. Its previous canned responses were not qualified or validated emergency advice and included invented building-exit details.
+- The safety guide now provides only general reminders and explicitly states that the demo has no verified building floor plan, local hazard context, or emergency-service connection.
+- Regression tests cover the disabled GPS and call panels, disabled emergency chat, and the absence of invented site-specific exit guidance.
 
 ## CI runtime controls
 
