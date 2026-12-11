@@ -188,7 +188,7 @@ export function FireDetectionPanel({ demoMode = true }: {
           {/* Camera overlay */}
           <div className="absolute top-2 left-2 flex items-center gap-1.5">
             <span className={`w-2 h-2 rounded-full ${state.isFireDetected ? 'bg-critical animate-pulse' : 'bg-success'}`} />
-            <span className="text-[10px] font-mono text-foreground bg-background/60 px-1 rounded">CAM-03</span>
+            <span className="text-[10px] font-mono text-foreground bg-background/60 px-1 rounded">DEMO CAM</span>
           </div>
           <div className="absolute top-2 right-2 text-[10px] font-mono text-foreground bg-background/60 px-1.5 py-0.5 rounded">
             {new Date().toLocaleTimeString()}
@@ -248,7 +248,7 @@ export function FireDetectionPanel({ demoMode = true }: {
             <p className="text-[10px] font-mono text-muted-foreground uppercase">Severity</p>
             <div className="mt-1">
               <StatusBadge variant={severityVariant} pulse={state.severity === 'critical'}>
-                {state.severity === 'none' ? 'SAFE' : state.severity}
+                {state.severity === 'none' ? 'NO SIMULATED SIGNAL' : `DEMO ${state.severity.toUpperCase()}`}
               </StatusBadge>
             </div>
           </div>
@@ -283,24 +283,18 @@ export function FireDetectionPanel({ demoMode = true }: {
           </div>
         )}
 
-        {/* AI Recommendation */}
+        {/* Simulation Output Notice */}
         {state.isFireDetected && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="bg-primary/10 border border-primary/30 rounded-lg p-3"
+            className="bg-warning/10 border border-warning/30 rounded-lg p-3"
           >
-            <p className="text-[10px] font-mono text-primary uppercase tracking-wider mb-1.5 flex items-center gap-1">
-              <AlertTriangle className="w-3 h-3" /> AI RECOMMENDATION
+            <p className="text-[10px] font-mono text-warning uppercase tracking-wider mb-1.5 flex items-center gap-1">
+              <AlertTriangle className="w-3 h-3" /> SIMULATION OUTPUT — NOT AN AI ASSESSMENT
             </p>
             <p className="text-sm text-foreground">
-              {state.severity === 'critical'
-                ? 'Immediate evacuation required. Deploy multiple units. Aerial ladder may be needed.'
-                : state.severity === 'high'
-                ? 'Deploy fire suppression team. Check for combustible materials nearby.'
-                : state.severity === 'medium'
-                ? 'Fire may be containable. Use extinguisher if safe. Single unit sufficient.'
-                : 'Monitor closely. Verify with on-site inspection. Low threat level.'}
+              These values are randomly generated for interface demonstration. They are not sensor measurements, a fire-risk assessment, evacuation advice, or a recommendation to deploy responders.
             </p>
           </motion.div>
         )}
