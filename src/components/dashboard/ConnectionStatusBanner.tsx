@@ -9,7 +9,7 @@ export function ConnectionStatusBanner() {
   const backendNotConfigured = error === 'Firebase is not configured';
 
   return (
-    <div className="flex items-center justify-between gap-3 px-4 py-1.5 bg-warning/10 border-b border-warning/30">
+    <div data-testid="connection-status-banner" className="flex items-center justify-between gap-3 px-4 py-1.5 bg-warning/10 border-b border-warning/30">
       <div className="flex items-center gap-2 min-w-0">
         <WifiOff className="w-3.5 h-3.5 text-warning flex-shrink-0" />
         <p className="text-[11px] font-mono text-warning truncate">
