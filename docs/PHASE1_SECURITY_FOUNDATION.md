@@ -35,8 +35,18 @@ No hosted Firebase/Supabase settings, secrets, billing, production data, or depl
 
 ## Latest verification
 
-Earlier repository validation passed the main CI matrix, Edge policy tests, and dependency audit on implementation commit `4663be70dc2996866b7c062b1d6b8f37a510e584`. The new centralized endpoint-policy tests subsequently passed all 25 Deno tests and type-check on an earlier head. The browser smoke suite passed 16 desktop/mobile checks on `1a8b38f2c0a8ec7a4661d0100c06a5622d339583`; the full-history Gitleaks scan also passed on that head. Those results predate the latest Firebase read-boundary and dashboard safety edits. The Firestore/Auth emulator jobs on that earlier head stalled during dependency installation. An isolated test-dependency installation, bounded install step, and emulator command timeout were added afterward, but have not yet produced a fresh completed run. The latest repository head has no returned exact-head CI status from the current GitHub connection. No final green verdict is recorded until all latest-head checks complete.
+**Current branch head:** `56ea8ed9ab5f2ecc6efb0667ffc5d74ad875f83a`.
 
+- Core CI, browser smoke, Firestore/Auth emulator, dependency audit and full-history secret scan have been triggered for this head.
+- Full-history Gitleaks scan passed on this head (run `48820109219`).
+- Dependency audit had completed its advisory checks successfully and was finishing cleanup when last polled (run `48820109165`).
+- Browser run `48820109126` had completed dependency installation and was building the application; browser assertions had not started at last poll.
+- Firestore/Auth emulator run `48820109156` had completed environment setup and was installing isolated test dependencies; emulator assertions had not started at last poll.
+- Core CI run `48820109103` was queued without a job assigned at last poll.
+- The previous browser run on `96a84494343a774151918db448982f5cfffb8ff9` passed the application build and Chromium installation, but failed 6 of 22 desktop/mobile test executions. The 6 failures came from ambiguous Playwright selectors (map heading/navigation and Alerts navigation) and a broad retry-button assertion that matched a separate incident-feed retry control. The remaining 16 executions passed. Those selectors and assertions have since been narrowed, and additional no-FIRMS/no-route-request and history-location privacy tests were added. The updated suite still requires a fresh completed run.
+- The previous Firestore/Auth emulator run on `96a84494343a774151918db448982f5cfffb8ff9` completed isolated dependency installation and started four Deno emulator tests, but was cancelled before a final result. It is not counted as a pass.
+- An earlier core CI run on `96a84494343a774151918db448982f5cfffb8ff9` passed TypeScript build, typecheck, unit tests, ESLint and bundle budget. The current head still requires exact-head confirmation.
+- No final green verdict is recorded until all current-head checks complete.
 ## Phase 1 acceptance ledger
 
 | Requirement | Status | Evidence / limitation |
@@ -80,6 +90,18 @@ Earlier repository validation passed the main CI matrix, Edge policy tests, and 
 - Do not provision paid infrastructure or change billing without explicit owner approval.
 - Any future server-side operational write service requires isolated staging, synthetic fixtures, independent security/privacy review and separate explicit authorization.
 
+
+
+## Additional public-demo frontend safeguards
+
+- Removed the NASA FIRMS ingestion status bar from the public dashboard. The public demo no longer starts periodic provider ingestion or exposes a manual sync control.
+- Removed live route calculation requests from the map preview and station preview. The Google Maps view is now a base-map-only surface with no incident, station, fleet, or route feeds.
+- The tactical map no longer reads or plots vehicle locations; it can display incident markers only when the shared explicit-verification guard accepts their coordinates.
+- The command overview no longer subscribes to the vehicle feed. It labels fleet data as disconnected and counts only explicitly verified incident markers.
+- Incident history and overview cards withhold street-level addresses unless the location has explicit verified provenance and valid geographic coordinates.
+- Added a regression test for history address redaction and browser assertions that the public dashboard does not initiate FIRMS ingestion or route calculations.
+- The browser workflow exposed three selector/assertion problems in the earlier test suite. Those were corrected with navigation-scoped selectors and a banner-specific test ID; exact-head rerun is pending.
+- These are public-demo client/UI changes only. No Supabase source files, hosted services, credentials, or Firebase settings were changed.
 
 ## CI runtime controls
 
