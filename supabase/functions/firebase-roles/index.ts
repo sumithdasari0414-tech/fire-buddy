@@ -275,15 +275,13 @@ Deno.serve(async (req) => {
         detail: 'Staff role change applied and refresh tokens revoked',
         metadata: { requestId: body.requestId, role: body.role, vehicleId: body.role === 'responder' ? body.vehicleId : null },
       }),
+      markCompleted: () => requestRef.update({ status: 'completed', completedAt: FieldValue.serverTimestamp() }),
+      markForReview: () => requestRef.update({ status: 'requires_review', failedAt: FieldValue.serverTimestamp() }),
     });
   } catch (error) {
     const errorName = error instanceof Error ? error.name : 'UnknownError';
-    console.error(`Role change workflow failed [${errorName}]`);
-    try {
-      await requestRef.update({ status: 'requires_review', failedAt: FieldValue.serverTimestamp() });
-    } catch { /* keep the original failure; intent audit remains the reconciliation source */ }
+    console.error(`Role change workflow failed; request requires operator reconciliation [${errorName}]`);
     return json({ error: 'Role change could not be fully confirmed. The request is locked for operator reconciliation; do not resubmit it.' }, 500);
   }
-  await requestRef.update({ status: 'completed', completedAt: FieldValue.serverTimestamp() });
   return json({ ok: true, requestId: body.requestId });
 });
