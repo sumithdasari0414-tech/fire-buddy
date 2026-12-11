@@ -25,10 +25,18 @@ describe("incident source read failure handling", () => {
     const denied = Object.assign(new Error("Missing or insufficient permissions"), {
       code: "permission-denied",
     });
-    getDocs.mockRejectedValue(denied);
+    getDocs
+      .mockRejectedValueOnce(denied)
+      .mockResolvedValueOnce({ docs: [] });
 
-    await expect(fetchSourcesForIncident("synthetic-incident-01"))
-      .rejects.toThrow("Missing or insufficient permissions");
+    let receivedError: unknown;
+    try {
+      await fetchSourcesForIncident("synthetic-incident-01");
+    } catch (error) {
+      receivedError = error;
+    }
+
+    expect(receivedError).toBe(denied);
     expect(getDocs).toHaveBeenCalledTimes(2);
   });
 
