@@ -15,6 +15,11 @@ test('home page identifies FireBuddy as a non-operational demo', async ({ page }
   await expect(page).toHaveTitle(/FireBuddy — Non-operational demo/);
   await expect(page.getByRole('note', { name: 'Demo safety notice' })).toContainText('NOT FOR EMERGENCY USE');
   await expect(page.getByText('FIREBUDDY', { exact: true })).toBeVisible();
+  await expect(page.getByText('DEMO VIEW · NOT LIVE')).toBeVisible();
+  await expect(page.getByText(/ALL SYSTEMS OPERATIONAL|24\/7 MONITORING/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Activate SOS emergency alert/i })).toHaveCount(0);
+  await expect(page.getByText('Live GPS Units')).toHaveCount(0);
+  await expect(page.getByText('Sample Map Markers')).toBeVisible();
 });
 
 test('SOS panel remains unavailable in the browser UI', async ({ page }) => {
