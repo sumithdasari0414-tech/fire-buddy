@@ -15,7 +15,7 @@ export function LocationPanel({ incidentId }: { incidentId?: string }) {
   if (!incident) return <IncidentsEmpty />;
 
 
-  const locationVerified = incident.locationVerified !== false && Number.isFinite(incident.location.lat) && Number.isFinite(incident.location.lng);
+  const locationVerified = incident.locationVerified === true && Number.isFinite(incident.location.lat) && Number.isFinite(incident.location.lng);
 
   const copyCoords = () => {
     if (!locationVerified) return;
