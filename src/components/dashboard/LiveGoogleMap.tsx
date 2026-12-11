@@ -9,6 +9,7 @@ import { useIncidents } from '@/hooks/useIncidents';
 import { useVehicles } from '@/hooks/useVehicles';
 import { useStations } from '@/hooks/useStations';
 import { computeRoute } from '@/hooks/useRoute';
+import { hasVerifiedCoordinates } from '@/lib/locationVerification';
 import { Loader2, AlertTriangle } from 'lucide-react';
 
 const vehicleIcons: Record<string, string> = {
@@ -129,7 +130,7 @@ export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: st
       hasPoint = true;
     });
 
-    incidents.filter((inc) => inc.locationVerified === true && Number.isFinite(inc.location.lat) && Number.isFinite(inc.location.lng)).forEach((inc) => {
+    incidents.filter(hasVerifiedCoordinates).forEach((inc) => {
       const marker = new maps.Marker({
         position: { lat: inc.location.lat, lng: inc.location.lng },
         map,
@@ -203,7 +204,7 @@ export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: st
     const pending = vehicles.filter((v) => v.location && v.assignedIncidentId);
     pending.forEach(async (v) => {
       const incident = incidents.find((i) => i.id === v.assignedIncidentId);
-      if (!incident || incident.locationVerified === false || !Number.isFinite(incident.location.lat) || !Number.isFinite(incident.location.lng)) return;
+      if (!incident || !hasVerifiedCoordinates(incident) || !Number.isFinite(incident.location.lat) || !Number.isFinite(incident.location.lng)) return;
       try {
         const route = await computeRoute(v.location!, { lat: incident.location.lat, lng: incident.location.lng });
         if (cancelled || !route.polyline) return;
