@@ -171,3 +171,12 @@ No hosted Firebase/Supabase settings, secrets, billing, production data, or depl
 - Station names must be present and non-blank.
 - Added `src/test/stationValidation.test.ts` for explicit verification, status, coordinate bounds, placeholder coordinates and name validation.
 - This validation is defense-in-depth in the client mapper. It does not authorize browser reads: active Firestore rules still deny all client access to the stations collection until an independently reviewed ownership model is implemented.
+
+
+## Incident provenance and external-link hardening
+
+- Incident coordinate mapping now requires an explicit `location verified: true` or `locationVerified: true` field in addition to a valid Firestore GeoPoint. Missing provenance, invalid coordinate ranges, non-finite values, and the placeholder (0, 0) are treated as unverified.
+- Unverified incident records are mapped with NaN coordinates and a neutral `Location unverified` street label, preventing downstream UI components from accidentally displaying/routing to unverified location data.
+- Incident source URLs are now accepted only when they are absolute HTTP or HTTPS URLs without embedded credentials. Script/data URLs, relative URLs, malformed values and credential-bearing URLs are discarded before rendering.
+- Added regression tests in `src/test/incidentLocationProvenance.test.ts` and expanded `src/test/incidentSourcesFailure.test.ts`.
+- This is client-side data validation and presentation defense-in-depth. Firestore browser access remains denied by the active repository rules; it does not replace server-side authorization or independent provenance review.
