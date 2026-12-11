@@ -100,7 +100,6 @@ export function mapFirestoreIncident(doc: FirestoreIncident): Incident {
     responding: "en_route",
     on_scene: "arrived",
     closed: "resolved",
-    contained: "resolved",
   };
   const knownLifecycleValues = ["unverified", "acknowledged", "verified", "dispatch_ready", "dispatched", "en_route", "arrived", "resolved"];
   const statusVerified = rawStatus.length > 0
