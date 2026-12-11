@@ -20,5 +20,6 @@ describe('emergency guidance safety boundaries', () => {
     expect(screen.queryByText(/Ground Floor|1st Floor|2nd Floor|3rd Floor/)).toBeNull();
     expect(screen.queryByText(/P.A.S.S.|extinguisher|wet cloth|crawl on hands/i)).toBeNull();
     expect(screen.getByText(/This application does not place calls/i)).toBeTruthy();
+    expect(screen.queryByText(/Main entrance \(North\)|Service exit \(East\)|Roof access/i)).toBeNull();
   });
 });
