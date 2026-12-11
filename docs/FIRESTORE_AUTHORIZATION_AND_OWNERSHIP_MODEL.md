@@ -175,3 +175,9 @@ This is a pure event-construction helper only. It does not persist records, prov
 - Added a regression assertion that a forged station value cannot override the authorized station.
 - Tightened identity and membership validation to reject whitespace-only UIDs and malformed station membership entries.
 - Audit detail must remain a short, non-sensitive operational summary; never include caller contact details, credentials, or unnecessary personal data.
+
+### Firebase Admin token authentication adapter
+
+Added `functions/src/authentication.ts` with an injected Admin Auth adapter. It parses a bounded Bearer header, requires `verifyIdToken(token, true)` (revocation checking), re-reads the Auth user, rejects deleted/mismatched/disabled users, rejects anonymous identities, and requires email verification in both the token and current Auth user record. It returns only the verified UID/provider context required by the authorization policy.
+
+Eight synthetic tests cover valid authentication and each rejection path. The adapter is not connected to a deployed Admin SDK instance or exported HTTP/Callable endpoint. Canonical membership lookup remains a separate server-owned dependency; the membership path and multi-organization account policy remain unresolved product decisions, so no path convention has been hardcoded.
