@@ -152,3 +152,12 @@ No hosted Firebase/Supabase settings, secrets, billing, production data, or depl
 - Added browser assertions for the demo-only status, disabled SOS activation, non-live map labels, and unconfigured Firebase behavior.
 - Firestore emulator CI now installs its test-only Node dependencies into an isolated temporary prefix, symlinks only that dependency directory into the workspace, and applies an eight-minute install timeout. This avoids resolving the entire application package tree for emulator-only tests. A concurrency group prevents duplicate push/PR emulator runs for the same branch from consuming runners simultaneously.
 - These are repository changes only. No hosted Firebase settings, deployed rules, credentials, billing, or data were modified. Latest-head CI still needs to run before these changes can be accepted.
+
+
+## Follow-up reliability and demo-output safeguards
+
+- Incident-source reads now fail visibly when either supported Firestore query is denied or unavailable. They no longer convert permission failures into an empty array that the UI could describe as "no verification sources on record".
+- Added regression coverage for denied source reads, genuinely empty source results, and blank incident identifiers.
+- Removed synthesized alarm audio and spoken announcements from the simulated fire-detection panel. The demo remains visual-only and cannot emit a sound that could be mistaken for a real building alarm.
+- Added a regression test asserting that synthetic detection never invokes browser speech synthesis or creates an AudioContext.
+- These changes are committed after the last fully verified head. Exact-head CI, browser, emulator, dependency and secret-scan results must be confirmed before treating this follow-up as accepted.
