@@ -231,3 +231,10 @@ No hosted Firebase/Supabase settings, secrets, billing, production data, or depl
 - Vehicle telemetry is marked fresh only when its timestamp is present, not in the future, and no older than five minutes. This is a provisional UI/read-model freshness indicator, not a dispatch SLA or trusted server control.
 - Audit read mapping validates required structural fields and recognized entity types. `integrityVerified` means structural completeness only; it does not authenticate the actor, prove event origin, or establish immutability. Browser audit writes remain rejected and Firestore client access remains deny-all.
 - Added synthetic tests for vehicle provenance, stale/future telemetry, malformed references and speed, plus audit mapping integrity.
+
+### Cross-record incident, station, dispatch and vehicle integrity
+- Added pure validators for incident-to-station links and dispatch-to-incident/station links. They require explicit identifiers and organization scope; missing scope is rejected rather than inferred.
+- Optional vehicle validation requires the vehicle's organization, station and incident assignment to match the dispatch context.
+- Synthetic regression tests cover valid links, missing identifiers/scope, cross-station references, cross-organization references and mismatched vehicle assignments.
+- Important boundary: these validators are not yet wired into a trusted server handler because the repository does not currently provide an operational server-side dispatch authorization path. They are reusable validation primitives, not an access-control boundary. Browser Firestore access remains deny-all; no operational writes or external dispatch are enabled.
+- Corrected dispatch status whitespace normalization so canonicalization handles actual whitespace and hyphens.
