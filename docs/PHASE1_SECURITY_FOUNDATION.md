@@ -209,3 +209,6 @@ No hosted Firebase/Supabase settings, secrets, billing, production data, or depl
 - The read-only lifecycle timeline does not highlight any current step when the source status is unverified. It explicitly states that no current step is asserted.
 - Regression tests cover recognized values, legacy aliases, missing/unknown values, and lifecycle timeline behavior.
 - Lifecycle writes remain disabled in the non-operational demo. This change does not authorize incident transitions or enable dispatch.
+
+- A legacy `contained` value is not mapped to `resolved`; because containment is not equivalent to a confirmed closure, it remains an unverified source status until an explicit lifecycle mapping is approved.
+- The lifecycle timeline requires a positive `statusVerified` flag before it highlights any current step; absent provenance is treated as unknown.
