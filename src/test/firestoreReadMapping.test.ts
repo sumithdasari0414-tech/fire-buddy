@@ -82,6 +82,7 @@ describe("Firestore read-model contract", () => {
     expect(Number.isNaN(incident.location.lat)).toBe(true);
     expect(Number.isNaN(incident.location.lng)).toBe(true);
     expect(incident.severity).toBe("medium");
+    expect(incident.severityVerified).toBe(false);
     expect(incident.status).toBe("unverified");
     expect(incident.falseAlarmScore).toBeNull();
     expect(incident.spreadPrediction).toBe("unknown");
