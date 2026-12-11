@@ -3,13 +3,11 @@
 // the caller's critical path — a failed audit write is logged, not fabricated.
 import {
   Timestamp,
-  addDoc,
   collection,
   limit,
   onSnapshot,
   orderBy,
   query,
-  serverTimestamp,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from './client';
 import { COLLECTIONS } from './schema';
@@ -35,23 +33,16 @@ export interface AuditInput {
   metadata?: Record<string, unknown>;
 }
 
-/** Record an action. Resolves even when the write fails (audit must not block ops). */
-export async function writeAuditLog(input: AuditInput): Promise<void> {
-  if (!isFirebaseConfigured) return;
-  try {
-    await addDoc(collection(db, COLLECTIONS.auditLogs), {
-      action: input.action,
-      actor: input.actor,
-      'entity type': input.entityType,
-      'entity id': input.entityId,
-      detail: input.detail ?? '',
-      metadata: input.metadata ?? {},
-      'created at': serverTimestamp(),
-    });
-  } catch (err) {
-    const errorName = err instanceof Error ? err.name : 'UnknownError';
-    console.error(`[audit] Failed to write audit log [${errorName}]`);
-  }
+/**
+ * Client-side audit writes are intentionally unavailable.
+ *
+ * Firestore rules deny all client writes to auditLogs. Privileged audit events
+ * must be created by a trusted server after authenticating the actor and
+ * validating the event. Reject rather than silently swallowing the denial:
+ * callers must never interpret a client-side audit attempt as success.
+ */
+export async function writeAuditLog(_input: AuditInput): Promise<void> {
+  throw new Error('Audit events can only be written by the trusted server-side audit service.');
 }
 
 function pick(data: Record<string, unknown>, ...keys: string[]): unknown {
