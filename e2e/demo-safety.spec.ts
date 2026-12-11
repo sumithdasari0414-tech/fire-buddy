@@ -47,7 +47,7 @@ test('public map preview does not request live route calculations', async ({ pag
   });
 
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('navigation').getByRole('navigation').getByRole('button', { name: 'Map Preview' }).click();
+  await page.locator('aside nav').getByRole('button', { name: 'Map Preview' }).click();
   await expect(page.getByText(/Base map preview only — no fleet, station, or route feed|Base map only — no incident, station, vehicle, or route data is connected/i)).toBeVisible();
   expect(routeRequests).toEqual([]);
 });
@@ -74,7 +74,7 @@ test('map interface is labelled as a preview, not live operations', async ({ pag
 
 test('fire detection output remains explicitly synthetic', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Fire Detection' }).click();
+  await page.locator('aside nav').getByRole('button', { name: 'Fire Detection' }).click();
   await expect(page.getByText('DEMO ONLY — NO LIVE CAMERA')).toBeVisible();
   await page.getByRole('button', { name: 'TRIGGER DETECTION' }).click();
   await expect(page.getByText(/SIMULATION OUTPUT — NOT AN AI ASSESSMENT/)).toBeVisible();
@@ -104,7 +104,7 @@ test('unknown routes show the not-found page', async ({ page }) => {
 
 test('caller tracking preview never exposes identity or location data', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Caller UI Preview' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Caller UI Preview' }).click();
   await expect(page.getByRole('heading', { name: 'Caller tracking is unavailable' })).toBeVisible();
   await expect(page.getByText(/does not collect, display, or process caller identities/i)).toBeVisible();
   await expect(page.getByText('CALLER IDENTIFICATION')).toHaveCount(0);
