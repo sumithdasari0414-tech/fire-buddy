@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { auditDocumentId } from '../../functions/src/firebaseAdminAtomicAudit';
+import { auditDocumentId } from '../../functions/src/auditIdentity';
 
 describe('auditDocumentId', () => {
   it('creates a deterministic actor-scoped ID for idempotent audit writes', () => {
