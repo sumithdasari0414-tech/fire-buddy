@@ -23,6 +23,7 @@
 - Client-side incident lifecycle, dispatch, vehicle/GPS, station-alert, emergency-service-cache, and personal-contact mutations remain blocked by the non-operational write guard.
 - Client-side audit creation remains unavailable; audit events must be created by a trusted server after authenticating the actor and validating the event.
 - The SOS trigger component is a non-interactive disabled notice; no timer, confirmation, geolocation, notification, or simulated dispatch runs.
+- A shared coordinate-verification guard requires an explicit verified flag and valid latitude/longitude ranges before an incident location is displayed, mapped, routed, or used for station proximity.
 - Dashboard rendering no longer invokes automatic nearest-station assignment/alert creation.
 - SOS activation, caller tracking, responder mobilization, and external dispatch are not connected or enabled.
 - A UI confirmation, timer, simulated detector, map marker, or generated value is not evidence that an emergency service has been contacted or that a real-world event has been detected.
@@ -32,6 +33,7 @@
 - Dashboard headline and metrics identify themselves as demo/sample data.
 - The dashboard does not claim that all systems are operational, that monitoring is active, or that GPS units are reporting.
 - Map overlays and metrics are labelled as previews/sample data rather than live operational telemetry.
+- Location details withhold unverified coordinates and map actions; the communication panel explicitly states that no notifications or calls were sent.
 - An unconfigured Firebase backend is identified as intentionally unconfigured; the UI does not offer a meaningless retry action.
 - Sample incidents, units, alerts, and map markers are not verified operational records.
 - The top-level demo notice remains visible and explicitly states that the app is not for emergency use.
