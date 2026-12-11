@@ -212,3 +212,8 @@ No hosted Firebase/Supabase settings, secrets, billing, production data, or depl
 
 - A legacy `contained` value is not mapped to `resolved`; because containment is not equivalent to a confirmed closure, it remains an unverified source status until an explicit lifecycle mapping is approved.
 - The lifecycle timeline requires a positive `statusVerified` flag before it highlights any current step; absent provenance is treated as unknown.
+
+### Organization/station ownership architecture and emulator coverage
+- Added `docs/FIRESTORE_AUTHORIZATION_AND_OWNERSHIP_MODEL.md` defining organization and station scope, canonical server-managed memberships, role boundaries, operation-specific invariants, and the positive/negative tests required before any access is restored.
+- The document is explicitly a proposal, not an implementation or deployment. Firestore browser rules remain deny-all; no Supabase source or hosted service was changed.
+- Expanded the Firestore emulator matrix to include unauthenticated clients and verify denied reads, creates, updates, deletes, nested operational access, audit forgery, and unknown collection access for each authenticated role class. This is containment testing only; it does not prove a future server API's authorization.
