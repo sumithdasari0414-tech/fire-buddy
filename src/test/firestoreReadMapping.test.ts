@@ -40,6 +40,7 @@ describe("Firestore read-model contract", () => {
     const incident = mapFirestoreIncident({
       id: "synthetic-incident-01",
       location: new GeoPoint(17.385, 78.4867),
+      locationVerified: true,
       severity: "critical",
       status: "responding",
       title: "Synthetic test incident",
