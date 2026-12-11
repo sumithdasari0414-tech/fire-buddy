@@ -107,6 +107,7 @@ export function mapFirestoreIncident(doc: FirestoreIncident): Incident {
     id: doc.id,
     type: "fire",
     severity,
+    severityVerified,
     locationVerified: geo !== null,
     location: {
       lat: geo?.latitude ?? Number.NaN,
