@@ -3,7 +3,7 @@ import { buildServerAuditEvent } from '../../functions/src/serverAudit';
 import type { AuthorizationDecision } from '../../functions/src/staffAuthorization';
 
 const authorized: AuthorizationDecision = {
-  allowed: true, uid: 'staff-1', organizationId: 'org-1', role: 'dispatcher',
+  allowed: true, uid: 'staff-1', organizationId: 'org-1', stationId: 'station-1', role: 'dispatcher',
 };
 const denied: AuthorizationDecision = { allowed: false, reason: 'role_not_permitted' };
 const input = {
@@ -24,7 +24,6 @@ describe('server-owned audit event construction', () => {
       actorUid: 'staff-1',
       actorRole: 'dispatcher',
       organizationId: 'org-1',
-      stationId: 'station-1',
       entityType: 'dispatch',
       entityId: 'dispatch-1',
       requestId: input.requestId,
