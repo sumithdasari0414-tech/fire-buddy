@@ -5,6 +5,7 @@ on:
   push:
     branches:
       - main
+      - chatgpt/phase1-security-foundation
   workflow_dispatch:
 
 permissions:
@@ -16,6 +17,7 @@ concurrency:
 
 jobs:
   quality:
+    timeout-minutes: 20
     name: ${{ matrix.check }}
     runs-on: ubuntu-latest
     strategy:
