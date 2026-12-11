@@ -15,6 +15,7 @@ export function normalizeIncidentFetchLimit(max: number): number {
 }
 
 export async function fetchIncidents(max = 50): Promise<FirestoreIncident[]> {
+  if (!isFirebaseConfigured) throw new Error('Firebase is not configured');
   const snap = await getDocs(query(collection(db, "incidents"), limit(normalizeIncidentFetchLimit(max))));
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
