@@ -3,7 +3,7 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
-import { authenticateFirebaseStaffRequest, StaffAuthenticationError } from './authentication';
+import { StaffAuthenticationError } from './authentication';
 import { FirebaseAdminStaffAuthAdapter } from './firebaseAdminAuthAdapter';
 import { FirebaseAdminStaffMembershipRepository } from './firebaseAdminMembershipRepository';
 import { resolveAuthenticatedStaffContext } from './staffContext';
@@ -26,8 +26,7 @@ export const getMyStaffContext = onCall(
     try {
       // Authenticate before performing any membership lookup. The helper
       // verifies token revocation and re-reads the Auth user disabled state.
-      await authenticateFirebaseStaffRequest(authorizationHeader, auth);
-      const context = await resolveAuthenticatedStaffContext(
+            const context = await resolveAuthenticatedStaffContext(
         authorizationHeader,
         auth,
         memberships,
