@@ -23,4 +23,14 @@ describe('non-operational incident lifecycle display', () => {
     expect(screen.getByText('resolved', { exact: true })).toHaveAttribute('aria-current', 'step');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
   });
+
+  it('does not mark the compatibility fallback as a verified current lifecycle step', () => {
+    render(<LifecycleControls incidentId="synthetic-incident-003" status="unverified" statusVerified={false} />);
+
+    expect(screen.getByRole('region', { name: 'Read-only incident lifecycle' })).toBeInTheDocument();
+    expect(screen.getByLabelText('Lifecycle status unverified')).toBeInTheDocument();
+    expect(screen.getByText(/no current step is asserted/i)).toBeInTheDocument();
+    expect(screen.queryByLabelText('Current lifecycle status: unverified')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+  });
 });
