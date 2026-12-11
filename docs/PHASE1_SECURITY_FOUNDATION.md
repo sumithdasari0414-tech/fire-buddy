@@ -161,3 +161,13 @@ No hosted Firebase/Supabase settings, secrets, billing, production data, or depl
 - Removed synthesized alarm audio and spoken announcements from the simulated fire-detection panel. The demo remains visual-only and cannot emit a sound that could be mistaken for a real building alarm.
 - Added a regression test asserting that synthetic detection never invokes browser speech synthesis or creates an AudioContext.
 - These changes are committed after the last fully verified head. Exact-head CI, browser, emulator, dependency and secret-scan results must be confirmed before treating this follow-up as accepted.
+
+
+## Station record validation hardening
+
+- Station mapping now requires `verified: true` explicitly. Missing verification metadata is treated as unverified and the record is excluded.
+- Station mapping requires an explicitly recognized status (`operational`, `busy`, or `offline`). Missing or unknown status is not silently promoted to operational.
+- Latitude/longitude must be finite and within geographic bounds; missing coordinates and the placeholder (0, 0) are rejected.
+- Station names must be present and non-blank.
+- Added `src/test/stationValidation.test.ts` for explicit verification, status, coordinate bounds, placeholder coordinates and name validation.
+- This validation is defense-in-depth in the client mapper. It does not authorize browser reads: active Firestore rules still deny all client access to the stations collection until an independently reviewed ownership model is implemented.
