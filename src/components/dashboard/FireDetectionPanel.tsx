@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { StatusBadge } from './StatusBadge';
 import { Camera, Flame, Users, Wind, AlertTriangle, Eye, Play, Pause } from 'lucide-react';
@@ -17,7 +17,6 @@ export function FireDetectionPanel({ demoMode = true }: {
   const [state, setState] = useState<DetectionState>(INITIAL_STATE);
   const [isSimulating, setIsSimulating] = useState(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const alarmRef = useRef<{ stop: () => void } | null>(null);
 
   const triggerDetection = useCallback(() => {
     setIsSimulating(true);
@@ -51,10 +50,6 @@ export function FireDetectionPanel({ demoMode = true }: {
       };
 
       setState(newState);
-
-      // Voice alerts at key moments
-      if (tick === 2) {
-      }
 
       if (tick >= 10) {
         if (intervalRef.current) clearInterval(intervalRef.current);
