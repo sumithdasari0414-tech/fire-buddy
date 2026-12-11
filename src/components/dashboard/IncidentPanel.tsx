@@ -22,8 +22,8 @@ export function IncidentPanel({ selectedId, onSelect }: {
   return (
     <div className="flex flex-col h-full">
       <div className="flex items-center justify-between p-4 border-b border-border">
-        <h2 className="text-sm font-bold tracking-tight">ACTIVE INCIDENTS</h2>
-        <StatusBadge variant="critical" pulse>{incidents.filter(i => i.status !== 'resolved').length} ACTIVE</StatusBadge>
+        <h2 className="text-sm font-bold tracking-tight">SAMPLE INCIDENTS</h2>
+        <StatusBadge variant="info">{incidents.length} SAMPLE</StatusBadge>
       </div>
 
       <div className="flex-1 overflow-y-auto">
