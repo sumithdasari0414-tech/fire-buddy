@@ -217,3 +217,10 @@ No hosted Firebase/Supabase settings, secrets, billing, production data, or depl
 - Added `docs/FIRESTORE_AUTHORIZATION_AND_OWNERSHIP_MODEL.md` defining organization and station scope, canonical server-managed memberships, role boundaries, operation-specific invariants, and the positive/negative tests required before any access is restored.
 - The document is explicitly a proposal, not an implementation or deployment. Firestore browser rules remain deny-all; no Supabase source or hosted service was changed.
 - Expanded the Firestore emulator matrix to include unauthenticated clients and verify denied reads, creates, updates, deletes, nested operational access, audit forgery, and unknown collection access for each authenticated role class. This is containment testing only; it does not prove a future server API's authorization.
+
+### Dispatch state and reference provenance hardening
+- Dispatch read mapping now marks status verified only when the source contains one of the recognized dispatch states. Missing or unknown values retain a compatibility fallback but are explicitly unverified.
+- Required incident and station references are separately marked verified only when both are non-empty strings. This is syntactic integrity only; it does not prove the referenced records belong to the same organization or station.
+- Dispatch location mapping rejects malformed, out-of-range, and placeholder coordinates.
+- The external dispatch submission seam now requires an explicitly verified approved status and verified required references before it can consider provider submission. No provider is configured, and the demo write boundary remains closed.
+- Regression tests cover missing/unknown status, incomplete references, invalid coordinates, and submission attempts with unverified provenance.
