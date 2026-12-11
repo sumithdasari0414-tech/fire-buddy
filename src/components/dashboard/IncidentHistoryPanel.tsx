@@ -31,7 +31,7 @@ export function IncidentHistoryPanel() {
     const report = history
       .map(
         (inc) =>
-          `[${inc.timestamp}] ${inc.id} | ${inc.severity.toUpperCase()} | ${inc.status} | ${inc.locationVerified === false ? 'Location unverified' : `${inc.location.street}, ${inc.location.city}`}\n  ${inc.description}`,
+          `[${inc.timestamp}] ${inc.id} | ${inc.severity.toUpperCase()} | ${inc.status} | ${inc.locationVerified === true ? `${inc.location.street}, ${inc.location.city}` : 'Location unverified'}\n  ${inc.description}`,
       )
       .join('\n\n');
 
