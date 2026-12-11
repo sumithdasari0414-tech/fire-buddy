@@ -31,7 +31,6 @@ export function buildServerAuditEvent(input: {
   action: string;
   entityType: BackendAuditEntityType;
   entityId: string;
-  stationId?: string | null;
   requestId: string;
   serverTime: Date;
   detail?: string;
@@ -63,7 +62,7 @@ export function buildServerAuditEvent(input: {
     actorUid: input.authorization.uid,
     actorRole: input.authorization.role,
     organizationId: input.authorization.organizationId,
-    stationId: input.stationId?.trim() || null,
+    stationId: input.authorization.stationId,
     entityType: input.entityType,
     entityId: input.entityId.trim(),
     requestId: input.requestId,
