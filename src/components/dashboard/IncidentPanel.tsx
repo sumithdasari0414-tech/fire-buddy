@@ -86,8 +86,8 @@ function IncidentDetail({ incident, onBack }: { incident: Incident; onBack: () =
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <InfoCard label="Location" value={incident.locationVerified === true ? incident.location.street : 'Location unverified'} sub={incident.locationVerified === true ? `${incident.location.city} - ${incident.location.pincode}`} />
-        <InfoCard label="Coordinates" value={incident.locationVerified === true ? `${incident.location.lat.toFixed(4)}°`} sub={incident.locationVerified === true ? `${incident.location.lng.toFixed(4)}°`} />
+        <InfoCard label="Location" value={incident.locationVerified === true ? incident.location.street : 'Location unverified'} sub={incident.locationVerified === true ? `${incident.location.city} - ${incident.location.pincode}` : "Precise location withheld"} />
+        <InfoCard label="Coordinates" value={incident.locationVerified === true ? `${incident.location.lat.toFixed(4)}°` : "Not verified"} sub={incident.locationVerified === true ? `${incident.location.lng.toFixed(4)}°` : "Not verified"} />
         <InfoCard label="Building" value={incident.buildingType} sub={`Area: ${incident.affectedArea}`} />
         <InfoCard label="Reported" value={incident.reportedAt} sub={`Status: ${incident.status}`} />
       </div>
