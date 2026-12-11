@@ -32,7 +32,7 @@ const severityColors: Record<string, string> = {
 
 /** Static map preview only; no incident, fleet, station, or route data is connected. */
 export function IncidentMap({ onSelectIncident }: { onSelectIncident?: (id: string) => void }) {
-  if (isGoogleMapsConfigured) return <LiveGoogleMap onSelectIncident={onSelectIncident} />;
+  if (isGoogleMapsConfigured) return <LiveGoogleMap />;
   return <TacticalMap onSelectIncident={onSelectIncident} />;
 }
 
