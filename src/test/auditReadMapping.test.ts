@@ -4,6 +4,7 @@ vi.mock('@/integrations/firebase/client', () => ({ db: {}, isFirebaseConfigured:
 vi.mock('firebase/firestore', () => ({
   Timestamp: class Timestamp {
     constructor(private value: Date) {}
+    static fromDate(value: Date) { return new Timestamp(value); }
     toDate() { return this.value; }
   },
   collection: vi.fn(), limit: vi.fn(), onSnapshot: vi.fn(), orderBy: vi.fn(), query: vi.fn(),
@@ -17,7 +18,7 @@ describe('audit read-model integrity', () => {
     const createdAt = new Date('2026-12-11T12:00:00.000Z');
     const log = mapAuditLog('audit-1', {
       action: 'incident.updated', actor: 'synthetic-operator', entityType: 'incident',
-      entityId: 'incident-1', detail: 'Synthetic change', createdAt: new Timestamp(createdAt),
+      entityId: 'incident-1', detail: 'Synthetic change', createdAt: Timestamp.fromDate(createdAt),
     });
     expect(log.action).toBe('incident.updated');
     expect(log.actor).toBe('synthetic-operator');
