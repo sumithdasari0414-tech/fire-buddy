@@ -180,3 +180,12 @@ No hosted Firebase/Supabase settings, secrets, billing, production data, or depl
 - Incident source URLs are now accepted only when they are absolute HTTP or HTTPS URLs without embedded credentials. Script/data URLs, relative URLs, malformed values and credential-bearing URLs are discarded before rendering.
 - Added regression tests in `src/test/incidentLocationProvenance.test.ts` and expanded `src/test/incidentSourcesFailure.test.ts`.
 - This is client-side data validation and presentation defense-in-depth. Firestore browser access remains denied by the active repository rules; it does not replace server-side authorization or independent provenance review.
+
+
+## Incident severity provenance hardening
+
+- Firestore incident severity is now marked verified only when the source contains one of the recognized values: `low`, `medium`, `high`, or `critical`.
+- Missing or unrecognized severity retains the legacy `medium` enum value only as an internal compatibility fallback and carries `severityVerified: false`; dashboard detail/history views label it as unverified and the priority list excludes it from high/critical severity selection.
+- The sample report export labels these records `SEVERITY UNVERIFIED` instead of presenting the compatibility fallback as a source-confirmed assessment.
+- Regression tests cover recognized and unrecognized severity values in both the incident mapper and Firestore read-model contract.
+- This is data-provenance handling, not an automated severity assessment. No dispatch or responder workflow is enabled.
