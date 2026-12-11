@@ -3,7 +3,7 @@ import {
   initializeTestEnvironment,
   assertFails,
 } from '@firebase/rules-unit-testing';
-import { collection, deleteDoc, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
+import { deleteDoc, doc, getDoc, setDoc, updateDoc } from 'firebase/firestore';
 
 const projectId = 'demo-firebuddy-rules';
 const rules = await readFile('firestore.rules', 'utf8');
@@ -65,22 +65,30 @@ try {
     }).firestore()],
   ];
 
-  const protectedCollections = [
-    'incidents', 'sources', 'stations', 'vehicles', 'alerts',
-    'emergencyServices', 'dispatches', 'auditLogs',
-    'emergencyContacts', 'sos_alerts',
-  ];
+  const protectedCollectionFixtures = {
+    incidents: 'incident-1',
+    sources: 'source-1',
+    stations: 'station-1',
+    vehicles: 'vehicle-1',
+    alerts: 'alert-1',
+    emergencyServices: 'place-1',
+    dispatches: 'dispatch-1',
+    auditLogs: 'audit-1',
+    emergencyContacts: 'contact-1',
+    sos_alerts: 'sos-1',
+  };
 
   for (const [identity, db] of identities) {
-    for (const collectionName of protectedCollections) {
+    for (const [collectionName, seededId] of Object.entries(protectedCollectionFixtures)) {
+      const clientCreatedId = `client-created-${identity.replace(/[^a-z0-9-]/gi, '-')}`;
       await check(`deny ${identity} read of ${collectionName}`, () =>
         assertFails(getDoc(doc(db, `${collectionName}/protected-record`))));
       await check(`deny ${identity} create in ${collectionName}`, () =>
-        assertFails(setDoc(doc(db, `${collectionName}/client-created-${identity.replace(/\\W/g, '-')}`), { synthetic: true })));
+        assertFails(setDoc(doc(db, `${collectionName}/${clientCreatedId}`), { synthetic: true })));
       await check(`deny ${identity} update in ${collectionName}`, () =>
-        assertFails(updateDoc(doc(db, `${collectionName}/${collectionName === 'incidents' ? 'incident-1' : collectionName === 'dispatches' ? 'dispatch-1' : collectionName === 'stations' ? 'station-1' : collectionName === 'vehicles' ? 'vehicle-1' : collectionName === 'alerts' ? 'alert-1' : collectionName === 'emergencyServices' ? 'place-1' : collectionName === 'auditLogs' ? 'audit-1' : collectionName === 'emergencyContacts' ? 'contact-1' : collectionName === 'sos_alerts' ? 'sos-1' : 'source-1'}`), { syntheticUpdate: true })));
+        assertFails(updateDoc(doc(db, `${collectionName}/${seededId}`), { syntheticUpdate: true })));
       await check(`deny ${identity} delete in ${collectionName}`, () =>
-        assertFails(deleteDoc(doc(db, `${collectionName}/${collectionName === 'incidents' ? 'incident-1' : collectionName === 'dispatches' ? 'dispatch-1' : collectionName === 'stations' ? 'station-1' : collectionName === 'vehicles' ? 'vehicle-1' : collectionName === 'alerts' ? 'alert-1' : collectionName === 'emergencyServices' ? 'place-1' : collectionName === 'auditLogs' ? 'audit-1' : collectionName === 'emergencyContacts' ? 'contact-1' : collectionName === 'sos_alerts' ? 'sos-1' : 'source-1'}`))));
+        assertFails(deleteDoc(doc(db, `${collectionName}/${seededId}`))));
     }
     await check(`deny ${identity} nested operational read`, () =>
       assertFails(getDoc(doc(db, 'incidents/incident-1/privateNotes/note-1'))));
