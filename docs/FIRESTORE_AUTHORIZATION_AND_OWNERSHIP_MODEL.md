@@ -265,3 +265,12 @@ The Functions package now contains a fail-closed resource-scope resolver:
 - Synthetic tests cover valid same-station access, cross-organization denial, cross-station denial, legacy/unscoped denial, role allowlist denial, inactive membership, and ambiguous membership.
 
 This is a reusable authorization foundation only. No incident, dispatch, vehicle, alert, or station read/write callable has been exported or connected to the browser. Legacy records without explicit ownership fields remain inaccessible. Before adding any data endpoint, the actual staging data schema must be migrated and independently checked against this ownership contract.
+
+## 9. Atomic Admin SDK audit persistence (implemented; emulator verification pending)
+
+- `functions/src/firebaseAdminAtomicAudit.ts` provides a concrete Firebase Admin Firestore transaction adapter.
+- It executes the authorized mutation callback and creates the audit document in the same Firestore transaction.
+- Audit document IDs are deterministic per actor and request UUID. The adapter uses `Transaction.create`, not overwrite semantics, so a duplicate request/audit ID aborts the transaction instead of replacing prior evidence.
+- Audit timestamps are written with Firestore `FieldValue.serverTimestamp()`.
+- The emulator integration script now checks successful joint commit and verifies that duplicate audit creation aborts the retried mutation.
+- The adapter is not yet used by an operational callable. Authorization must be completed before invoking it; the mutation callback must complete all transaction reads before writes. No operational mutation endpoint has been enabled.
