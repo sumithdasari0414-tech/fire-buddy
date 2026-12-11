@@ -41,3 +41,9 @@ The Firestore emulator workflow must pass on the exact commit containing these c
 - Do not merge or deploy until exact-head checks pass and the owner reviews the diff.
 - Keep live SOS, dispatch mutation, responder tracking, caller identity/location, emergency notifications, and real-person data disabled.
 - Any future server-side write service requires isolated staging, synthetic fixtures, independent security/privacy review, and separate explicit authorization.
+
+### 4. Staff role-change audit ordering
+- The Firebase role-management function now appends a server-side audit intent before changing a user's custom claims.
+- First-admin bootstrap follows the same intent-before-privilege-change order.
+- A separate completion event is appended after claims are changed and refresh tokens are revoked. A missing completion event leaves a durable intent record for operator reconciliation.
+- This reduces unaudited privilege-change risk but does not make Firebase Auth and Firestore a single atomic transaction. The operator must reconcile any incomplete intent before retrying.
