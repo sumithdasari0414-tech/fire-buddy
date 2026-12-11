@@ -77,10 +77,10 @@ export function IncidentHistoryPanel() {
             >
               <div
                 className={`absolute -left-2 top-2 w-3 h-3 rounded-full border-2 border-background ${
-                  inc.status === 'resolved'
-                    ? 'bg-success'
-                    : inc.status === 'unverified'
-                      ? 'bg-warning'
+                  inc.statusVerified !== true || inc.status === 'unverified'
+                    ? 'bg-warning'
+                    : inc.status === 'resolved'
+                      ? 'bg-success'
                       : inc.status === 'dispatched' || inc.status === 'en_route' || inc.status === 'acknowledged'
                         ? 'bg-info'
                         : 'bg-critical'
