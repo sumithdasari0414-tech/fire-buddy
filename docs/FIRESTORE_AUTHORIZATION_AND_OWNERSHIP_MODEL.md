@@ -213,3 +213,9 @@ This is still a repository adapter, not a deployed endpoint. The Admin SDK is on
 The emulator integration script now creates a synthetic email-verified Auth user through the Firebase Admin SDK, obtains an ID token from the local Auth Emulator, and passes it through the Admin Auth adapter and revocation-aware staff authentication boundary. It then disables the synthetic user and asserts that authentication rejects the token (the Admin SDK may surface disabled state during token verification or the subsequent user lookup). The same script exercises the Admin Firestore collection-group repository and membership resolver against synthetic Firestore documents, including the multiple-organization fail-closed case.
 
 The CI workflow installs `firebase-admin@12` and `tsx` only in the runner's temporary test directory, starts local Auth and Firestore emulators, and executes the integration script. No hosted Firebase project or production credential is used.
+
+### Authenticated staff-context composition
+
+Added `functions/src/staffContext.ts` to compose the revocation-aware Firebase Admin Auth adapter with the Admin Firestore membership repository. It derives the membership lookup UID exclusively from the verified token identity. If authentication fails, no membership query occurs. The helper returns identity plus a fail-closed membership resolution; it does not authorize a resource operation. Callers must still resolve resource scope and invoke the backend authorization policy.
+
+The Auth/Firestore emulator integration now exercises this composed path for missing, single-membership and ambiguous multi-organization cases. The synthetic Auth UID is also the UID on the Firestore membership document, so the test verifies the identity-to-membership binding rather than two unrelated synthetic identities.
