@@ -25,6 +25,7 @@ No hosted Firebase/Supabase settings, secrets, billing, production data, or depl
 - Existing shared middleware verifies Firebase ID tokens with revocation checks, rejects anonymous/unverified/unknown-role identities, enforces endpoint role allowlists, bounds request bodies and applies fail-closed per-user/per-function rate limits.
 - Provider functions retain bounded input validation.
 - Deno CI type-checks the shared middleware, role service and provider functions, and runs shared authorization/request-body/role-sequencing tests.
+- A Firebase Auth + Firestore emulator integration suite now exercises actual Admin SDK operations with synthetic users: successful claims/audit/revocation, concurrent request admission, altered-payload replay rejection, claims-applied partial failure, and completion-state persistence failure. The emulator workflow starts both Auth and Firestore emulators; no hosted project or credentials are used.
 - Hosted Firebase Admin credentials, Supabase secrets, deployed function configuration and real token behavior are not verified.
 
 ### Dependency and CI
@@ -50,6 +51,7 @@ The current PR head is `291bf266e0a1ff1a53d180ed9765d0f652500952`. Exact-head wo
 | Completion-state persistence failure | Guarded | Completion write is inside audited workflow; failure attempts `requires_review` marker |
 | Partial role-change recovery | Guarded, manual reconciliation required | Failed requests remain locked as `requires_review`; no automatic retry or exactly-once claim |
 | Shared Supabase staff authorization | Repository controls reviewed and tested | Hosted endpoint integration tests remain |
+| Firebase Auth/Firestore role-change emulator integration | Added and wired to emulator workflow | Synthetic users, real emulator Admin SDK calls, audit records, idempotency and partial-failure recovery |
 | Provider input validation and rate limiting | Existing controls reviewed and tested in CI | Hosted quotas/secrets/configuration unverified |
 | Dependency advisory remediation | Implemented | Gated remediation workflow passed |
 | Supabase environment identity | Owner verification required | Project ref `kamqkdgstmftravigdhn` is pinned in config; intended environment cannot be inferred |
