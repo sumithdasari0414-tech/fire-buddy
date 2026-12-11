@@ -104,7 +104,7 @@ export function IncidentHistoryPanel() {
                   <div className="flex gap-1.5 flex-shrink-0">
                     <StatusBadge variant={inc.severityVerified === false ? 'warning' : inc.severity}>{inc.severityVerified === false ? 'unverified severity' : inc.severity}</StatusBadge>
                     <StatusBadge variant={inc.statusVerified !== true ? 'warning' : statusVariant[inc.status] ?? 'info'}>
-                      {inc.statusVerified === false ? 'unverified status' : inc.status.replace('_', ' ')}
+                      {inc.statusVerified !== true ? 'unverified status' : inc.status.replace('_', ' ')}
                     </StatusBadge>
                   </div>
                 </div>
