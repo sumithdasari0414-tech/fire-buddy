@@ -44,4 +44,4 @@ jobs:
       - name: Install emulator test dependencies
         run: npm install --no-save --package-lock=false --ignore-scripts @firebase/rules-unit-testing firebase firebase-tools firebase-admin
       - name: Run Firestore emulator access-control tests
-        run: npx firebase emulators:exec --only firestore,auth --project demo-firebuddy-rules --non-interactive "node scripts/test-firestore-rules.mjs && deno test --allow-env --allow-net --node-modules-dir=auto supabase/functions/_shared/roleChangeEmulator_test.ts"
+        run: npx firebase emulators:exec --only firestore,auth --project demo-firebuddy-rules --non-interactive "node scripts/test-firestore-rules.mjs && deno test --allow-env --allow-net --allow-read --node-modules-dir=auto supabase/functions/_shared/roleChangeEmulator_test.ts"
