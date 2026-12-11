@@ -49,19 +49,19 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
+      - name: Install Firebase CLI standalone binary
+        timeout-minutes: 5
+        run: |
+          curl --fail --location --retry 3 --retry-delay 2 \
+            https://firebase.tools/bin/linux/v15.38.1 \
+            --output "$RUNNER_TEMP/firebase"
+          chmod +x "$RUNNER_TEMP/firebase"
+          "$RUNNER_TEMP/firebase" --version
       - name: Install isolated emulator test dependencies
         timeout-minutes: 8
         run: |
           mkdir -p "$RUNNER_TEMP/firestore-test-tools"
-          cat > "$RUNNER_TEMP/firestore-test-tools/package.json" <<'EOF'
-          {
-            "private": true,
-            "overrides": {
-              "bare-fs": "4.8.4"
-            }
-          }
-          EOF
-          npm install --prefix "$RUNNER_TEMP/firestore-test-tools" --no-save --package-lock=false --ignore-scripts @firebase/rules-unit-testing firebase firebase-tools@13.35.1 firebase-admin@13.0.2 tsx
+          npm install --prefix "$RUNNER_TEMP/firestore-test-tools" --no-save --package-lock=false --ignore-scripts @firebase/rules-unit-testing firebase firebase-admin@13.0.2 tsx
           ln -s "$RUNNER_TEMP/firestore-test-tools/node_modules" "$GITHUB_WORKSPACE/node_modules"
       - name: Install and build Firebase Functions emulator target
         timeout-minutes: 8
@@ -72,4 +72,4 @@ jobs:
           ln -s "$GITHUB_WORKSPACE/functions/node_modules/firebase-admin" "$GITHUB_WORKSPACE/node_modules/firebase-admin"
       - name: Run Firestore emulator access-control tests
         timeout-minutes: 12
-        run: timeout --signal=TERM --kill-after=30s 8m npx firebase emulators:exec --only firestore,auth,functions --project demo-firebuddy-rules --non-interactive "node scripts/test-firestore-rules.mjs && npx tsx scripts/test-staff-membership-emulator.ts"
+        run: timeout --signal=TERM --kill-after=30s 8m "$RUNNER_TEMP/firebase" emulators:exec --only firestore,auth,functions --project demo-firebuddy-rules --non-interactive "node scripts/test-firestore-rules.mjs && npx tsx scripts/test-staff-membership-emulator.ts"
