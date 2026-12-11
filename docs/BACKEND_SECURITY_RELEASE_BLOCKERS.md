@@ -77,3 +77,7 @@ The dispatch read model now carries explicit status and required-reference prove
 ## Vehicle telemetry and audit integrity
 
 Vehicle read models now distinguish explicit coordinate provenance, recognized lifecycle status, syntactically present station/incident references, and telemetry freshness. The five-minute freshness window is a provisional presentation threshold only. Audit mapping flags structural completeness without asserting actor authenticity or tamper resistance. These client-side checks do not establish station ownership, cross-record consistency, or immutable audit storage; those require trusted server-side enforcement and review. Browser writes remain blocked.
+
+## Cross-record integrity gate
+
+Pure validation helpers now enforce explicit incident/station, dispatch/incident/station, and optional vehicle assignment consistency, including same-organization scope. Missing references or organization IDs fail closed. Synthetic tests cover mismatched and absent links. The helpers are not yet connected to a trusted server-side operational handler; do not treat client invocation as authorization. Before operational use, implement server-owned reads and writes, verify caller membership/role and record scope on every request, and run the checks inside that trusted boundary. Browser rules remain deny-all.
