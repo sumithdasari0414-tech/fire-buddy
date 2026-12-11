@@ -34,14 +34,7 @@ No hosted Firebase/Supabase settings, secrets, billing, production data, or depl
 
 ## Latest verification
 
-On the previous PR head `d9e02bc6268519635751c6adc1453df22670c1bd`, all five workflow groups passed:
-- CI
-- Firestore rules emulator
-- Supabase Edge Function policy tests
-- Browser smoke tests
-- Dependency security audit
-
-The rules and emulator tests were subsequently tightened further to deny all browser reads as well as writes. The updated exact-head workflow results must be checked before acceptance; earlier results do not validate later commits.
+The current PR head is `291bf266e0a1ff1a53d180ed9765d0f652500952`. Exact-head workflows have started. CI has already completed ESLint, unit tests, TypeScript typecheck and TypeScript build successfully; its remaining jobs are still running. Firestore emulator, Supabase Edge policy, browser smoke and dependency audit workflows are still pending or in progress. No final green verdict is recorded until all exact-head jobs complete.
 
 ## Phase 1 acceptance ledger
 
