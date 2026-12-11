@@ -1,7 +1,7 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { StatusBadge } from './StatusBadge';
-import { Camera, CameraOff, Flame, Users, Wind, AlertTriangle, Eye, Play, Pause, Volume2, VolumeX } from 'lucide-react';
+import { Camera, Flame, Users, Wind, AlertTriangle, Eye, Play, Pause } from 'lucide-react';
 import type { DetectionState } from '@/data/mockData';
 
 const INITIAL_STATE: DetectionState = {
@@ -16,68 +16,8 @@ export function FireDetectionPanel({ demoMode = true }: {
 }) {
   const [state, setState] = useState<DetectionState>(INITIAL_STATE);
   const [isSimulating, setIsSimulating] = useState(false);
-  const [voiceEnabled, setVoiceEnabled] = useState(true);
-  const [alarmPlaying, setAlarmPlaying] = useState(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const alarmRef = useRef<{ stop: () => void } | null>(null);
-
-  const speak = useCallback((text: string) => {
-    if (!voiceEnabled) return;
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 0.9;
-      utterance.pitch = 0.8;
-      utterance.volume = 0.8;
-      window.speechSynthesis.speak(utterance);
-    }
-  }, [voiceEnabled]);
-
-  const startAlarm = useCallback(() => {
-    if (alarmPlaying) return;
-    setAlarmPlaying(true);
-    try {
-      const ctx = new AudioContext();
-      const oscillator = ctx.createOscillator();
-      const gain = ctx.createGain();
-      oscillator.connect(gain);
-      gain.connect(ctx.destination);
-      oscillator.type = 'square';
-      oscillator.frequency.setValueAtTime(800, ctx.currentTime);
-      gain.gain.setValueAtTime(0.1, ctx.currentTime);
-
-      // Create siren effect
-      const now = ctx.currentTime;
-      for (let i = 0; i < 20; i++) {
-        oscillator.frequency.setValueAtTime(800, now + i * 0.5);
-        oscillator.frequency.linearRampToValueAtTime(1200, now + i * 0.5 + 0.25);
-        oscillator.frequency.linearRampToValueAtTime(800, now + i * 0.5 + 0.5);
-      }
-      oscillator.start();
-
-      alarmRef.current = {
-        stop: () => {
-          try {
-            oscillator.stop();
-            ctx.close();
-          } catch (error) {
-            console.debug('[demo-alarm] Audio context was already closed.', error);
-          }
-          setAlarmPlaying(false);
-        }
-      };
-
-      setTimeout(() => alarmRef.current?.stop(), 5000);
-    } catch (error) {
-      console.warn('[demo-alarm] Audio playback is unavailable in this browser.', error);
-    }
-  }, [alarmPlaying]);
-
-  const stopAlarm = useCallback(() => {
-    alarmRef.current?.stop();
-    alarmRef.current = null;
-    setAlarmPlaying(false);
-  }, []);
 
   const triggerDetection = useCallback(() => {
     setIsSimulating(true);
@@ -114,33 +54,26 @@ export function FireDetectionPanel({ demoMode = true }: {
 
       // Voice alerts at key moments
       if (tick === 2) {
-        speak('Demo alert. Simulated fire signal. No live camera input is connected.');
-        startAlarm();
       }
-      if (tick === 4) speak('Demo simulation. A synthetic fire signal is being displayed. This is not a real detection.');
-      if (tick === 6) speak('Demo simulation only. No emergency services have been notified. For a real fire, leave the building and call your local emergency number from a safe place.');
 
       if (tick >= 10) {
         if (intervalRef.current) clearInterval(intervalRef.current);
         setIsSimulating(false);
       }
     }, 1000);
-  }, [speak, startAlarm]);
+  }, []);
 
   const resetDetection = useCallback(() => {
     if (intervalRef.current) clearInterval(intervalRef.current);
     setIsSimulating(false);
-    stopAlarm();
     setState(INITIAL_STATE);
-    speak('Demo reset. Simulation is ready. No live monitoring is active.');
-  }, [stopAlarm, speak]);
+  }, []);
 
   useEffect(() => {
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
-      stopAlarm();
     };
-  }, [stopAlarm]);
+  }, []);
 
   const severityVariant = state.severity === 'none' ? 'success' : state.severity === 'low' ? 'info' : state.severity === 'medium' ? 'warning' : 'critical';
 
@@ -151,12 +84,7 @@ export function FireDetectionPanel({ demoMode = true }: {
           <Camera className="w-4 h-4 text-info" />
           <h2 className="text-sm font-bold tracking-tight">FIRE DETECTION SYSTEM</h2>
         </div>
-        <div className="flex items-center gap-2">
-          <button onClick={() => setVoiceEnabled(!voiceEnabled)} className="p-1.5 rounded bg-secondary hover:bg-muted transition-colors">
-            {voiceEnabled ? <Volume2 className="w-3.5 h-3.5 text-success" /> : <VolumeX className="w-3.5 h-3.5 text-muted-foreground" />}
-          </button>
-          <StatusBadge variant="warning">{demoMode ? 'DEMO ONLY — NO LIVE CAMERA' : 'LIVE CAMERA NOT CONNECTED'}</StatusBadge>
-        </div>
+        <StatusBadge variant="warning">{demoMode ? 'DEMO ONLY — NO LIVE CAMERA' : 'LIVE CAMERA NOT CONNECTED'}</StatusBadge>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
@@ -318,11 +246,6 @@ export function FireDetectionPanel({ demoMode = true }: {
           </button>
         </div>
 
-        {alarmPlaying && (
-          <button onClick={stopAlarm} className="w-full py-2 bg-critical/20 border border-critical/40 rounded-lg text-critical text-sm font-mono hover:bg-critical/30 transition-colors">
-            🔇 STOP ALARM
-          </button>
-        )}
 
         {/* Human Safety Messages */}
         {state.isFireDetected && (
