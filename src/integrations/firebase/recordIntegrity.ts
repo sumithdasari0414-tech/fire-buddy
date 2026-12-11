@@ -11,6 +11,7 @@ export interface OperationalLinkRecord {
   stationId?: unknown;
   incidentId?: unknown;
   assignedIncidentId?: unknown;
+  vehicleId?: unknown;
 }
 
 export interface LinkValidationResult {
@@ -78,8 +79,13 @@ export function validateDispatchRecordLinks(
   if (organizationIds.some((value) => !nonEmpty(value))) issues.push('organization_scope_missing');
   else if (new Set(organizationIds as string[]).size !== 1) issues.push('organization_mismatch');
 
+  const dispatchHasVehicle = nonEmpty(dispatch.vehicleId);
+  if (dispatchHasVehicle && !vehicle) issues.push('dispatch_vehicle_unresolved');
+  if (!dispatchHasVehicle && vehicle) issues.push('unexpected_vehicle_reference');
+
   if (vehicle) {
     if (!nonEmpty(vehicle.id)) issues.push('vehicle_id_missing');
+    else if (dispatchHasVehicle && vehicle.id !== dispatch.vehicleId) issues.push('dispatch_vehicle_mismatch');
     if (!nonEmpty(vehicle.stationId)) issues.push('vehicle_station_missing');
     else if (nonEmpty(station.id) && vehicle.stationId !== station.id) issues.push('vehicle_station_mismatch');
     if (!nonEmpty(vehicle.assignedIncidentId)) issues.push('vehicle_incident_assignment_missing');
