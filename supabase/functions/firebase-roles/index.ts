@@ -275,8 +275,8 @@ Deno.serve(async (req) => {
         detail: 'Staff role change applied and refresh tokens revoked',
         metadata: { requestId: body.requestId, role: body.role, vehicleId: body.role === 'responder' ? body.vehicleId : null },
       }),
-      markCompleted: () => requestRef.update({ status: 'completed', completedAt: FieldValue.serverTimestamp() }),
-      markForReview: () => requestRef.update({ status: 'requires_review', failedAt: FieldValue.serverTimestamp() }),
+      markCompleted: async () => { await requestRef.update({ status: 'completed', completedAt: FieldValue.serverTimestamp() }); },
+      markForReview: async () => { await requestRef.update({ status: 'requires_review', failedAt: FieldValue.serverTimestamp() }); },
     });
   } catch (error) {
     const errorName = error instanceof Error ? error.name : 'UnknownError';
