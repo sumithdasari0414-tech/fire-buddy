@@ -5,7 +5,10 @@ export function auditDocumentId(event: { actorUid: string; requestId: string }):
     || event.actorUid.length > 128
     || event.actorUid.trim() !== event.actorUid
     || event.actorUid.includes('/')
-    || /[\\u0000-\\u001f\\u007f]/.test(event.actorUid)) {
+    || [...event.actorUid].some((character) => {
+      const code = character.charCodeAt(0);
+      return code <= 31 || code === 127;
+    })) {
     throw new Error('Audit actor UID is invalid.');
   }
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(event.requestId)) {
