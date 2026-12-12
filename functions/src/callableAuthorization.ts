@@ -1,5 +1,3 @@
-import { HttpsError } from 'firebase-functions/v2/https';
-
 import {
   authenticateFirebaseStaffRequest,
   StaffAuthenticationError,
@@ -15,6 +13,16 @@ import type {
   OperationalResourceCollection,
   OperationalResourceRepository,
 } from './operationalResource';
+
+export class CallableAuthorizationError extends Error {
+  constructor(
+    readonly code: 'unauthenticated' | 'permission-denied',
+    message: string,
+  ) {
+    super(message);
+    this.name = 'CallableAuthorizationError';
+  }
+}
 
 export interface AuthorizedOperationalResource {
   collection: OperationalResourceCollection;
@@ -52,14 +60,14 @@ export async function requireAuthorizedOperationalResource(input: {
       resourceRepository: input.resourceRepository,
     });
     if (result.authorized === false) {
-      throw new HttpsError('permission-denied', input.deniedMessage);
+      throw new CallableAuthorizationError('permission-denied', input.deniedMessage);
     }
     return result.resource;
   } catch (error) {
-    if (error instanceof HttpsError) throw error;
+    if (error instanceof CallableAuthorizationError) throw error;
     if (error instanceof StaffAuthenticationError) {
-      throw new HttpsError('unauthenticated', 'A valid verified staff sign-in is required.');
+      throw new CallableAuthorizationError('unauthenticated', 'A valid verified staff sign-in is required.');
     }
-    throw new HttpsError('permission-denied', input.deniedMessage);
+    throw new CallableAuthorizationError('permission-denied', input.deniedMessage);
   }
 }
