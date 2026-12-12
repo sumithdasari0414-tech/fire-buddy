@@ -2,7 +2,7 @@
 // A device may submit only its own validated location fix through this client helper.
 // Role/ownership enforcement remains authoritative in Firestore Security Rules.
 import {
-  GeoPoint, Timestamp, collection, doc, onSnapshot, query, serverTimestamp, setDoc,
+  GeoPoint, Timestamp, collection, doc, limit, onSnapshot, query, serverTimestamp, setDoc,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from './client';
 import { assertOperationalWritesUnavailable } from './demoSafety';
@@ -52,6 +52,24 @@ function asNonEmptyString(raw: unknown): string | null {
   return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : null;
 }
 
+function safeIdentifier(raw: unknown): string | null {
+  if (typeof raw !== 'string' || raw.length === 0 || raw.length > 160
+    || raw !== raw.trim() || raw.includes('/')) return null;
+  return [...raw].some((character) => {
+    const code = character.charCodeAt(0);
+    return code <= 31 || code === 127;
+  }) ? null : raw;
+}
+
+function boundedDisplayText(raw: unknown, maxLength: number): string | null {
+  if (typeof raw !== 'string') return null;
+  const value = [...raw].filter((character) => {
+    const code = character.charCodeAt(0);
+    return code > 31 && code !== 127;
+  }).join('').trim();
+  return value ? value.slice(0, maxLength) : null;
+}
+
 function asDate(raw: unknown): Date | null {
   return raw instanceof Timestamp ? raw.toDate() : raw instanceof Date && Number.isFinite(raw.getTime()) ? raw : null;
 }
@@ -92,9 +110,9 @@ export function mapVehicle(id: string, data: Record<string, unknown>, now = Date
     && (LIFECYCLE as readonly string[]).includes(rawStatus.trim().toLowerCase().replace(/[\s-]+/g, '_'));
   const assignedIncidentId = asNonEmptyString(pick(data, 'assigned incident', 'assignedIncidentId', 'incident id'));
   const stationId = asNonEmptyString(pick(data, 'station id', 'stationId'));
-  const callsign = asNonEmptyString(pick(data, 'callsign', 'call sign', 'name'));
+  const callsign = boundedDisplayText(pick(data, 'callsign', 'call sign', 'name'), 60);
   return {
-    id,
+    id: safeIdentifier(id) ?? '',
     callsign: callsign ?? 'Unknown vehicle',
     type: asType(pick(data, 'type', 'vehicle type')),
     status: asLifecycle(rawStatus, 'unverified'),
@@ -102,10 +120,10 @@ export function mapVehicle(id: string, data: Record<string, unknown>, now = Date
     location: locationVerified ? { lat, lng } : null,
     locationVerified,
     speedKmh: Number.isFinite(speed) && speed >= 0 && speed <= 250 ? speed : null,
-    assignedIncidentId,
-    assignmentVerified: assignedIncidentId !== null,
-    stationId,
-    stationVerified: stationId !== null,
+    assignedIncidentId: safeIdentifier(assignedIncidentId),
+    assignmentVerified: safeIdentifier(assignedIncidentId) !== null,
+    stationId: safeIdentifier(stationId),
+    stationVerified: safeIdentifier(stationId) !== null,
     updatedAt,
     telemetryFresh: isVehicleTelemetryFresh(updatedAt, now),
   };
@@ -117,7 +135,7 @@ export function subscribeVehicles(
 ): () => void {
   if (!isFirebaseConfigured) { onError('Firebase is not configured'); return () => {}; }
   try {
-    return onSnapshot(query(collection(db, 'vehicles')), (snap) =>
+    return onSnapshot(query(collection(db, 'vehicles'), limit(200)), (snap) =>
       onData(snap.docs.map((d) => mapVehicle(d.id, d.data()))),
     () => onError('Vehicle feed unavailable'));
   } catch {
@@ -147,5 +165,6 @@ export async function setVehicleStatus(vehicleId: string, status: LifecycleStatu
   assertOperationalWritesUnavailable();
   if (!isFirebaseConfigured) throw new Error('Firebase is not configured');
   if (!/^[A-Za-z0-9_-]{1,80}$/.test(vehicleId)) throw new Error('Invalid vehicle ID');
+  if (!(LIFECYCLE as readonly string[]).includes(status)) throw new Error('Invalid vehicle lifecycle status');
   await setDoc(doc(db, 'vehicles', vehicleId), { status, 'updated at': serverTimestamp() }, { merge: true });
 }
