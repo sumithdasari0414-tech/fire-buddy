@@ -318,3 +318,9 @@ The trusted Functions package exports `getAuthorizedAlertSummary`. It requires v
 The response contains only alert ID, bounded title and city, recognized severity, and normalized status. It excludes exact location, reporter identity and contact details, narrative description, response notes, ownership metadata and raw document fields. Unknown status values are represented as `unknown`; unknown severity is omitted. The client wrapper and strict response parser are implemented but are not connected to application UI.
 
 Synthetic emulator coverage verifies assigned-station access, DTO minimization and cross-station denial. The endpoint is not deployed; App Check configuration remains an operator prerequisite and browser Firestore rules remain deny-all.
+
+## 15. Identity preflight before operational lookups
+
+The operational authorization composition now runs the SDK-independent identity policy before querying either canonical membership or an operational resource. Disabled accounts, anonymous identities and unverified email identities are rejected before those repository methods are called. A membership lookup failure also short-circuits the resource lookup.
+
+Regression tests assert both the denial reason and that neither repository is touched for disabled, anonymous or unverified identities; a membership repository failure likewise produces no operational resource read. This is an additional least-privilege and data-minimization control, not a substitute for revocation-aware Firebase token verification in the callable boundary.
