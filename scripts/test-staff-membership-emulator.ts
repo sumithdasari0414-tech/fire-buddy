@@ -44,6 +44,20 @@ async function callIncidentSummary(
 
 
 
+async function callDispatchSummary(idToken: string, dispatchId: string) {
+  return fetch(
+    'http://127.0.0.1:5001/demo-firebuddy-rules/us-central1/getAuthorizedDispatchSummary',
+    {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({ data: { dispatchId } }),
+    },
+  );
+}
+
 async function callAlertSummary(idToken: string, alertId: string) {
   return fetch(
     'http://127.0.0.1:5001/demo-firebuddy-rules/us-central1/getAuthorizedAlertSummary',
@@ -318,6 +332,41 @@ try {
   assert.equal('address' in (alertPayload.result ?? {}), false);
   assert.equal('responseNotes' in (alertPayload.result ?? {}), false);
 
+
+  // Read-only dispatch summary exposes lifecycle metadata only and enforces
+  // the same server-derived organization/station boundary.
+  const dispatchId = `synthetic-dispatch-${randomUUID()}`;
+  const dispatchRef = db.collection('dispatches').doc(dispatchId);
+  await dispatchRef.set({
+    organizationId: orgA,
+    stationId: 'station-test',
+    status: 'assigned',
+    'created at': new Date('2026-12-12T10:00:00.000Z'),
+    responderUid: 'private-responder',
+    vehicleId: 'private-vehicle',
+    route: ['private-route'],
+    latitude: 18.5,
+    longitude: 73.8,
+    callerPhone: '+100000000',
+    incidentDescription: 'Private dispatch narrative',
+  });
+  const allowedDispatch = await callDispatchSummary(signInPayload.idToken, dispatchId);
+  assert.equal(allowedDispatch.status, 200, 'Assigned station membership should permit dispatch summary');
+  const dispatchPayload = await allowedDispatch.json() as { result?: Record<string, unknown> };
+  assert.deepEqual(dispatchPayload.result, {
+    id: dispatchId,
+    status: 'assigned',
+    createdAt: '2026-12-12T10:00:00.000Z',
+  }, 'Callable must return only the minimal dispatch summary');
+  assert.equal('responderUid' in (dispatchPayload.result ?? {}), false);
+  assert.equal('vehicleId' in (dispatchPayload.result ?? {}), false);
+  assert.equal('route' in (dispatchPayload.result ?? {}), false);
+  assert.equal('callerPhone' in (dispatchPayload.result ?? {}), false);
+  await dispatchRef.update({ stationId: 'station-not-assigned' });
+  const crossStationDispatch = await callDispatchSummary(signInPayload.idToken, dispatchId);
+  assert.equal(crossStationDispatch.status, 403, 'Cross-station dispatch access must be denied');
+  await dispatchRef.delete();
+
   await alertRef.update({ stationId: 'station-not-assigned' });
   const crossStationAlert = await callAlertSummary(signInPayload.idToken, alertId);
   assert.equal(crossStationAlert.status, 403, 'Cross-station alert access must be denied');
@@ -408,6 +457,7 @@ try {
   await db.collection('stations').doc('station-test').delete().catch(() => undefined);
   await db.collection('vehicles').doc('vehicle-test').delete().catch(() => undefined);
   await db.collection('alerts').where('title', '==', 'Synthetic weather alert').get().then(snapshot => Promise.all(snapshot.docs.map(doc => doc.ref.delete()))).catch(() => undefined);
+  await db.collection('dispatches').where('status', '==', 'assigned').get().then(snapshot => Promise.all(snapshot.docs.filter(doc => String(doc.id).startsWith('synthetic-dispatch-')).map(doc => doc.ref.delete()))).catch(() => undefined);
   await db.doc(pathA).delete().catch(() => undefined);
   await db.doc(pathB).delete().catch(() => undefined);
   if (authUid) await adminAuth.deleteUser(authUid).catch(() => undefined);
