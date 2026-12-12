@@ -46,6 +46,25 @@ describe('verified station mapper', () => {
     expect(station?.ambulances).toBeNull();
   });
 
+
+  it('strips control characters from station and alert display text', () => {
+    const station = mapStation('station-4', {
+      name: 'Main' + String.fromCharCode(10) + 'Station',
+      verified: true,
+      status: 'operational',
+      latitude: 17.4,
+      longitude: 78.4,
+      address: 'Block' + String.fromCharCode(9) + 'Road',
+    });
+    expect(station?.name).toBe('MainStation');
+    expect(station?.address).toBe('BlockRoad');
+
+    const alert = mapAlert('alert-7', {
+      stationName: 'Station' + String.fromCharCode(10) + 'Name',
+    });
+    expect(alert.stationName).toBe('StationName');
+  });
+
   it('rejects malformed count values rather than presenting negative or fractional resources', () => {
     const station = mapStation('station-3', {
       name: 'Station 3', verified: true, status: 'operational',
