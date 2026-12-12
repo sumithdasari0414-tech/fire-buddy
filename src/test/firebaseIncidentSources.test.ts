@@ -29,6 +29,8 @@ describe('public incident source projection', () => {
       { id: 'source-1', data: { sourceName: 'Unsafe', sourceUrl: 'javascript:alert(1)' } },
       { id: 'source-2', data: { sourceUrl: 'https://example.org/no-name' } },
       { id: 'source/child', data: { sourceName: 'Path', sourceUrl: 'https://example.org' } },
+      { id: 'source' + String.fromCharCode(10) + 'control', data: { sourceName: 'Control', sourceUrl: 'https://example.org' } },
+      { id: ' source-padded ', data: { sourceName: 'Padded', sourceUrl: 'https://example.org' } },
       { id: 'source-3', data: { sourceName: 'Credentials', sourceUrl: 'https://user:pass@example.org' } },
     ])).toEqual([]);
   });
