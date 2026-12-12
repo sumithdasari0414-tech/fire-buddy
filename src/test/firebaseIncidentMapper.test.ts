@@ -56,6 +56,38 @@ describe('Firestore incident mapper provenance and impact handling', () => {
     expect(incident.statusVerified).toBe(false);
   });
 
+
+  it('bounds incident display text and strips control characters', () => {
+    const incident = mapFirestoreIncident({
+      id: 'incident-9',
+      title: 'T'.repeat(140) + String.fromCharCode(10),
+      description: 'D'.repeat(1200) + String.fromCharCode(10),
+      'location name': 'L'.repeat(140),
+      city: 'C'.repeat(100),
+      pincode: '1'.repeat(20),
+      'fire type': 'F'.repeat(100),
+      'affected area': 'A'.repeat(200),
+      'ai recommendation': 'R'.repeat(1200),
+    });
+    expect(incident.title).toBeUndefined();
+    expect(incident.description).toHaveLength(1000);
+    expect(incident.description).not.toContain(String.fromCharCode(10));
+    expect(incident.location.city).toHaveLength(80);
+    expect(incident.location.pincode).toHaveLength(10);
+    expect(incident.affectedArea).toHaveLength(120);
+    expect(incident.aiRecommendation).toHaveLength(1000);
+  });
+
+  it('rejects malformed incident document IDs and future incident timestamps', () => {
+    const incident = mapFirestoreIncident({
+      id: 'incidents/child',
+      'incident date': new Date(Date.now() + 10 * 60 * 1000).toISOString(),
+    });
+    expect(incident.id).toBe('');
+    expect(incident.timestamp).toBe('—');
+    expect(incident.reportedAt).toBe('Unknown');
+  });
+
   it('does not treat a contained incident as resolved', () => {
     const incident = mapFirestoreIncident({ id: 'incident-8', status: 'contained' });
     expect(incident.status).not.toBe('resolved');
