@@ -350,3 +350,7 @@ the normalized values are the only values used in authorization decisions.
 This is input-shape validation over a server-read membership document, not proof
 that the membership document itself is trusted; provenance still comes from
 the Admin SDK repository and exact canonical path checks.
+
+The membership parser also requires `uid`, `organizationId`, `role`,
+`status`, and `stationIds` to be own document fields. Prototype-inherited
+values cannot satisfy canonical membership requirements.
