@@ -99,3 +99,11 @@ validation and server-derived authorization remain mandatory and authoritative.
 For browser staging variables and App Check setup prerequisites, see
 `docs/FIREBASE_STAGING_CONFIGURATION.md`. This is configuration guidance
 only; it does not authorize a staging deployment.
+
+### Dispatch summary callable
+
+`getAuthorizedDispatchSummary` is a read-only, station/organization-scoped
+callable. It returns only the dispatch ID, recognized lifecycle status and
+optional creation timestamp. It does not expose responder, vehicle, route,
+location, contact or incident narrative data, and it does not perform dispatch
+operations.
