@@ -354,3 +354,8 @@ the Admin SDK repository and exact canonical path checks.
 The membership parser also requires `uid`, `organizationId`, `role`,
 `status`, and `stationIds` to be own document fields. Prototype-inherited
 values cannot satisfy canonical membership requirements.
+
+Operational resource resolution applies the same bounded-ID policy to the
+requested resource ID and the server-read organization/station scope values.
+Path separators and ASCII control characters are rejected before the values
+can participate in an authorization decision.
