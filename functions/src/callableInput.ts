@@ -11,6 +11,8 @@ export function parseCallableResourceId(
 ): string | null {
   if (!data || typeof data !== 'object' || Array.isArray(data)) return null;
   if (!/^[A-Za-z][A-Za-z0-9]{0,31}$/.test(field)) return null;
+  const keys = Object.keys(data);
+  if (keys.length !== 1 || keys[0] !== field) return null;
 
   if (!Object.prototype.hasOwnProperty.call(data, field)) return null;
   const value = (data as Record<string, unknown>)[field];
