@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { GeoPoint, Timestamp } from 'firebase/firestore';
-import { mapAlert, mapStation } from '../integrations/firebase/stations';
+import { createStationAlert, mapAlert, mapStation } from '../integrations/firebase/stations';
 
 describe('verified station mapper', () => {
 
@@ -101,6 +101,28 @@ describe('station distance and availability helpers', () => {
     ];
     expect(nearestAvailableStation(stations, { lat: 17.4, lng: 78.4 })?.id).toBe('operational-near');
     expect(nearestAvailableStation(stations.slice(0, 1), { lat: 17.4, lng: 78.4 })).toBeNull();
+  });
+});
+
+
+describe('station alert write safety boundary', () => {
+  it('blocks client-side station alert creation in the non-operational prototype', async () => {
+    await expect(createStationAlert({
+      incidentId: 'incident-synthetic',
+      station: {
+        id: 'station-synthetic',
+        name: 'Synthetic Station',
+        location: { lat: 17.4, lng: 78.4 },
+        address: 'Synthetic',
+        phone: '000',
+        engines: 1,
+        ambulances: 0,
+        status: 'operational',
+        verified: true,
+      },
+      location: { lat: 17.4, lng: 78.4 },
+      severity: 'low',
+    })).rejects.toThrow(/Operational incident, dispatch, and responder updates are disabled/);
   });
 });
 
