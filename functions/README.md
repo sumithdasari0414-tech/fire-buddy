@@ -80,7 +80,7 @@ Read-only alert summary callable. It requires verified staff authentication, res
 
 The incident, station, vehicle and alert summary callables accept one resource
 identifier each. They use the shared `parseCallableResourceId` boundary:
-- payload must be a non-array object;
+- payload must be a non-array object with exactly the one expected resource-ID field;
 - the selected field must be an own property containing a string;
 - the identifier must be non-empty, at most 160 characters and have no
   surrounding whitespace;
