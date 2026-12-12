@@ -70,6 +70,11 @@ jobs:
           npm --prefix functions run build
           rm -rf "$GITHUB_WORKSPACE/node_modules/firebase-admin"
           ln -s "$GITHUB_WORKSPACE/functions/node_modules/firebase-admin" "$GITHUB_WORKSPACE/node_modules/firebase-admin"
+      - name: Compile Admin SDK emulator integration test
+        timeout-minutes: 5
+        run: |
+          mkdir -p "$RUNNER_TEMP/staff-emulator-build"
+          functions/node_modules/.bin/tsc --target ES2022 --module commonjs --moduleResolution node --esModuleInterop --skipLibCheck --strict --types node --typeRoots functions/node_modules/@types --rootDir . --outDir "$RUNNER_TEMP/staff-emulator-build" scripts/test-staff-membership-emulator.ts
       - name: Run Firestore emulator access-control tests
         timeout-minutes: 12
-        run: timeout --signal=TERM --kill-after=30s 8m "$RUNNER_TEMP/firebase" emulators:exec --only firestore,auth,functions --project demo-firebuddy-rules --non-interactive "node scripts/test-firestore-rules.mjs && node --import tsx scripts/test-staff-membership-emulator.ts"
+        run: timeout --signal=TERM --kill-after=30s 8m "$RUNNER_TEMP/firebase" emulators:exec --only firestore,auth,functions --project demo-firebuddy-rules --non-interactive "node scripts/test-firestore-rules.mjs && node "$RUNNER_TEMP/staff-emulator-build/scripts/test-staff-membership-emulator.js""
