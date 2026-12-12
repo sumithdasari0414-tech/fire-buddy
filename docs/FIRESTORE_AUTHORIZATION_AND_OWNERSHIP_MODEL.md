@@ -416,3 +416,15 @@ coordinates, contact data, incident narrative and raw fields are excluded.
 The emulator suite verifies the exact allowlist and denies cross-station access.
 No dispatch creation, assignment, notification or responder operation is
 implemented by this endpoint.
+
+## 21. Authorized incident source provenance
+
+The `getAuthorizedIncidentSources` callable first authenticates the staff
+identity and authorizes access to the parent incident using server-derived
+organization/station scope. Only then does its Admin SDK repository query the
+two supported historical source-link field conventions, with a twenty-record
+cap and document-ID deduplication. The response includes only bounded source
+ID/name/type, safe absolute HTTP(S) URL and optional normalized publication
+date. Notes, contact data and raw documents are excluded; unsafe URLs and
+malformed records are omitted. Emulator tests verify the allowlist and
+cross-station denial.
