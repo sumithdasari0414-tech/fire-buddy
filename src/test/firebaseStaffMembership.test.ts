@@ -49,6 +49,25 @@ describe('canonical staff membership parser', () => {
     });
   });
 
+
+  it('rejects path-like, control-character and overlong UID or organization IDs', () => {
+    expect(parseCanonicalStaffMembership('staff/1', validMembership))
+      .toEqual({ valid: false, reason: 'membership_uid_mismatch' });
+    expect(parseCanonicalStaffMembership('staff-1', { ...validMembership, uid: 'staff/1' }))
+      .toEqual({ valid: false, reason: 'membership_uid_mismatch' });
+    expect(parseCanonicalStaffMembership('staff-1', { ...validMembership, organizationId: 'org/1' }))
+      .toEqual({ valid: false, reason: 'membership_fields_invalid' });
+    expect(parseCanonicalStaffMembership('staff-1', { ...validMembership, organizationId: 'o'.repeat(129) }))
+      .toEqual({ valid: false, reason: 'membership_fields_invalid' });
+  });
+
+  it('rejects path-like, control-character and overlong station IDs', () => {
+    for (const stationId of ['station/other', 'station\\nother', 's'.repeat(129)]) {
+      expect(parseCanonicalStaffMembership('staff-1', {
+        ...validMembership, stationIds: [stationId],
+      })).toEqual({ valid: false, reason: 'membership_station_scope_invalid' });
+    }
+  });
   it('permits organization admins with an explicit empty station list', () => {
     expect(parseCanonicalStaffMembership('staff-1', {
       ...validMembership, role: 'admin', stationIds: [],
