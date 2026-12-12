@@ -370,3 +370,14 @@ Resource summary callable payloads also reject unknown keys: each accepts
 exactly its one resource ID and no caller-supplied UID, organization, role or
 station selector. The emulator suite verifies that an otherwise valid incident
 ID accompanied by forged identity/scope fields is rejected as invalid input.
+
+## 18. Station and alert mapper data hygiene
+
+The legacy station mapper now bounds station name, address and phone display
+fields, and accepts engine/ambulance counts only as nonnegative safe integers.
+The station-alert mapper requires explicit location verification plus valid
+coordinates before exposing an alert location, rejects the null-island
+coordinate, bounds IDs/display text, accepts only known severity values, and
+uses `unknown` rather than inventing a medium severity. Regression tests cover
+malformed types, overlong values, invalid counts, and unverified coordinates.
+These browser mappers remain subject to the active Firestore deny-all rules.
