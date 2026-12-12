@@ -324,3 +324,18 @@ Synthetic emulator coverage verifies assigned-station access, DTO minimization a
 The operational authorization composition now runs the SDK-independent identity policy before querying either canonical membership or an operational resource. Disabled accounts, anonymous identities and unverified email identities are rejected before those repository methods are called. A membership lookup failure also short-circuits the resource lookup.
 
 Regression tests assert both the denial reason and that neither repository is touched for disabled, anonymous or unverified identities; a membership repository failure likewise produces no operational resource read. This is an additional least-privilege and data-minimization control, not a substitute for revocation-aware Firebase token verification in the callable boundary.
+
+## 16. Callable identifier and audit-event validation
+
+Read-only resource callables now share a strict parser for the one document ID
+they accept. It rejects non-object payloads, inherited/missing fields, non-string
+values, empty or padded strings, overlong values, path separators and control
+characters. The server still resolves ownership from the exact Admin SDK
+document read; this parser is not authorization.
+
+Server audit-event construction separately restricts action names to a bounded
+identifier format and rejects entity IDs containing path separators or
+control characters. Audit document identity validates the actor UID length and
+format before composing the actor/request-scoped document ID. These controls
+reduce malformed-path and audit-record ambiguity; they do not grant any
+operational write permission.
