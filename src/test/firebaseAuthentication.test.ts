@@ -116,4 +116,41 @@ describe('Firebase Admin staff authentication boundary', () => {
       'email_unverified',
     );
   });
+  it('rejects empty or whitespace-only decoded UIDs before a user lookup', async () => {
+    for (const uid of ['', '   ']) {
+      const admin = adapter({
+        verifyIdToken: vi.fn(async () => ({ ...decoded, uid })),
+      });
+      await expectAuthError(
+        authenticateFirebaseStaffRequest('Bearer synthetic-token', admin),
+        'token_invalid_or_revoked',
+      );
+      expect(admin.getUser).not.toHaveBeenCalled();
+    }
+  });
+
+  it('rejects decoded tokens without an explicit verified-email claim', async () => {
+    const admin = adapter({
+      verifyIdToken: vi.fn(async () => ({
+        uid: 'staff-1',
+        firebase: { sign_in_provider: 'password' },
+      })),
+    });
+    await expectAuthError(
+      authenticateFirebaseStaffRequest('Bearer synthetic-token', admin),
+      'email_unverified',
+    );
+  });
+
+  it('rejects a token with an unexpected sign-in provider without accepting the identity', async () => {
+    const admin = adapter({
+      verifyIdToken: vi.fn(async () => ({
+        ...decoded,
+        firebase: { sign_in_provider: 'custom-provider-not-configured' },
+      })),
+    });
+    const result = await authenticateFirebaseStaffRequest('Bearer synthetic-token', admin);
+    expect(result.identity.signInProvider).toBe('custom-provider-not-configured');
+  });
+
 });
