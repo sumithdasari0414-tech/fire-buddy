@@ -1,0 +1,89 @@
+import { describe, expect, it } from 'vitest';
+import { GeoPoint, Timestamp } from 'firebase/firestore';
+import { mapAlert, mapStation } from '../integrations/firebase/stations';
+
+describe('verified station mapper', () => {
+  it('requires explicit verification, recognized status and valid coordinates', () => {
+    expect(mapStation('station-1', {
+      name: 'Station 1', status: 'operational', location: new GeoPoint(17.4, 78.4),
+    })).toBeNull();
+    expect(mapStation('station-1', {
+      name: 'Station 1', verified: true, status: 'unknown', location: new GeoPoint(17.4, 78.4),
+    })).toBeNull();
+    expect(mapStation('station-1', {
+      name: 'Station 1', verified: true, status: 'operational', location: new GeoPoint(0, 0),
+    })).toBeNull();
+  });
+
+  it('bounds station display fields and accepts only nonnegative integer resource counts', () => {
+    const station = mapStation('station-2', {
+      name: '  ' + 'S'.repeat(150) + '  ',
+      verified: true,
+      status: 'busy',
+      latitude: 17.4,
+      longitude: 78.4,
+      address: 'A'.repeat(300),
+      phone: 'P'.repeat(60),
+      engines: 2,
+      ambulances: -1,
+    });
+    expect(station).not.toBeNull();
+    expect(station?.name).toHaveLength(120);
+    expect(station?.address).toHaveLength(200);
+    expect(station?.phone).toHaveLength(40);
+    expect(station?.engines).toBe(2);
+    expect(station?.ambulances).toBeNull();
+  });
+
+  it('rejects malformed count values rather than presenting negative or fractional resources', () => {
+    const station = mapStation('station-3', {
+      name: 'Station 3', verified: true, status: 'operational',
+      latitude: 17.4, longitude: 78.4, engines: 1.5, ambulances: 'not-a-number',
+    });
+    expect(station?.engines).toBeNull();
+    expect(station?.ambulances).toBeNull();
+  });
+});
+
+describe('station alert mapper privacy and provenance', () => {
+  it('does not expose alert coordinates without explicit verification', () => {
+    const alert = mapAlert('alert-1', { location: new GeoPoint(17.4, 78.4) });
+    expect(alert.location).toBeNull();
+  });
+
+  it('exposes only valid explicitly verified coordinates', () => {
+    const alert = mapAlert('alert-2', {
+      location: new GeoPoint(17.4, 78.4),
+      locationVerified: true,
+    });
+    expect(alert.location).toEqual({ lat: 17.4, lng: 78.4 });
+  });
+
+  it('rejects invalid and null-island coordinates even when marked verified', () => {
+    expect(mapAlert('alert-3', {
+      location: new GeoPoint(0, 0), locationVerified: true,
+    }).location).toBeNull();
+  });
+
+  it('normalizes severity to known values and uses unknown instead of a fabricated default', () => {
+    expect(mapAlert('alert-4', { severity: 'CRITICAL' }).severity).toBe('critical');
+    expect(mapAlert('alert-5', { severity: 'provider-new-value' }).severity).toBe('unknown');
+    expect(mapAlert('alert-6', {}).severity).toBe('unknown');
+  });
+
+  it('rejects non-string identity/display fields and bounds accepted text', () => {
+    const alert = mapAlert('a'.repeat(200), {
+      incidentId: { forged: true },
+      stationId: 42,
+      stationName: 'S'.repeat(200),
+      acknowledged: 'true',
+      createdAt: new Timestamp(1, 0),
+    });
+    expect(alert.id).toHaveLength(160);
+    expect(alert.incidentId).toBe('');
+    expect(alert.stationId).toBe('');
+    expect(alert.stationName).toHaveLength(120);
+    expect(alert.acknowledged).toBe(false);
+    expect(alert.createdAt).toEqual(new Date(1000));
+  });
+});
