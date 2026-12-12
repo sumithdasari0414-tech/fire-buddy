@@ -454,3 +454,9 @@ valid document IDs, bounded source name/type/notes, control-character removal,
 and HTTP(S)-only URLs capped at 2,048 characters. Its query remains blocked by
 the active deny-all Firestore rules; the authorized callable is the future
 server read path.
+
+The incident mapper now applies explicit length bounds and control-character
+stripping to titles, descriptions, location labels, city/postal fields, fire
+type, affected-area and recommendation text. Malformed incident IDs are not
+accepted as UI identities, and future-dated incident timestamps are treated as
+unknown rather than displayed as current.
