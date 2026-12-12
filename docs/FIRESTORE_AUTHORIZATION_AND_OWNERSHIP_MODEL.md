@@ -428,3 +428,13 @@ ID/name/type, safe absolute HTTP(S) URL and optional normalized publication
 date. Notes, contact data and raw documents are excluded; unsafe URLs and
 malformed records are omitted. Emulator tests verify the allowlist and
 cross-station denial.
+
+## 22. Vehicle telemetry mapper and write boundary
+
+The vehicle mapper now rejects malformed vehicle/assignment/station document
+IDs, bounds and strips control characters from callsigns, requires explicit
+location verification, validates coordinates and speed, and marks stale or
+future-dated telemetry as not fresh. Vehicle realtime subscriptions are capped
+at 200 records. The legacy browser telemetry and lifecycle write methods are
+covered by regression tests proving they stop at the non-operational write
+guard before Firebase access.
