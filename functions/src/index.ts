@@ -15,6 +15,7 @@ import { toPublicAlertSummary } from './alertSummary';
 import { resolveAuthenticatedStaffContext } from './staffContext';
 import { toPublicActiveStaffContext } from './staffContextResponse';
 import { parseCallableResourceId } from './callableInput';
+import { shouldEnforceAppCheck } from './appCheckPolicy';
 
 const app = getApps()[0] ?? initializeApp();
 const auth = new FirebaseAdminStaffAuthAdapter(getAuth(app));
@@ -32,7 +33,7 @@ export const getMyStaffContext = onCall(
     timeoutSeconds: 10,
     maxInstances: 5,
     // Emulator integration runs without App Check; deployed endpoints require it.
-    enforceAppCheck: process.env.FUNCTIONS_EMULATOR !== 'true',
+    enforceAppCheck: shouldEnforceAppCheck(process.env),
   },
   async (request) => {
     const authorizationHeader = request.rawRequest.headers.authorization;
@@ -74,7 +75,7 @@ export const getAuthorizedIncidentSummary = onCall(
   {
     timeoutSeconds: 10,
     maxInstances: 5,
-    enforceAppCheck: process.env.FUNCTIONS_EMULATOR !== 'true',
+    enforceAppCheck: shouldEnforceAppCheck(process.env),
   },
   async (request) => {
     const incidentId = parseCallableResourceId(request.data, 'incidentId');
@@ -126,7 +127,7 @@ export const getAuthorizedStationSummary = onCall(
   {
     timeoutSeconds: 10,
     maxInstances: 5,
-    enforceAppCheck: process.env.FUNCTIONS_EMULATOR !== 'true',
+    enforceAppCheck: shouldEnforceAppCheck(process.env),
   },
   async (request) => {
     const stationId = parseCallableResourceId(request.data, 'stationId');
@@ -175,7 +176,7 @@ export const getAuthorizedVehicleSummary = onCall(
   {
     timeoutSeconds: 10,
     maxInstances: 5,
-    enforceAppCheck: process.env.FUNCTIONS_EMULATOR !== 'true',
+    enforceAppCheck: shouldEnforceAppCheck(process.env),
   },
   async (request) => {
     const vehicleId = parseCallableResourceId(request.data, 'vehicleId');
@@ -224,7 +225,7 @@ export const getAuthorizedAlertSummary = onCall(
   {
     timeoutSeconds: 10,
     maxInstances: 5,
-    enforceAppCheck: process.env.FUNCTIONS_EMULATOR !== 'true',
+    enforceAppCheck: shouldEnforceAppCheck(process.env),
   },
   async (request) => {
     const alertId = parseCallableResourceId(request.data, 'alertId');
