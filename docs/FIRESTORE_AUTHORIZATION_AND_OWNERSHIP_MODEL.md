@@ -339,3 +339,14 @@ control characters. Audit document identity validates the actor UID length and
 format before composing the actor/request-scoped document ID. These controls
 reduce malformed-path and audit-record ambiguity; they do not grant any
 operational write permission.
+
+## 17. Canonical membership scope identifier validation
+
+The runtime membership parser now validates the authenticated UID, organization
+ID and each station ID as bounded Firestore document identifiers. It rejects
+path separators, control characters and identifiers longer than 128 characters.
+Organization and station IDs may still be whitespace-normalized as before;
+the normalized values are the only values used in authorization decisions.
+This is input-shape validation over a server-read membership document, not proof
+that the membership document itself is trusted; provenance still comes from
+the Admin SDK repository and exact canonical path checks.
