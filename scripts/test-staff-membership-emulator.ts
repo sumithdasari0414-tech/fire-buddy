@@ -376,6 +376,7 @@ try {
   await deleteApp(app);
 }
 
+}
 
 main().catch((error: unknown) => {
   console.error('Firebase Admin emulator integration failed:', error);
