@@ -88,6 +88,8 @@ describe('station distance and availability helpers', () => {
     expect(distanceKm({ lat: Number.NaN, lng: 78.4 }, { lat: 17.4, lng: 78.4 }))
       .toBe(Number.POSITIVE_INFINITY);
     expect(nearestAvailableStation([], { lat: 0, lng: 0 })).toBeNull();
+    const malformedStations = [{ id: 'broken', status: 'busy', verified: true, location: null }] as unknown as Parameters<typeof nearestAvailableStation>[0];
+    expect(nearestAvailableStation(malformedStations, { lat: 17.4, lng: 78.4 })).toBeNull();
   });
 
   it('selects the nearest non-offline station and returns null when none are available', async () => {
