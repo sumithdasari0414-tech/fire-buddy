@@ -24,7 +24,11 @@ async function callStaffContext(idToken: string, data: Record<string, unknown> =
   );
 }
 
-async function callIncidentSummary(idToken: string, incidentId: string) {
+async function callIncidentSummary(
+  idToken: string,
+  incidentId: string,
+  extraFields: Record<string, unknown> = {},
+) {
   return fetch(
     'http://127.0.0.1:5001/demo-firebuddy-rules/us-central1/getAuthorizedIncidentSummary',
     {
@@ -33,7 +37,7 @@ async function callIncidentSummary(idToken: string, incidentId: string) {
         'content-type': 'application/json',
         authorization: `Bearer ${idToken}`,
       },
-      body: JSON.stringify({ data: { incidentId } }),
+      body: JSON.stringify({ data: { ...extraFields, incidentId } }),
     },
   );
 }
@@ -201,7 +205,11 @@ try {
   assert.equal('latitude' in (incidentPayload.result ?? {}), false);
 
 
-  const pathLikeIncident = await callIncidentSummary(signInPayload.idToken, '../other-org/incident');
+  const unexpectedFieldsIncident = await callIncidentSummary(signInPayload.idToken, incidentId, {
+    uid: 'attacker-selected-uid', organizationId: orgB, stationId: 'station-other',
+  });
+  assert.equal(unexpectedFieldsIncident.status, 400, 'Callable must reject caller-selected identity and scope fields');
+    const pathLikeIncident = await callIncidentSummary(signInPayload.idToken, '../other-org/incident');
   assert.equal(pathLikeIncident.status, 400, 'Callable must reject path-like resource IDs');
   const paddedIncident = await callIncidentSummary(signInPayload.idToken, ' incident-with-padding ');
   assert.equal(paddedIncident.status, 400, 'Callable must reject padded resource IDs');
