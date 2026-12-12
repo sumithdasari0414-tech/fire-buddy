@@ -76,15 +76,15 @@ describe('canonical staff membership parser', () => {
 
   it('rejects control characters even when whitespace normalization would trim them', () => {
     expect(parseCanonicalStaffMembership('staff-1', {
-      ...validMembership, organizationId: 'org-1\\n',
+      ...validMembership, organizationId: 'org-1' + String.fromCharCode(10),
     })).toEqual({ valid: false, reason: 'membership_fields_invalid' });
     expect(parseCanonicalStaffMembership('staff-1', {
-      ...validMembership, stationIds: ['station-1\\n'],
+      ...validMembership, stationIds: ['station-1' + String.fromCharCode(10)],
     })).toEqual({ valid: false, reason: 'membership_station_scope_invalid' });
   });
 
   it('rejects path-like, control-character and overlong station IDs', () => {
-    for (const stationId of ['station/other', 'station\\nother', 's'.repeat(129)]) {
+    for (const stationId of ['station/other', 'station' + String.fromCharCode(10) + 'other', 's'.repeat(129)]) {
       expect(parseCanonicalStaffMembership('staff-1', {
         ...validMembership, stationIds: [stationId],
       })).toEqual({ valid: false, reason: 'membership_station_scope_invalid' });
