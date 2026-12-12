@@ -12,6 +12,7 @@ import { toPublicIncidentSummary } from './incidentSummary';
 import { toPublicStationSummary } from './stationSummary';
 import { toPublicVehicleSummary } from './vehicleSummary';
 import { toPublicAlertSummary } from './alertSummary';
+import { toPublicDispatchSummary } from './dispatchSummary';
 import { resolveAuthenticatedStaffContext } from './staffContext';
 import { toPublicActiveStaffContext } from './staffContextResponse';
 import { parseCallableResourceId } from './callableInput';
@@ -263,3 +264,53 @@ export const getAuthorizedAlertSummary = onCall(
     }
   },
 );
+
+/**
+ * Returns a minimal dispatch lifecycle summary after verified staff and
+ * server-derived organization/station authorization. Responder identity,
+ * vehicle, route, location, contact and incident narrative are excluded.
+ * This callable is read-only and does not create or modify dispatches.
+ */
+export const getAuthorizedDispatchSummary = onCall(
+  {
+    timeoutSeconds: 10,
+    maxInstances: 5,
+    enforceAppCheck: shouldEnforceAppCheck(process.env),
+  },
+  async (request) => {
+    const dispatchId = parseCallableResourceId(request.data, 'dispatchId');
+    if (!dispatchId) {
+      throw new HttpsError('invalid-argument', 'A valid dispatch ID is required.');
+    }
+
+    try {
+      const authenticated = await authenticateFirebaseStaffRequest(
+        request.rawRequest.headers.authorization,
+        auth,
+      );
+      const authorization = await authorizeStaffForOperationalResource({
+        identity: authenticated.identity,
+        authUserDisabled: authenticated.authUserDisabled,
+        collection: 'dispatches',
+        resourceId: dispatchId,
+        allowedRoles: ['viewer', 'responder', 'dispatcher', 'admin'],
+        membershipRepository: memberships,
+        resourceRepository: operationalResources,
+      });
+      if (!authorization.authorized) {
+        throw new HttpsError('permission-denied', 'Dispatch access is not permitted.');
+      }
+      return toPublicDispatchSummary(
+        authorization.resource.resourceId,
+        authorization.resource.data,
+      );
+    } catch (error) {
+      if (error instanceof HttpsError) throw error;
+      if (error instanceof StaffAuthenticationError) {
+        throw new HttpsError('unauthenticated', 'A valid verified staff sign-in is required.');
+      }
+      throw new HttpsError('permission-denied', 'Dispatch access could not be verified.');
+    }
+  },
+);
+
