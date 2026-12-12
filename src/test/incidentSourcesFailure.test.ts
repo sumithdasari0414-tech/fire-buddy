@@ -48,7 +48,7 @@ describe("incident source read failure handling", () => {
   });
 
   it("rejects a blank incident identifier before issuing any Firestore query", async () => {
-    await expect(fetchSourcesForIncident("   ")).rejects.toThrow("An incident ID is required");
+    await expect(fetchSourcesForIncident("   ")).rejects.toThrow("A valid incident ID is required");
     expect(getDocs).not.toHaveBeenCalled();
   });
 });
