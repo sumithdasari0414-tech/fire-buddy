@@ -13,6 +13,16 @@ describe('callable resource identifier parsing', () => {
     }
   });
 
+
+  it('rejects unexpected caller-selected scope or identity fields', () => {
+    expect(parseCallableResourceId({
+      incidentId: 'incident-1', uid: 'attacker', organizationId: 'org-2',
+    }, 'incidentId')).toBeNull();
+    expect(parseCallableResourceId({
+      incidentId: 'incident-1', stationId: 'station-2',
+    }, 'incidentId')).toBeNull();
+  });
+
   it('rejects absent and non-string fields', () => {
     for (const data of [{}, { incidentId: null }, { incidentId: 42 }, { incidentId: {} }]) {
       expect(parseCallableResourceId(data, 'incidentId')).toBeNull();
