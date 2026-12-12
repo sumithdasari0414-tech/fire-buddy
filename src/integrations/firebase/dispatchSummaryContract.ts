@@ -4,6 +4,8 @@ import {
   type PublicDispatchStatus,
 } from '../../../functions/src/dispatchSummary';
 
+export type { PublicDispatchSummary };
+
 export function parsePublicDispatchSummary(
   value: unknown,
   expectedId: string,
