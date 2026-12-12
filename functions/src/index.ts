@@ -3,11 +3,10 @@ import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
 import { HttpsError, onCall } from 'firebase-functions/v2/https';
 
-import { StaffAuthenticationError, authenticateFirebaseStaffRequest } from './authentication';
 import { FirebaseAdminStaffAuthAdapter } from './firebaseAdminAuthAdapter';
 import { FirebaseAdminStaffMembershipRepository } from './firebaseAdminMembershipRepository';
 import { FirebaseAdminOperationalResourceRepository } from './firebaseAdminOperationalResourceRepository';
-import { authorizeStaffForOperationalResource } from './operationalAuthorization';
+import { requireAuthorizedOperationalResource } from './callableAuthorization';
 import { toPublicIncidentSummary } from './incidentSummary';
 import { toPublicStationSummary } from './stationSummary';
 import { toPublicVehicleSummary } from './vehicleSummary';
@@ -87,37 +86,17 @@ export const getAuthorizedIncidentSummary = onCall(
       throw new HttpsError('invalid-argument', 'A valid incident ID is required.');
     }
 
-    try {
-      // Verify the token and disabled state before any operational read.
-      const authenticated = await authenticateFirebaseStaffRequest(
-        request.rawRequest.headers.authorization,
-        auth,
-      );
-      const authorization = await authorizeStaffForOperationalResource({
-        identity: authenticated.identity,
-        authUserDisabled: authenticated.authUserDisabled,
-        collection: 'incidents',
-        resourceId: incidentId,
-        allowedRoles: ['viewer', 'responder', 'dispatcher', 'admin'],
-        membershipRepository: memberships,
-        resourceRepository: operationalResources,
-      });
-
-      if (!authorization.authorized) {
-        // Deliberately avoid revealing whether a cross-scope record exists.
-        throw new HttpsError('permission-denied', 'Incident access is not permitted.');
-      }
-      return toPublicIncidentSummary(
-        authorization.resource.resourceId,
-        authorization.resource.data,
-      );
-    } catch (error) {
-      if (error instanceof HttpsError) throw error;
-      if (error instanceof StaffAuthenticationError) {
-        throw new HttpsError('unauthenticated', 'A valid verified staff sign-in is required.');
-      }
-      throw new HttpsError('permission-denied', 'Incident access could not be verified.');
-    }
+    const resource = await requireAuthorizedOperationalResource({
+      authorizationHeader: request.rawRequest.headers.authorization,
+      collection: 'incidents',
+      resourceId: incidentId,
+      allowedRoles: ['viewer', 'responder', 'dispatcher', 'admin'],
+      auth,
+      membershipRepository: memberships,
+      resourceRepository: operationalResources,
+      deniedMessage: 'Incident access is not permitted.',
+    });
+    return toPublicIncidentSummary(resource.resourceId, resource.data);
   },
 );
 
@@ -139,34 +118,17 @@ export const getAuthorizedStationSummary = onCall(
       throw new HttpsError('invalid-argument', 'A valid station ID is required.');
     }
 
-    try {
-      const authenticated = await authenticateFirebaseStaffRequest(
-        request.rawRequest.headers.authorization,
-        auth,
-      );
-      const authorization = await authorizeStaffForOperationalResource({
-        identity: authenticated.identity,
-        authUserDisabled: authenticated.authUserDisabled,
-        collection: 'stations',
-        resourceId: stationId,
-        allowedRoles: ['viewer', 'responder', 'dispatcher', 'admin'],
-        membershipRepository: memberships,
-        resourceRepository: operationalResources,
-      });
-      if (!authorization.authorized) {
-        throw new HttpsError('permission-denied', 'Station access is not permitted.');
-      }
-      return toPublicStationSummary(
-        authorization.resource.resourceId,
-        authorization.resource.data,
-      );
-    } catch (error) {
-      if (error instanceof HttpsError) throw error;
-      if (error instanceof StaffAuthenticationError) {
-        throw new HttpsError('unauthenticated', 'A valid verified staff sign-in is required.');
-      }
-      throw new HttpsError('permission-denied', 'Station access could not be verified.');
-    }
+    const resource = await requireAuthorizedOperationalResource({
+      authorizationHeader: request.rawRequest.headers.authorization,
+      collection: 'stations',
+      resourceId: stationId,
+      allowedRoles: ['viewer', 'responder', 'dispatcher', 'admin'],
+      auth,
+      membershipRepository: memberships,
+      resourceRepository: operationalResources,
+      deniedMessage: 'Station access is not permitted.',
+    });
+    return toPublicStationSummary(resource.resourceId, resource.data);
   },
 );
 
@@ -188,34 +150,17 @@ export const getAuthorizedVehicleSummary = onCall(
       throw new HttpsError('invalid-argument', 'A valid vehicle ID is required.');
     }
 
-    try {
-      const authenticated = await authenticateFirebaseStaffRequest(
-        request.rawRequest.headers.authorization,
-        auth,
-      );
-      const authorization = await authorizeStaffForOperationalResource({
-        identity: authenticated.identity,
-        authUserDisabled: authenticated.authUserDisabled,
-        collection: 'vehicles',
-        resourceId: vehicleId,
-        allowedRoles: ['viewer', 'responder', 'dispatcher', 'admin'],
-        membershipRepository: memberships,
-        resourceRepository: operationalResources,
-      });
-      if (!authorization.authorized) {
-        throw new HttpsError('permission-denied', 'Vehicle access is not permitted.');
-      }
-      return toPublicVehicleSummary(
-        authorization.resource.resourceId,
-        authorization.resource.data,
-      );
-    } catch (error) {
-      if (error instanceof HttpsError) throw error;
-      if (error instanceof StaffAuthenticationError) {
-        throw new HttpsError('unauthenticated', 'A valid verified staff sign-in is required.');
-      }
-      throw new HttpsError('permission-denied', 'Vehicle access could not be verified.');
-    }
+    const resource = await requireAuthorizedOperationalResource({
+      authorizationHeader: request.rawRequest.headers.authorization,
+      collection: 'vehicles',
+      resourceId: vehicleId,
+      allowedRoles: ['viewer', 'responder', 'dispatcher', 'admin'],
+      auth,
+      membershipRepository: memberships,
+      resourceRepository: operationalResources,
+      deniedMessage: 'Vehicle access is not permitted.',
+    });
+    return toPublicVehicleSummary(resource.resourceId, resource.data);
   },
 );
 
@@ -237,34 +182,17 @@ export const getAuthorizedAlertSummary = onCall(
       throw new HttpsError('invalid-argument', 'A valid alert ID is required.');
     }
 
-    try {
-      const authenticated = await authenticateFirebaseStaffRequest(
-        request.rawRequest.headers.authorization,
-        auth,
-      );
-      const authorization = await authorizeStaffForOperationalResource({
-        identity: authenticated.identity,
-        authUserDisabled: authenticated.authUserDisabled,
-        collection: 'alerts',
-        resourceId: alertId,
-        allowedRoles: ['viewer', 'responder', 'dispatcher', 'admin'],
-        membershipRepository: memberships,
-        resourceRepository: operationalResources,
-      });
-      if (!authorization.authorized) {
-        throw new HttpsError('permission-denied', 'Alert access is not permitted.');
-      }
-      return toPublicAlertSummary(
-        authorization.resource.resourceId,
-        authorization.resource.data,
-      );
-    } catch (error) {
-      if (error instanceof HttpsError) throw error;
-      if (error instanceof StaffAuthenticationError) {
-        throw new HttpsError('unauthenticated', 'A valid verified staff sign-in is required.');
-      }
-      throw new HttpsError('permission-denied', 'Alert access could not be verified.');
-    }
+    const resource = await requireAuthorizedOperationalResource({
+      authorizationHeader: request.rawRequest.headers.authorization,
+      collection: 'alerts',
+      resourceId: alertId,
+      allowedRoles: ['viewer', 'responder', 'dispatcher', 'admin'],
+      auth,
+      membershipRepository: memberships,
+      resourceRepository: operationalResources,
+      deniedMessage: 'Alert access is not permitted.',
+    });
+    return toPublicAlertSummary(resource.resourceId, resource.data);
   },
 );
 
@@ -286,34 +214,17 @@ export const getAuthorizedDispatchSummary = onCall(
       throw new HttpsError('invalid-argument', 'A valid dispatch ID is required.');
     }
 
-    try {
-      const authenticated = await authenticateFirebaseStaffRequest(
-        request.rawRequest.headers.authorization,
-        auth,
-      );
-      const authorization = await authorizeStaffForOperationalResource({
-        identity: authenticated.identity,
-        authUserDisabled: authenticated.authUserDisabled,
-        collection: 'dispatches',
-        resourceId: dispatchId,
-        allowedRoles: ['viewer', 'responder', 'dispatcher', 'admin'],
-        membershipRepository: memberships,
-        resourceRepository: operationalResources,
-      });
-      if (!authorization.authorized) {
-        throw new HttpsError('permission-denied', 'Dispatch access is not permitted.');
-      }
-      return toPublicDispatchSummary(
-        authorization.resource.resourceId,
-        authorization.resource.data,
-      );
-    } catch (error) {
-      if (error instanceof HttpsError) throw error;
-      if (error instanceof StaffAuthenticationError) {
-        throw new HttpsError('unauthenticated', 'A valid verified staff sign-in is required.');
-      }
-      throw new HttpsError('permission-denied', 'Dispatch access could not be verified.');
-    }
+    const resource = await requireAuthorizedOperationalResource({
+      authorizationHeader: request.rawRequest.headers.authorization,
+      collection: 'dispatches',
+      resourceId: dispatchId,
+      allowedRoles: ['viewer', 'responder', 'dispatcher', 'admin'],
+      auth,
+      membershipRepository: memberships,
+      resourceRepository: operationalResources,
+      deniedMessage: 'Dispatch access is not permitted.',
+    });
+    return toPublicDispatchSummary(resource.resourceId, resource.data);
   },
 );
 
@@ -334,35 +245,21 @@ export const getAuthorizedIncidentSources = onCall(
       throw new HttpsError('invalid-argument', 'A valid incident ID is required.');
     }
 
-    try {
-      const authenticated = await authenticateFirebaseStaffRequest(
-        request.rawRequest.headers.authorization,
-        auth,
-      );
-      const authorization = await authorizeStaffForOperationalResource({
-        identity: authenticated.identity,
-        authUserDisabled: authenticated.authUserDisabled,
-        collection: 'incidents',
-        resourceId: incidentId,
-        allowedRoles: ['viewer', 'responder', 'dispatcher', 'admin'],
-        membershipRepository: memberships,
-        resourceRepository: operationalResources,
-      });
-      if (!authorization.authorized) {
-        throw new HttpsError('permission-denied', 'Incident source access is not permitted.');
-      }
-      const sourceDocuments = await incidentSources.findByIncidentId(incidentId);
-      return {
-        incidentId,
-        sources: toPublicIncidentSources(sourceDocuments),
-      };
-    } catch (error) {
-      if (error instanceof HttpsError) throw error;
-      if (error instanceof StaffAuthenticationError) {
-        throw new HttpsError('unauthenticated', 'A valid verified staff sign-in is required.');
-      }
-      throw new HttpsError('permission-denied', 'Incident source access could not be verified.');
-    }
+    const resource = await requireAuthorizedOperationalResource({
+      authorizationHeader: request.rawRequest.headers.authorization,
+      collection: 'incidents',
+      resourceId: incidentId,
+      allowedRoles: ['viewer', 'responder', 'dispatcher', 'admin'],
+      auth,
+      membershipRepository: memberships,
+      resourceRepository: operationalResources,
+      deniedMessage: 'Incident source access is not permitted.',
+    });
+    const sourceDocuments = await incidentSources.findByIncidentId(incidentId);
+    return {
+      incidentId: incidentId,
+      sources: toPublicIncidentSources(sourceDocuments),
+    };
   },
 );
 
