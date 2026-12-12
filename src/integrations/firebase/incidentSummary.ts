@@ -3,6 +3,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions';
 
 import { firebaseApp, isFirebaseConfigured } from './client';
 import { parsePublicIncidentSummary, type PublicIncidentSummary } from './incidentSummaryContract';
+import { isValidFirebaseDocumentId } from './resourceId';
 
 export type IncidentSummaryClientErrorCode =
   | 'backend_not_configured'
@@ -20,7 +21,7 @@ export class IncidentSummaryClientError extends Error {
 /** Retrieves one server-authorized, privacy-minimized incident summary. */
 export async function getAuthorizedIncidentSummary(incidentId: string): Promise<PublicIncidentSummary> {
   if (!isFirebaseConfigured) throw new IncidentSummaryClientError('backend_not_configured');
-  if (typeof incidentId !== 'string' || !incidentId.trim() || incidentId.length > 160) {
+  if (!isValidFirebaseDocumentId(incidentId)) {
     throw new IncidentSummaryClientError('incident_id_invalid');
   }
   if (!getAuth(firebaseApp).currentUser) throw new IncidentSummaryClientError('sign_in_required');
