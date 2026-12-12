@@ -12,7 +12,7 @@ import {
 import { db, isFirebaseConfigured } from './client';
 import { COLLECTIONS } from './schema';
 
-export type AuditEntityType = 'incident' | 'dispatch' | 'vehicle' | 'station' | 'alert';
+export type AuditEntityType = 'incident' | 'dispatch' | 'vehicle' | 'station' | 'alert' | 'unknown';
 
 export interface AuditLog {
   id: string;
@@ -56,28 +56,44 @@ const AUDIT_ENTITY_TYPES: readonly AuditEntityType[] = [
   'incident', 'dispatch', 'vehicle', 'station', 'alert',
 ];
 
-function asAuditString(raw: unknown): string | null {
-  return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : null;
+function safeAuditText(raw: unknown, maxLength: number): string | null {
+  if (typeof raw !== 'string') return null;
+  const value = [...raw].filter((character) => {
+    const code = character.charCodeAt(0);
+    return code > 31 && code !== 127;
+  }).join('').trim();
+  return value ? value.slice(0, maxLength) : null;
+}
+
+function safeAuditId(raw: unknown, maxLength: number): string | null {
+  if (typeof raw !== 'string' || !raw || raw.length > maxLength
+    || raw !== raw.trim() || raw.includes('/')) return null;
+  return [...raw].some((character) => {
+    const code = character.charCodeAt(0);
+    return code <= 31 || code === 127;
+  }) ? null : raw;
 }
 
 export function mapAuditLog(id: string, data: Record<string, unknown>): AuditLog {
   const rawEntityType = pick(data, 'entity type', 'entityType');
   const entityTypeValid = typeof rawEntityType === 'string'
     && AUDIT_ENTITY_TYPES.includes(rawEntityType as AuditEntityType);
-  const action = asAuditString(pick(data, 'action'));
-  const actor = asAuditString(pick(data, 'actor'));
-  const entityId = asAuditString(pick(data, 'entity id', 'entityId'));
+  const rawAction = safeAuditText(pick(data, 'action'), 80);
+  const action = rawAction && /^[a-z][a-z0-9_.-]{0,79}$/i.test(rawAction) ? rawAction : null;
+  const actor = safeAuditId(pick(data, 'actor'), 128);
+  const entityId = safeAuditId(pick(data, 'entity id', 'entityId'), 160);
+  const detail = safeAuditText(pick(data, 'detail'), 1000);
   const created = pick(data, 'created at', 'createdAt');
   const createdAt = created instanceof Timestamp
     ? created.toDate()
     : created instanceof Date && Number.isFinite(created.getTime()) ? created : null;
   return {
-    id,
+    id: safeAuditId(id, 160) ?? '',
     action: action ?? 'unknown',
     actor: actor ?? 'unknown',
-    entityType: entityTypeValid ? rawEntityType as AuditEntityType : 'incident',
+    entityType: entityTypeValid ? rawEntityType as AuditEntityType : 'unknown',
     entityId: entityId ?? '',
-    detail: asAuditString(pick(data, 'detail')) ?? '',
+    detail: detail ?? '',
     createdAt,
     integrityVerified: Boolean(action && actor && entityTypeValid && entityId && createdAt),
   };
