@@ -15,8 +15,8 @@ other credentials to this directory.
 Build locally with:
 
 ```sh
-npm ci
-npm run build
+npm ci --prefix functions
+npm --prefix functions run build
 ```
 
 CI installs this package with the committed `package-lock.json` using `npm ci`,
