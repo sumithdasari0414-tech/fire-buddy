@@ -56,16 +56,16 @@ describe('resolveOperationalResourceScope', () => {
 
 
   it('rejects resource IDs and ownership scope IDs containing separators or control characters', async () => {
-    for (const resourceId of ['incident/other', 'incident\\nother', 'incident\\u0000other']) {
+    for (const resourceId of ['incident/other', 'incident' + String.fromCharCode(10) + 'other', 'incident\\u0000other']) {
       expect(await resolveOperationalResourceScope('incidents', resourceId, repository(null)))
         .toEqual({ found: false, reason: 'resource_id_invalid' });
     }
-    for (const organizationId of ['org/other', 'org\\nother', 'o'.repeat(161)]) {
+    for (const organizationId of ['org/other', 'org' + String.fromCharCode(10) + 'other', 'o'.repeat(161)]) {
       expect(await resolveOperationalResourceScope('incidents', 'incident-1',
         repository({ id: 'incident-1', data: { organizationId, stationId: 'station-1' } })))
         .toEqual({ found: false, reason: 'resource_document_invalid' });
     }
-    for (const stationId of ['station/other', 'station\\nother']) {
+    for (const stationId of ['station/other', 'station' + String.fromCharCode(10) + 'other']) {
       expect(await resolveOperationalResourceScope('incidents', 'incident-1',
         repository({ id: 'incident-1', data: { organizationId: 'org-1', stationId } })))
         .toEqual({ found: false, reason: 'resource_document_invalid' });
