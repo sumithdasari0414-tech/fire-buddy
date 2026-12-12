@@ -448,3 +448,9 @@ misrepresented as incidents, and structural integrity is marked false when
 required provenance fields are invalid. The realtime audit feed remains capped
 at 500 records, and browser-side audit writes continue to reject; trusted
 server-side atomic audit persistence is the only implemented write path.
+
+The legacy browser source mapper now mirrors the server-side provenance bounds:
+valid document IDs, bounded source name/type/notes, control-character removal,
+and HTTP(S)-only URLs capped at 2,048 characters. Its query remains blocked by
+the active deny-all Firestore rules; the authorized callable is the future
+server read path.
