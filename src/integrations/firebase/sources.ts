@@ -4,6 +4,7 @@
 // not grant access or imply that source data is available to browser clients.
 import { collection, getDocs, limit, query, where, Timestamp } from "firebase/firestore";
 import { db, isFirebaseConfigured } from "./client";
+import { isValidFirebaseDocumentId } from './resourceId';
 
 export interface IncidentSource {
   id: string;
@@ -15,13 +16,19 @@ export interface IncidentSource {
   notes: string;
 }
 
-function asString(v: unknown, fallback = ""): string {
-  return typeof v === "string" && v.trim() ? v : fallback;
+function boundedText(value: unknown, maxLength: number, fallback = ""): string {
+  if (typeof value !== 'string') return fallback;
+  const normalized = [...value].filter((character) => {
+    const code = character.charCodeAt(0);
+    return code > 31 && code !== 127;
+  }).join('').trim();
+  return normalized ? normalized.slice(0, maxLength) : fallback;
 }
 
 function firstField(doc: Record<string, unknown>, ...keys: string[]): unknown {
   for (const k of keys) {
-    if (doc[k] !== undefined && doc[k] !== null) return doc[k];
+    if (Object.prototype.hasOwnProperty.call(doc, k)
+      && doc[k] !== undefined && doc[k] !== null) return doc[k];
   }
   return undefined;
 }
@@ -40,7 +47,7 @@ function formatDate(v: unknown): string {
 
 /** Validate and map a raw Firestore source document, with sensible fallbacks. */
 function safeSourceUrl(value: unknown): string {
-  if (typeof value !== "string" || !value.trim()) return "";
+  if (typeof value !== "string" || !value.trim() || value.length > 2048) return "";
   try {
     const parsed = new URL(value.trim());
     if (
@@ -56,14 +63,20 @@ function safeSourceUrl(value: unknown): string {
 
 /** Map a Firestore source document; links are restricted to absolute HTTP(S) URLs. */
 export function mapSource(id: string, doc: Record<string, unknown>): IncidentSource {
+  const rawType = boundedText(firstField(doc, "source type", "sourceType"), 40).toLowerCase();
+  const sourceType = ['official', 'government', 'news', 'social', 'other'].includes(rawType)
+    ? rawType
+    : 'Unknown';
   return {
-    id,
-    incidentId: asString(firstField(doc, "incident id", "incidentId"), "Unknown"),
-    sourceName: asString(firstField(doc, "source name", "sourceName"), "Unknown source"),
-    sourceType: asString(firstField(doc, "source type", "sourceType"), "Unknown"),
+    id: isValidFirebaseDocumentId(id) ? id : '',
+    incidentId: isValidFirebaseDocumentId(firstField(doc, "incident id", "incidentId"))
+      ? firstField(doc, "incident id", "incidentId") as string
+      : "Unknown",
+    sourceName: boundedText(firstField(doc, "source name", "sourceName"), 120, "Unknown source"),
+    sourceType,
     sourceUrl: safeSourceUrl(firstField(doc, "source url", "sourceUrl")),
     publicationDate: formatDate(firstField(doc, "publicationdate", "publication date", "publicationDate")),
-    notes: asString(doc["notes"], "—"),
+    notes: boundedText(doc["notes"], 500, "—"),
   };
 }
 
@@ -76,7 +89,7 @@ export function normalizeSourceFetchLimit(max: number): number {
 /** Fetch sources linked to an incident. Returns [] on no matches. */
 export async function fetchSourcesForIncident(incidentId: string, max = 20): Promise<IncidentSource[]> {
   if (!isFirebaseConfigured) throw new Error('Firebase is not configured');
-  if (!incidentId.trim()) throw new Error('An incident ID is required');
+  if (!isValidFirebaseDocumentId(incidentId)) throw new Error('A valid incident ID is required');
   const safeLimit = normalizeSourceFetchLimit(max);
   const col = collection(db, "sources");
   // Support both spaced and camelCase field conventions.
