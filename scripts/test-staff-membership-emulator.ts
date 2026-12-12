@@ -82,6 +82,7 @@ async function callStationSummary(idToken: string, stationId: string) {
   );
 }
 
+async function main() {
 const projectId = 'demo-firebuddy-rules';
 const app = initializeApp({ projectId }, `staff-membership-emulator-${randomUUID()}`);
 const db = getFirestore(app);
@@ -374,3 +375,9 @@ try {
   if (authUid) await adminAuth.deleteUser(authUid).catch(() => undefined);
   await deleteApp(app);
 }
+
+
+main().catch((error: unknown) => {
+  console.error('Firebase Admin emulator integration failed:', error);
+  process.exitCode = 1;
+});
