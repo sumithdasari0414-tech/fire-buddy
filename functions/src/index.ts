@@ -6,7 +6,10 @@ import { HttpsError, onCall } from 'firebase-functions/v2/https';
 import { FirebaseAdminStaffAuthAdapter } from './firebaseAdminAuthAdapter';
 import { FirebaseAdminStaffMembershipRepository } from './firebaseAdminMembershipRepository';
 import { FirebaseAdminOperationalResourceRepository } from './firebaseAdminOperationalResourceRepository';
-import { requireAuthorizedOperationalResource } from './callableAuthorization';
+import {
+  CallableAuthorizationError,
+  requireAuthorizedOperationalResource,
+} from './callableAuthorization';
 import { StaffAuthenticationError } from './authentication';
 import { toPublicIncidentSummary } from './incidentSummary';
 import { toPublicStationSummary } from './stationSummary';
@@ -69,6 +72,20 @@ export const getMyStaffContext = onCall(
 const operationalResources = new FirebaseAdminOperationalResourceRepository(getFirestore(app));
 const incidentSources = new FirebaseAdminIncidentSourceRepository(getFirestore(app));
 
+async function requireCallableResource(
+  input: Parameters<typeof requireAuthorizedOperationalResource>[0],
+) {
+  try {
+    return await requireAuthorizedOperationalResource(input);
+  } catch (error) {
+    if (error instanceof CallableAuthorizationError) {
+      throw new HttpsError(error.code, error.message);
+    }
+    throw new HttpsError('permission-denied', 'Resource access could not be verified.');
+  }
+}
+
+
 /**
  * Returns a minimal incident summary only after server-side identity,
  * canonical membership, organization and station authorization.
@@ -87,7 +104,7 @@ export const getAuthorizedIncidentSummary = onCall(
       throw new HttpsError('invalid-argument', 'A valid incident ID is required.');
     }
 
-    const resource = await requireAuthorizedOperationalResource({
+    const resource = await requireCallableResource({
       authorizationHeader: request.rawRequest.headers.authorization,
       collection: 'incidents',
       resourceId: incidentId,
