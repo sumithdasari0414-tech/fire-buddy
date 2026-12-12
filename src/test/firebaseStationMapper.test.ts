@@ -3,6 +3,17 @@ import { GeoPoint, Timestamp } from 'firebase/firestore';
 import { mapAlert, mapStation } from '../integrations/firebase/stations';
 
 describe('verified station mapper', () => {
+
+  it('rejects malformed station document IDs', () => {
+    const validData = {
+      name: 'Station 1', verified: true, status: 'operational',
+      location: new GeoPoint(17.4, 78.4),
+    };
+    expect(mapStation('station/child', validData)).toBeNull();
+    expect(mapStation('station' + String.fromCharCode(10) + '1', validData)).toBeNull();
+    expect(mapStation('s'.repeat(161), validData)).toBeNull();
+  });
+
   it('requires explicit verification, recognized status and valid coordinates', () => {
     expect(mapStation('station-1', {
       name: 'Station 1', status: 'operational', location: new GeoPoint(17.4, 78.4),
