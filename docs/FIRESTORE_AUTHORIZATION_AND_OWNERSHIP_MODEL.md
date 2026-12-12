@@ -359,3 +359,9 @@ Operational resource resolution applies the same bounded-ID policy to the
 requested resource ID and the server-read organization/station scope values.
 Path separators and ASCII control characters are rejected before the values
 can participate in an authorization decision.
+
+The SDK-independent authorization policy repeats identifier validation rather
+than relying solely on the membership parser or callable boundary. This protects
+future server handlers that call the policy directly: malformed authenticated
+UIDs, membership UIDs, organization IDs, station assignments and resource
+station IDs fail closed before an allow decision.
