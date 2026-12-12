@@ -22,6 +22,8 @@ on:
       - "scripts/test-firestore-rules.mjs"
       - "supabase/functions/_shared/roleChangeEmulator_test.ts"
       - "functions/src/**"
+      - "functions/package.json"
+      - "functions/package-lock.json"
       - "scripts/test-staff-membership-emulator.ts"
       - ".github/workflows/firestore-rules-emulator.yml"
 
