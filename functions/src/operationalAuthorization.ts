@@ -24,6 +24,21 @@ export async function authorizeStaffForOperationalResource(input: {
   membershipRepository: StaffMembershipRepository;
   resourceRepository: OperationalResourceRepository;
 }): Promise<OperationalAuthorizationResult> {
+  // Reject invalid or disabled identities before any membership or resource
+  // repository access. A null membership makes the pure policy stop after
+  // identity checks, before it evaluates organization/station scope.
+  const identityPreflight = authorizeOperationalRequest({
+    identity: input.identity,
+    authUserDisabled: input.authUserDisabled,
+    membership: null,
+    resource: { organizationId: '', stationId: null },
+    allowedRoles: input.allowedRoles,
+  });
+  if (identityPreflight.allowed === false
+    && identityPreflight.reason !== 'membership_missing') {
+    return { authorized: false, reason: identityPreflight.reason };
+  }
+
   const membership: StaffMembershipResolution = await resolveCanonicalStaffMembership(
     input.identity.uid,
     input.membershipRepository,
