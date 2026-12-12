@@ -403,3 +403,16 @@ Legacy realtime subscriptions now apply finite caps (200 verified station
 records and 100 station alerts) so future authorized reads cannot accidentally
 turn into unbounded collection streams. Current deny-all rules still prevent
 browser access.
+
+## 20. Read-only dispatch summary vertical slice
+
+A fifth operational resource summary callable, `getAuthorizedDispatchSummary`,
+now uses the same revocation-aware authentication, canonical membership,
+server-read resource scope, role allowlist, App Check policy and strict
+one-field request parser as the other summary endpoints. Its DTO contains only
+the dispatch document ID, a recognized lifecycle status (or `unknown`) and an
+optional normalized creation timestamp. Responder identity, vehicle, route,
+coordinates, contact data, incident narrative and raw fields are excluded.
+The emulator suite verifies the exact allowlist and denies cross-station access.
+No dispatch creation, assignment, notification or responder operation is
+implemented by this endpoint.
