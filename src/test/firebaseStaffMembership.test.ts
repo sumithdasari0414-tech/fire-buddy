@@ -50,6 +50,18 @@ describe('canonical staff membership parser', () => {
   });
 
 
+
+  it('rejects membership fields inherited from a prototype', () => {
+    const inherited = Object.create(validMembership) as object;
+    expect(parseCanonicalStaffMembership('staff-1', inherited))
+      .toEqual({ valid: false, reason: 'membership_uid_mismatch' });
+    const missingStationIds = { ...validMembership };
+    delete (missingStationIds as { stationIds?: string[] }).stationIds;
+    Object.setPrototypeOf(missingStationIds, { stationIds: ['station-1'] });
+    expect(parseCanonicalStaffMembership('staff-1', missingStationIds))
+      .toEqual({ valid: false, reason: 'membership_station_scope_invalid' });
+  });
+
   it('rejects path-like, control-character and overlong UID or organization IDs', () => {
     expect(parseCanonicalStaffMembership('staff/1', validMembership))
       .toEqual({ valid: false, reason: 'membership_uid_mismatch' });
