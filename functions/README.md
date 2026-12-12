@@ -95,3 +95,7 @@ malformed payloads, path separators, control characters and boundary lengths.
 The browser callable wrappers apply the same document-ID shape checks locally
 before making a request. This is only an input-quality optimization: server
 validation and server-derived authorization remain mandatory and authoritative.
+
+For browser staging variables and App Check setup prerequisites, see
+`docs/FIREBASE_STAGING_CONFIGURATION.md`. This is configuration guidance
+only; it does not authorize a staging deployment.
