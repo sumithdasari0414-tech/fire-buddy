@@ -399,3 +399,7 @@ distance inputs produce infinity rather than a misleading numeric result.
 A regression test also invokes the legacy client station-alert creation function
 and verifies that the non-operational write hard-stop rejects it before any
 Firebase configuration or Firestore access is attempted.
+Legacy realtime subscriptions now apply finite caps (200 verified station
+records and 100 station alerts) so future authorized reads cannot accidentally
+turn into unbounded collection streams. Current deny-all rules still prevent
+browser access.
