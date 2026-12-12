@@ -40,5 +40,5 @@ jobs:
             echo "Lockfile is already current."
           else
             git commit -m "Regenerate Functions dependency lockfile"
-            git push origin "HEAD:${{ github.head_ref }}"
+            git push origin "HEAD:chatgpt/phase1-security-foundation"
           fi
