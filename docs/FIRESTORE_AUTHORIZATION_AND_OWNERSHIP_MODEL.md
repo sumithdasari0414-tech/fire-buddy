@@ -381,3 +381,6 @@ coordinate, bounds IDs/display text, accepts only known severity values, and
 uses `unknown` rather than inventing a medium severity. Regression tests cover
 malformed types, overlong values, invalid counts, and unverified coordinates.
 These browser mappers remain subject to the active Firestore deny-all rules.
+Station documents with malformed, path-like, control-character or overlong IDs
+are excluded by the station mapper rather than becoming UI records with
+ambiguous identities.
