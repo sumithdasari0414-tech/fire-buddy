@@ -245,7 +245,7 @@ export const getAuthorizedIncidentSources = onCall(
       throw new HttpsError('invalid-argument', 'A valid incident ID is required.');
     }
 
-    const resource = await requireAuthorizedOperationalResource({
+    await requireAuthorizedOperationalResource({
       authorizationHeader: request.rawRequest.headers.authorization,
       collection: 'incidents',
       resourceId: incidentId,
