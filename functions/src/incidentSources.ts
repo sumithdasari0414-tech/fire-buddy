@@ -50,6 +50,14 @@ function parseDate(value: unknown): string | null {
     : null;
 }
 
+function validSourceId(value: string): boolean {
+  if (!value || value.length > 160 || value !== value.trim() || value.includes('/')) return false;
+  return ![...value].some((character) => {
+    const code = character.charCodeAt(0);
+    return code <= 31 || code === 127;
+  });
+}
+
 function sourceField(data: Record<string, unknown>, ...keys: string[]): unknown {
   for (const key of keys) {
     if (Object.prototype.hasOwnProperty.call(data, key)
@@ -70,8 +78,8 @@ export function toPublicIncidentSources(
   const result: PublicIncidentSource[] = [];
   for (const document of documents) {
     if (result.length >= 20) break;
-    if (!document || typeof document.id !== 'string' || !document.id.trim()
-      || document.id.length > 160 || document.id.includes('/') || seen.has(document.id)) continue;
+    if (!document || typeof document.id !== 'string' || !validSourceId(document.id)
+      || seen.has(document.id)) continue;
     seen.add(document.id);
 
     const sourceName = boundedText(sourceField(document.data, 'source name', 'sourceName'), 120);
