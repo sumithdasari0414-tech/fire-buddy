@@ -13,6 +13,8 @@ import { toPublicStationSummary } from './stationSummary';
 import { toPublicVehicleSummary } from './vehicleSummary';
 import { toPublicAlertSummary } from './alertSummary';
 import { toPublicDispatchSummary } from './dispatchSummary';
+import { toPublicIncidentSources } from './incidentSources';
+import { FirebaseAdminIncidentSourceRepository } from './firebaseAdminIncidentSourceRepository';
 import { resolveAuthenticatedStaffContext } from './staffContext';
 import { toPublicActiveStaffContext } from './staffContextResponse';
 import { parseCallableResourceId } from './callableInput';
@@ -65,6 +67,7 @@ export const getMyStaffContext = onCall(
 
 
 const operationalResources = new FirebaseAdminOperationalResourceRepository(getFirestore(app));
+const incidentSources = new FirebaseAdminIncidentSourceRepository(getFirestore(app));
 
 /**
  * Returns a minimal incident summary only after server-side identity,
@@ -310,6 +313,55 @@ export const getAuthorizedDispatchSummary = onCall(
         throw new HttpsError('unauthenticated', 'A valid verified staff sign-in is required.');
       }
       throw new HttpsError('permission-denied', 'Dispatch access could not be verified.');
+    }
+  },
+);
+
+/**
+ * Returns a bounded, privacy-minimized source list only after the parent
+ * incident has passed the same server-side staff and resource authorization.
+ * Source notes, reporter/contact data and raw source documents are excluded.
+ */
+export const getAuthorizedIncidentSources = onCall(
+  {
+    timeoutSeconds: 10,
+    maxInstances: 5,
+    enforceAppCheck: shouldEnforceAppCheck(process.env),
+  },
+  async (request) => {
+    const incidentId = parseCallableResourceId(request.data, 'incidentId');
+    if (!incidentId) {
+      throw new HttpsError('invalid-argument', 'A valid incident ID is required.');
+    }
+
+    try {
+      const authenticated = await authenticateFirebaseStaffRequest(
+        request.rawRequest.headers.authorization,
+        auth,
+      );
+      const authorization = await authorizeStaffForOperationalResource({
+        identity: authenticated.identity,
+        authUserDisabled: authenticated.authUserDisabled,
+        collection: 'incidents',
+        resourceId: incidentId,
+        allowedRoles: ['viewer', 'responder', 'dispatcher', 'admin'],
+        membershipRepository: memberships,
+        resourceRepository: operationalResources,
+      });
+      if (!authorization.authorized) {
+        throw new HttpsError('permission-denied', 'Incident source access is not permitted.');
+      }
+      const sourceDocuments = await incidentSources.findByIncidentId(incidentId);
+      return {
+        incidentId,
+        sources: toPublicIncidentSources(sourceDocuments),
+      };
+    } catch (error) {
+      if (error instanceof HttpsError) throw error;
+      if (error instanceof StaffAuthenticationError) {
+        throw new HttpsError('unauthenticated', 'A valid verified staff sign-in is required.');
+      }
+      throw new HttpsError('permission-denied', 'Incident source access could not be verified.');
     }
   },
 );
