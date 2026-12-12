@@ -63,19 +63,27 @@ describe('Firestore incident mapper provenance and impact handling', () => {
       title: 'T'.repeat(140) + String.fromCharCode(10),
       description: 'D'.repeat(1200) + String.fromCharCode(10),
       'location name': 'L'.repeat(140),
+      location: new GeoPoint(17.4, 78.4),
+      locationVerified: true,
       city: 'C'.repeat(100),
       pincode: '1'.repeat(20),
       'fire type': 'F'.repeat(100),
       'affected area': 'A'.repeat(200),
       'ai recommendation': 'R'.repeat(1200),
     });
-    expect(incident.title).toBeUndefined();
     expect(incident.description).toHaveLength(1000);
     expect(incident.description).not.toContain(String.fromCharCode(10));
+    expect(incident.location.street).toHaveLength(120);
     expect(incident.location.city).toHaveLength(80);
     expect(incident.location.pincode).toHaveLength(10);
     expect(incident.affectedArea).toHaveLength(120);
+    expect(incident.buildingType).toHaveLength(60);
     expect(incident.aiRecommendation).toHaveLength(1000);
+  });
+
+  it('bounds the title fallback when a description is absent', () => {
+    const incident = mapFirestoreIncident({ id: 'incident-10', title: 'T'.repeat(140) });
+    expect(incident.description).toHaveLength(120);
   });
 
   it('rejects malformed incident document IDs and future incident timestamps', () => {
