@@ -82,6 +82,14 @@ describe('station distance and availability helpers', () => {
     expect(distanceKm({ lat: 17.4, lng: 78.4 }, { lat: 17.4, lng: 78.4 })).toBe(0);
   });
 
+
+  it('rejects invalid coordinates in distance and nearest-station queries', async () => {
+    const { distanceKm, nearestAvailableStation } = await import('../integrations/firebase/stations');
+    expect(distanceKm({ lat: Number.NaN, lng: 78.4 }, { lat: 17.4, lng: 78.4 }))
+      .toBe(Number.POSITIVE_INFINITY);
+    expect(nearestAvailableStation([], { lat: 0, lng: 0 })).toBeNull();
+  });
+
   it('selects the nearest non-offline station and returns null when none are available', async () => {
     const { nearestAvailableStation } = await import('../integrations/firebase/stations');
     const stations = [
