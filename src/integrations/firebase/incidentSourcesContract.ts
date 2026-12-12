@@ -4,6 +4,13 @@ import {
   type PublicSourceType,
 } from '../../../functions/src/incidentSources';
 
+function hasControlCharacters(value: string): boolean {
+  return [...value].some((character) => {
+    const code = character.charCodeAt(0);
+    return code <= 31 || code === 127;
+  });
+}
+
 export interface PublicIncidentSourcesResponse {
   incidentId: string;
   sources: PublicIncidentSource[];
@@ -30,8 +37,10 @@ export function parsePublicIncidentSourcesResponse(
     }
     const source = item as Record<string, unknown>;
     if (typeof source.id !== 'string' || !source.id.trim() || source.id.length > 160
-      || source.id.includes('/') || typeof source.sourceName !== 'string'
-      || !source.sourceName.trim() || source.sourceName.length > 120
+      || source.id !== source.id.trim() || source.id.includes('/') || hasControlCharacters(source.id)
+      || typeof source.sourceName !== 'string' || !source.sourceName.trim()
+      || source.sourceName !== source.sourceName.trim() || source.sourceName.length > 120
+      || hasControlCharacters(source.sourceName)
       || typeof source.sourceType !== 'string'
       || !(PUBLIC_SOURCE_TYPES as readonly string[]).includes(source.sourceType)
       || typeof source.sourceUrl !== 'string' || source.sourceUrl.length > 2048) {
