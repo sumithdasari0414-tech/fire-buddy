@@ -56,6 +56,17 @@ function asNum(raw: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+function boundedText(raw: unknown, maxLength: number, fallback = '—'): string {
+  return typeof raw === 'string' && raw.trim().length > 0
+    ? raw.trim().slice(0, maxLength)
+    : fallback;
+}
+
+function asCount(raw: unknown): number | null {
+  const value = asNum(raw);
+  return value !== null && Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
 export function mapStation(id: string, data: Record<string, unknown>): VerifiedStation | null {
   const geo = pick(data, 'location', 'position');
   let lat: number | null = null;
@@ -89,10 +100,10 @@ export function mapStation(id: string, data: Record<string, unknown>): VerifiedS
     id,
     name: name.trim(),
     location: { lat, lng },
-    address: (pick(data, 'address') as string) || '—',
-    phone: (pick(data, 'phone', 'contact') as string) || '—',
-    engines: asNum(pick(data, 'engines')),
-    ambulances: asNum(pick(data, 'ambulances')),
+    address: boundedText(pick(data, 'address'), 200),
+    phone: boundedText(pick(data, 'phone', 'contact'), 40),
+    engines: asCount(pick(data, 'engines')),
+    ambulances: asCount(pick(data, 'ambulances')),
     status,
     verified: true,
   };
@@ -178,13 +189,25 @@ export async function createStationAlert(params: {
 export function mapAlert(id: string, data: Record<string, unknown>): StationAlert {
   const geo = pick(data, 'location');
   const created = pick(data, 'created at', 'createdAt');
+  const locationVerified = pick(data, 'location verified', 'locationVerified') === true;
+  const validGeo = geo instanceof GeoPoint
+    && Number.isFinite(geo.latitude) && geo.latitude >= -90 && geo.latitude <= 90
+    && Number.isFinite(geo.longitude) && geo.longitude >= -180 && geo.longitude <= 180
+    && !(geo.latitude === 0 && geo.longitude === 0);
+  const rawSeverity = pick(data, 'severity');
+  const severity = typeof rawSeverity === 'string'
+    && ['low', 'medium', 'high', 'critical'].includes(rawSeverity.toLowerCase())
+    ? rawSeverity.toLowerCase()
+    : 'unknown';
   return {
-    id,
-    incidentId: (pick(data, 'incident id', 'incidentId') as string) || '',
-    stationId: (pick(data, 'station id', 'stationId') as string) || '',
-    stationName: (pick(data, 'station name', 'stationName') as string) || '',
-    location: geo instanceof GeoPoint ? { lat: geo.latitude, lng: geo.longitude } : null,
-    severity: (pick(data, 'severity') as string) || 'medium',
+    id: boundedText(id, 160, ''),
+    incidentId: boundedText(pick(data, 'incident id', 'incidentId'), 160, ''),
+    stationId: boundedText(pick(data, 'station id', 'stationId'), 160, ''),
+    stationName: boundedText(pick(data, 'station name', 'stationName'), 120, ''),
+    location: locationVerified && validGeo && geo instanceof GeoPoint
+      ? { lat: geo.latitude, lng: geo.longitude }
+      : null,
+    severity,
     acknowledged: pick(data, 'acknowledged') === true,
     createdAt: created instanceof Timestamp ? created.toDate() : null,
   };
