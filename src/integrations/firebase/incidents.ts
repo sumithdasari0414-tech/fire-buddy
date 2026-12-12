@@ -58,7 +58,6 @@ function asTimestamp(v: unknown): Date | null {
   }
   if (!date || date.getTime() > Date.now() + 5 * 60 * 1000) return null;
   return date;
-  return null;
 }
 
 function relativeTime(date: Date | null): string {
@@ -97,7 +96,7 @@ export function mapFirestoreIncident(doc: FirestoreIncident): Incident {
   // explicit provenance flag and must not present this fallback as a verified rating.
   const severity = (severityVerified ? rawSeverity : "medium") as Incident["severity"];
 
-  const rawStatus = asString(doc["status"]).toLowerCase().replace(/[\s-]+/g, "_");
+  const rawStatus = asString(doc["status"], '', 40).toLowerCase().replace(/[\s-]+/g, "_");
   // Legacy / provider wording mapped onto the responder lifecycle.
   const statusAliases: Record<string, Incident["status"]> = {
     active: "unverified",
