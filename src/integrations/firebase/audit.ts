@@ -75,6 +75,7 @@ function safeAuditId(raw: unknown, maxLength: number): string | null {
 }
 
 export function mapAuditLog(id: string, data: Record<string, unknown>): AuditLog {
+  const safeId = safeAuditId(id, 160);
   const rawEntityType = pick(data, 'entity type', 'entityType');
   const entityTypeValid = typeof rawEntityType === 'string'
     && AUDIT_ENTITY_TYPES.includes(rawEntityType as AuditEntityType);
@@ -88,14 +89,14 @@ export function mapAuditLog(id: string, data: Record<string, unknown>): AuditLog
     ? created.toDate()
     : created instanceof Date && Number.isFinite(created.getTime()) ? created : null;
   return {
-    id: safeAuditId(id, 160) ?? '',
+    id: safeId ?? '',
     action: action ?? 'unknown',
     actor: actor ?? 'unknown',
     entityType: entityTypeValid ? rawEntityType as AuditEntityType : 'unknown',
     entityId: entityId ?? '',
     detail: detail ?? '',
     createdAt,
-    integrityVerified: Boolean(action && actor && entityTypeValid && entityId && createdAt),
+    integrityVerified: Boolean(safeId && action && actor && entityTypeValid && entityId && createdAt),
   };
 }
 
