@@ -7,6 +7,7 @@ import { FirebaseAdminStaffAuthAdapter } from './firebaseAdminAuthAdapter';
 import { FirebaseAdminStaffMembershipRepository } from './firebaseAdminMembershipRepository';
 import { FirebaseAdminOperationalResourceRepository } from './firebaseAdminOperationalResourceRepository';
 import { requireAuthorizedOperationalResource } from './callableAuthorization';
+import { StaffAuthenticationError } from './authentication';
 import { toPublicIncidentSummary } from './incidentSummary';
 import { toPublicStationSummary } from './stationSummary';
 import { toPublicVehicleSummary } from './vehicleSummary';
