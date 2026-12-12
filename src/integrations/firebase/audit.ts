@@ -79,7 +79,10 @@ export function mapAuditLog(id: string, data: Record<string, unknown>): AuditLog
   const rawEntityType = pick(data, 'entity type', 'entityType');
   const entityTypeValid = typeof rawEntityType === 'string'
     && AUDIT_ENTITY_TYPES.includes(rawEntityType as AuditEntityType);
-  const rawAction = safeAuditText(pick(data, 'action'), 80);
+  const actionValue = pick(data, 'action');
+  const rawAction = typeof actionValue === 'string' && actionValue.length <= 80
+    ? safeAuditText(actionValue, 80)
+    : null;
   const action = rawAction && /^[a-z][a-z0-9_.-]{0,79}$/i.test(rawAction) ? rawAction : null;
   const actor = safeAuditId(pick(data, 'actor'), 128);
   const entityId = safeAuditId(pick(data, 'entity id', 'entityId'), 160);
