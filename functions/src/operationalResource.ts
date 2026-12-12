@@ -29,7 +29,12 @@ function record(value: unknown): Record<string, unknown> | null {
 }
 
 function boundedId(value: unknown): value is string {
-  return typeof value === 'string' && value.trim().length > 0 && value.length <= 160 && value === value.trim();
+  if (typeof value !== 'string' || value.length === 0 || value.length > 160
+    || value !== value.trim() || value.includes('/')) return false;
+  return ![...value].some((character) => {
+    const code = character.charCodeAt(0);
+    return code <= 31 || code === 127;
+  });
 }
 
 /**
