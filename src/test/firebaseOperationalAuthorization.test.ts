@@ -73,4 +73,56 @@ describe('authorizeStaffForOperationalResource', () => {
     expect(await authorizeStaffForOperationalResource(ambiguous))
       .toEqual({ authorized: false, reason: 'membership_ambiguous' });
   });
+  it('rejects disabled, anonymous and unverified identities before repository reads', async () => {
+    let membershipReads = 0;
+    let resourceReads = 0;
+    const base = setup({ organizationId: 'org-1', stationId: 'station-1' });
+    const input = {
+      ...base,
+      membershipRepository: {
+        findMembershipDocumentsByUid: async () => {
+          membershipReads += 1;
+          return [membership];
+        },
+      },
+      resourceRepository: {
+        findById: async () => {
+          resourceReads += 1;
+          return { id: 'incident-1', data: { organizationId: 'org-1', stationId: 'station-1' } };
+        },
+      },
+    };
+
+    expect(await authorizeStaffForOperationalResource({ ...input, authUserDisabled: true }))
+      .toEqual({ authorized: false, reason: 'auth_user_disabled' });
+    expect(await authorizeStaffForOperationalResource({
+      ...input,
+      identity: { ...identity, signInProvider: 'anonymous' },
+    })).toEqual({ authorized: false, reason: 'anonymous_identity' });
+    expect(await authorizeStaffForOperationalResource({
+      ...input,
+      identity: { ...identity, emailVerified: false },
+    })).toEqual({ authorized: false, reason: 'email_unverified' });
+
+    expect(membershipReads).toBe(0);
+    expect(resourceReads).toBe(0);
+  });
+
+  it('does not read an operational resource when canonical membership lookup fails', async () => {
+    let resourceReads = 0;
+    const input = {
+      ...setup({ organizationId: 'org-1', stationId: 'station-1' }),
+      membershipRepository: { findMembershipDocumentsByUid: async () => { throw new Error('synthetic lookup failure'); } },
+      resourceRepository: {
+        findById: async () => {
+          resourceReads += 1;
+          return { id: 'incident-1', data: { organizationId: 'org-1', stationId: 'station-1' } };
+        },
+      },
+    };
+    expect(await authorizeStaffForOperationalResource(input))
+      .toEqual({ authorized: false, reason: 'membership_lookup_failed' });
+    expect(resourceReads).toBe(0);
+  });
+
 });
