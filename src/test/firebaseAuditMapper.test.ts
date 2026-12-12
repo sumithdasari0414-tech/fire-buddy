@@ -68,6 +68,24 @@ describe('audit log mapper integrity', () => {
   });
 
 
+
+  it('rejects control characters and padding in audit action names', () => {
+    for (const action of [
+      ' incident.updated ',
+      'incident' + String.fromCharCode(10) + 'updated',
+    ]) {
+      const log = mapAuditLog('audit-5', {
+        action,
+        actor: 'staff-1',
+        entityType: 'incident',
+        entityId: 'incident-1',
+        createdAt: new Date(1_000_000),
+      });
+      expect(log.action).toBe('unknown');
+      expect(log.integrityVerified).toBe(false);
+    }
+  });
+
   it('rejects overlong audit actions rather than truncating them', () => {
     const log = mapAuditLog('audit-4', {
       action: 'a'.repeat(81),
