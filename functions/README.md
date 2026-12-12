@@ -107,3 +107,10 @@ callable. It returns only the dispatch ID, recognized lifecycle status and
 optional creation timestamp. It does not expose responder, vehicle, route,
 location, contact or incident narrative data, and it does not perform dispatch
 operations.
+
+### Incident source provenance callable
+
+`getAuthorizedIncidentSources` requires authorization to the parent incident
+before reading linked source records. It returns at most twenty deduplicated
+entries and excludes notes, contact details and raw source documents. Only
+absolute HTTP(S) URLs without embedded credentials are returned.
