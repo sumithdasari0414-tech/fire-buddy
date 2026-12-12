@@ -151,8 +151,15 @@ export function subscribeStations(
   }
 }
 
+function validCoordinates(point: { lat: number; lng: number }): boolean {
+  return Number.isFinite(point.lat) && point.lat >= -90 && point.lat <= 90
+    && Number.isFinite(point.lng) && point.lng >= -180 && point.lng <= 180
+    && !(point.lat === 0 && point.lng === 0);
+}
+
 /** Great-circle distance in km — used only to rank real stations. */
 export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  if (!validCoordinates(a) || !validCoordinates(b)) return Number.POSITIVE_INFINITY;
   const R = 6371;
   const dLat = ((b.lat - a.lat) * Math.PI) / 180;
   const dLng = ((b.lng - a.lng) * Math.PI) / 180;
@@ -167,7 +174,9 @@ export function nearestAvailableStation(
   stations: VerifiedStation[],
   point: { lat: number; lng: number },
 ): VerifiedStation | null {
-  const available = stations.filter((s) => s.status !== 'offline');
+  if (!validCoordinates(point)) return null;
+  const available = stations.filter((s) => s.verified && s.status !== 'offline'
+    && validCoordinates(s.location));
   if (!available.length) return null;
   return [...available].sort((a, b) => distanceKm(a.location, point) - distanceKm(b.location, point))[0];
 }
