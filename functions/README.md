@@ -92,3 +92,7 @@ This validates the identifier shape only. Authorization still resolves the
 resource by exact document ID and derives organization/station ownership from
 the server-read document. Synthetic unit tests cover valid IDs, missing and
 malformed payloads, path separators, control characters and boundary lengths.
+
+The browser callable wrappers apply the same document-ID shape checks locally
+before making a request. This is only an input-quality optimization: server
+validation and server-derived authorization remain mandatory and authoritative.
