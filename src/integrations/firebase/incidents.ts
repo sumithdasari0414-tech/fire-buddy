@@ -4,6 +4,7 @@
 // it does not grant access or imply that operational data is available.
 import { collection, getDocs, limit, query, Timestamp, GeoPoint } from "firebase/firestore";
 import { db, isFirebaseConfigured } from "./client";
+import { isValidFirebaseDocumentId } from './resourceId';
 import type { Incident } from "@/data/mockData";
 import { asLifecycle } from "./vehicles";
 
@@ -23,12 +24,13 @@ export async function fetchIncidents(max = 50): Promise<FirestoreIncident[]> {
 
 const SEVERITIES: Incident["severity"][] = ["low", "medium", "high", "critical"];
 
-function asString(v: unknown, fallback = ""): string {
-  return typeof v === "string" && v.trim() ? v : fallback;
-}
-
-function asNumber(v: unknown, fallback = 0): number {
-  return typeof v === 'number' && Number.isFinite(v) ? v : fallback;
+function asString(v: unknown, fallback = "", maxLength = 1000): string {
+  if (typeof v !== 'string') return fallback;
+  const normalized = [...v].filter((character) => {
+    const code = character.charCodeAt(0);
+    return code > 31 && code !== 127;
+  }).join('').trim();
+  return normalized ? normalized.slice(0, maxLength) : fallback;
 }
 
 function asOptionalPercent(v: unknown): number | null {
@@ -48,11 +50,14 @@ function asSpreadPrediction(v: unknown): Incident["spreadPrediction"] {
 }
 
 function asTimestamp(v: unknown): Date | null {
-  if (v instanceof Timestamp) return v.toDate();
-  if (typeof v === "string") {
-    const d = new Date(v);
-    return isNaN(d.getTime()) ? null : d;
+  let date: Date | null = null;
+  if (v instanceof Timestamp) date = v.toDate();
+  else if (typeof v === "string") {
+    const parsed = new Date(v);
+    date = Number.isNaN(parsed.getTime()) ? null : parsed;
   }
+  if (!date || date.getTime() > Date.now() + 5 * 60 * 1000) return null;
+  return date;
   return null;
 }
 
@@ -86,7 +91,7 @@ export function mapFirestoreIncident(doc: FirestoreIncident): Incident {
     && rawGeo.longitude <= 180
     && !(rawGeo.latitude === 0 && rawGeo.longitude === 0);
   const geo = explicitlyVerified && validGeo ? rawGeo : null;
-  const rawSeverity = asString(doc["severity"]).toLowerCase();
+  const rawSeverity = asString(doc["severity"], '', 20).toLowerCase();
   const severityVerified = SEVERITIES.includes(rawSeverity as Incident["severity"]);
   // Keep the legacy enum shape for compatibility, but consumers must honor the
   // explicit provenance flag and must not present this fallback as a verified rating.
@@ -108,16 +113,16 @@ export function mapFirestoreIncident(doc: FirestoreIncident): Incident {
   const status: Incident["status"] = statusAliases[rawStatus] ?? asLifecycle(rawStatus, "unverified");
 
   const incidentDate = asTimestamp(doc["incident date"]) ?? asTimestamp(doc["created at"]);
-  const locationName = asString(doc["location name"], "Unknown location");
-  const title = asString(doc["title"], "Fire incident");
-  const fireType = asString(doc["fire type"]);
+  const locationName = asString(doc["location name"], "Unknown location", 120);
+  const title = asString(doc["title"], "Fire incident", 120);
+  const fireType = asString(doc["fire type"], '', 60);
   const injuries = asOptionalCount(doc["injuries"]);
   const deaths = asOptionalCount(doc["deaths"]);
   const estimatedDamage = asOptionalAmount(doc["estimated damage"]);
   const impactCountsVerified = injuries !== null && deaths !== null;
 
   return {
-    id: doc.id,
+    id: isValidFirebaseDocumentId(doc.id) ? doc.id : '',
     type: "fire",
     severity,
     severityVerified,
@@ -126,23 +131,24 @@ export function mapFirestoreIncident(doc: FirestoreIncident): Incident {
       lat: geo?.latitude ?? Number.NaN,
       lng: geo?.longitude ?? Number.NaN,
       street: geo ? locationName : "Location unverified",
-      city: asString(doc["city"], ""),
-      pincode: asString(doc["pincode"], ""),
+      city: asString(doc["city"], "", 80),
+      pincode: asString(doc["pincode"], "", 10),
     },
     reportedAt: relativeTime(incidentDate),
     timestamp: formatTimestamp(incidentDate),
     status,
     statusVerified,
-    description: asString(doc["description"], title),
+    description: asString(doc["description"], title, 1000),
     falseAlarmScore: asOptionalPercent(doc["false alarm score"]),
     spreadPrediction: asSpreadPrediction(doc["spread prediction"] ?? doc["spreadPrediction"]),
-    affectedArea: asString(doc["affected area"], "—"),
+    affectedArea: asString(doc["affected area"], "—", 120),
     buildingType: fireType ? `${fireType.charAt(0).toUpperCase()}${fireType.slice(1)}` : "—",
     detectionSource: "manual",
     humansDetected: impactCountsVerified ? injuries + deaths : null,
     aiRecommendation: asString(
       doc["ai recommendation"],
-      `Cause: ${asString(doc["cause"], "under investigation")}. Injuries: ${injuries ?? "not reported"}, deaths: ${deaths ?? "not reported"}. Estimated damage: ${estimatedDamage === null ? "not reported" : `₹${estimatedDamage.toLocaleString("en-IN")}`}.`
+      `Cause: ${asString(doc["cause"], "under investigation", 120)}. Injuries: ${injuries ?? "not reported"}, deaths: ${deaths ?? "not reported"}. Estimated damage: ${estimatedDamage === null ? "not reported" : `₹${estimatedDamage.toLocaleString("en-IN")}`}.`,
+      1000
     ),
   };
 }
