@@ -77,4 +77,4 @@ jobs:
           functions/node_modules/.bin/tsc --target ES2022 --module commonjs --moduleResolution node --esModuleInterop --skipLibCheck --strict --types node --typeRoots functions/node_modules/@types --rootDir . --outDir "$RUNNER_TEMP/staff-emulator-build" scripts/test-staff-membership-emulator.ts
       - name: Run Firestore emulator access-control tests
         timeout-minutes: 12
-        run: timeout --signal=TERM --kill-after=30s 8m "$RUNNER_TEMP/firebase" emulators:exec --only firestore,auth,functions --project demo-firebuddy-rules --non-interactive "node scripts/test-firestore-rules.mjs && node "$RUNNER_TEMP/staff-emulator-build/scripts/test-staff-membership-emulator.js""
+        run: timeout --signal=TERM --kill-after=30s 8m "$RUNNER_TEMP/firebase" emulators:exec --only firestore,auth,functions --project demo-firebuddy-rules --non-interactive "node scripts/test-firestore-rules.mjs && NODE_PATH="$GITHUB_WORKSPACE/functions/node_modules:$GITHUB_WORKSPACE/node_modules" node "$RUNNER_TEMP/staff-emulator-build/scripts/test-staff-membership-emulator.js""
