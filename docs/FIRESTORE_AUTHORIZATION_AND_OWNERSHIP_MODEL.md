@@ -377,7 +377,7 @@ The legacy station mapper now bounds station name, address and phone display
 fields, and accepts engine/ambulance counts only as nonnegative safe integers.
 The station-alert mapper requires explicit location verification plus valid
 coordinates before exposing an alert location, rejects the null-island
-coordinate, bounds IDs/display text, accepts only known severity values, and
+coordinate, bounds IDs/display text, strips control characters from display text, accepts only known severity values, and
 uses `unknown` rather than inventing a medium severity. Regression tests cover
 malformed types, overlong values, invalid counts, and unverified coordinates.
 These browser mappers remain subject to the active Firestore deny-all rules.
