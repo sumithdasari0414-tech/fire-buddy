@@ -65,9 +65,12 @@ function validDocumentId(value: string): boolean {
 }
 
 function boundedText(raw: unknown, maxLength: number, fallback = '—'): string {
-  return typeof raw === 'string' && raw.trim().length > 0
-    ? raw.trim().slice(0, maxLength)
-    : fallback;
+  if (typeof raw !== 'string') return fallback;
+  const normalized = [...raw].filter((character) => {
+    const code = character.charCodeAt(0);
+    return code > 31 && code !== 127;
+  }).join('').trim();
+  return normalized ? normalized.slice(0, maxLength) : fallback;
 }
 
 function asCount(raw: unknown): number | null {
@@ -102,12 +105,12 @@ export function mapStation(id: string, data: Record<string, unknown>): VerifiedS
     (lat === 0 && lng === 0)
   ) return null;
 
-  const name = pick(data, 'name', 'station name');
-  if (typeof name !== 'string' || !name.trim()) return null;
+  const name = boundedText(pick(data, 'name', 'station name'), 120, '');
+  if (!name) return null;
 
   return {
     id,
-    name: name.trim().slice(0, 120),
+    name,
     location: { lat, lng },
     address: boundedText(pick(data, 'address'), 200),
     phone: boundedText(pick(data, 'phone', 'contact'), 40),
