@@ -393,3 +393,6 @@ local/emulator integration tests. Missing, empty, false-like or unexpected
 environment values remain fail-closed. Unit tests cover the default, emulator
 exception and non-matching values. Production App Check registration and the
 browser site key remain operator configuration prerequisites.
+Nearest-station ranking also rejects invalid query coordinates and excludes
+unverified or malformed station coordinates before distance sorting; invalid
+distance inputs produce infinity rather than a misleading numeric result.
