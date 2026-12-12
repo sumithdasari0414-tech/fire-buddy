@@ -22,7 +22,7 @@ describe('audit read-model integrity', () => {
     });
     expect(log.action).toBe('incident.updated');
     expect(log.actor).toBe('synthetic-operator');
-    expect(log.entityType).toBe('unknown');
+    expect(log.entityType).toBe('incident');
     expect(log.entityId).toBe('incident-1');
     expect(log.createdAt).toEqual(createdAt);
     expect(log.integrityVerified).toBe(true);
@@ -32,7 +32,7 @@ describe('audit read-model integrity', () => {
     const log = mapAuditLog('audit-2', { action: '', actor: '', entityType: 'mystery', entityId: '' });
     expect(log.action).toBe('unknown');
     expect(log.actor).toBe('unknown');
-    expect(log.entityType).toBe('incident');
+    expect(log.entityType).toBe('unknown');
     expect(log.entityId).toBe('');
     expect(log.createdAt).toBeNull();
     expect(log.integrityVerified).toBe(false);
