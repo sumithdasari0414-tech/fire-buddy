@@ -365,3 +365,8 @@ than relying solely on the membership parser or callable boundary. This protects
 future server handlers that call the policy directly: malformed authenticated
 UIDs, membership UIDs, organization IDs, station assignments and resource
 station IDs fail closed before an allow decision.
+
+Resource summary callable payloads also reject unknown keys: each accepts
+exactly its one resource ID and no caller-supplied UID, organization, role or
+station selector. The emulator suite verifies that an otherwise valid incident
+ID accompanied by forged identity/scope fields is rejected as invalid input.
