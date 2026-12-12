@@ -151,10 +151,14 @@ export function subscribeStations(
   }
 }
 
-function validCoordinates(point: { lat: number; lng: number }): boolean {
-  return Number.isFinite(point.lat) && point.lat >= -90 && point.lat <= 90
-    && Number.isFinite(point.lng) && point.lng >= -180 && point.lng <= 180
-    && !(point.lat === 0 && point.lng === 0);
+function validCoordinates(point: unknown): point is { lat: number; lng: number } {
+  if (!point || typeof point !== 'object') return false;
+  const coordinates = point as Record<string, unknown>;
+  const lat = coordinates.lat;
+  const lng = coordinates.lng;
+  return typeof lat === 'number' && Number.isFinite(lat) && lat >= -90 && lat <= 90
+    && typeof lng === 'number' && Number.isFinite(lng) && lng >= -180 && lng <= 180
+    && !(lat === 0 && lng === 0);
 }
 
 /** Great-circle distance in km — used only to rank real stations. */
