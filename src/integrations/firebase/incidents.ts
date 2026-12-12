@@ -1,6 +1,7 @@
-// Read access to the Firestore `incidents` collection.
-// Maps Firestore documents onto the app's existing `Incident` shape so the
-// dashboard UI (cards, details, map markers, stats) works unchanged.
+// Legacy browser-side read adapter for Firestore `incidents`.
+// Active Firestore rules currently deny all browser reads and writes. This
+// mapper remains for controlled emulator fixtures and future server DTO work;
+// it does not grant access or imply that operational data is available.
 import { collection, getDocs, limit, query, Timestamp, GeoPoint } from "firebase/firestore";
 import { db, isFirebaseConfigured } from "./client";
 import type { Incident } from "@/data/mockData";
