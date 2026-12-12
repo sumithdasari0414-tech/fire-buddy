@@ -45,6 +45,25 @@ describe('verified station mapper', () => {
   });
 });
 
+
+describe('station distance and availability helpers', () => {
+  it('returns zero distance for identical coordinates', async () => {
+    const { distanceKm } = await import('../integrations/firebase/stations');
+    expect(distanceKm({ lat: 17.4, lng: 78.4 }, { lat: 17.4, lng: 78.4 })).toBe(0);
+  });
+
+  it('selects the nearest non-offline station and returns null when none are available', async () => {
+    const { nearestAvailableStation } = await import('../integrations/firebase/stations');
+    const stations = [
+      { id: 'offline-near', name: 'Offline', location: { lat: 17.401, lng: 78.4 }, address: '', phone: '', engines: 1, ambulances: 0, status: 'offline' as const, verified: true },
+      { id: 'busy-far', name: 'Busy', location: { lat: 18, lng: 78.4 }, address: '', phone: '', engines: 1, ambulances: 0, status: 'busy' as const, verified: true },
+      { id: 'operational-near', name: 'Operational', location: { lat: 17.41, lng: 78.4 }, address: '', phone: '', engines: 1, ambulances: 0, status: 'operational' as const, verified: true },
+    ];
+    expect(nearestAvailableStation(stations, { lat: 17.4, lng: 78.4 })?.id).toBe('operational-near');
+    expect(nearestAvailableStation(stations.slice(0, 1), { lat: 17.4, lng: 78.4 })).toBeNull();
+  });
+});
+
 describe('station alert mapper privacy and provenance', () => {
   it('does not expose alert coordinates without explicit verification', () => {
     const alert = mapAlert('alert-1', { location: new GeoPoint(17.4, 78.4) });
