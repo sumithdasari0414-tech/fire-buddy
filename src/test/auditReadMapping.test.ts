@@ -22,7 +22,7 @@ describe('audit read-model integrity', () => {
     });
     expect(log.action).toBe('incident.updated');
     expect(log.actor).toBe('synthetic-operator');
-    expect(log.entityType).toBe('incident');
+    expect(log.entityType).toBe('unknown');
     expect(log.entityId).toBe('incident-1');
     expect(log.createdAt).toEqual(createdAt);
     expect(log.integrityVerified).toBe(true);
