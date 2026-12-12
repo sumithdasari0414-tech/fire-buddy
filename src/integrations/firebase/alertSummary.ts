@@ -3,6 +3,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions';
 
 import { firebaseApp, isFirebaseConfigured } from './client';
 import { parsePublicAlertSummary, type PublicAlertSummary } from './alertSummaryContract';
+import { isValidFirebaseDocumentId } from './resourceId';
 
 export type AlertSummaryClientErrorCode =
   | 'backend_not_configured'
@@ -19,7 +20,7 @@ export class AlertSummaryClientError extends Error {
 
 export async function getAuthorizedAlertSummary(alertId: string): Promise<PublicAlertSummary> {
   if (!isFirebaseConfigured) throw new AlertSummaryClientError('backend_not_configured');
-  if (typeof alertId !== 'string' || !alertId.trim() || alertId.length > 160) {
+  if (!isValidFirebaseDocumentId(alertId)) {
     throw new AlertSummaryClientError('alert_id_invalid');
   }
   if (!getAuth(firebaseApp).currentUser) throw new AlertSummaryClientError('sign_in_required');
