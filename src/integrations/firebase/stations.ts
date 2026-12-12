@@ -8,6 +8,7 @@ import {
   collection,
   doc,
   getDoc,
+  limit,
   onSnapshot,
   query,
   serverTimestamp,
@@ -136,7 +137,7 @@ export function subscribeStations(
   }
   try {
     return onSnapshot(
-      query(collection(db, 'stations')),
+      query(collection(db, 'stations'), limit(200)),
       (snap) => {
         const stations = snap.docs
           .map((d) => mapStation(d.id, d.data()))
@@ -253,7 +254,7 @@ export function subscribeAlerts(
   }
   try {
     return onSnapshot(
-      query(collection(db, 'alerts')),
+      query(collection(db, 'alerts'), limit(100)),
       (snap) => onData(snap.docs.map((d) => mapAlert(d.id, d.data()))),
       () => onError('Station feed unavailable'),
     );
