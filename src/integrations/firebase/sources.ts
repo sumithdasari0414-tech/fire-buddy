@@ -1,6 +1,7 @@
-// Read access to the Firestore `sources` collection.
-// Sources provide provenance/verification for incidents — they are displayed
-// only inside the incident details view and never power dashboard statistics.
+// Legacy browser-side read adapter for Firestore `sources`.
+// Active Firestore rules currently deny all browser reads and writes. This
+// mapper remains for controlled fixtures and future server DTO work; it does
+// not grant access or imply that source data is available to browser clients.
 import { collection, getDocs, limit, query, where, Timestamp } from "firebase/firestore";
 import { db, isFirebaseConfigured } from "./client";
 
