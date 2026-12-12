@@ -48,10 +48,6 @@ export function isValidVehicleFix(fix: { lat: number; lng: number; speedKmh?: nu
 
 export const VEHICLE_TELEMETRY_MAX_AGE_MS = 5 * 60 * 1000;
 
-function asNonEmptyString(raw: unknown): string | null {
-  return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : null;
-}
-
 function safeIdentifier(raw: unknown): string | null {
   if (typeof raw !== 'string' || raw.length === 0 || raw.length > 160
     || raw !== raw.trim() || raw.includes('/')) return null;
@@ -108,8 +104,8 @@ export function mapVehicle(id: string, data: Record<string, unknown>, now = Date
   const rawStatus = pick(data, 'status');
   const statusVerified = typeof rawStatus === 'string'
     && (LIFECYCLE as readonly string[]).includes(rawStatus.trim().toLowerCase().replace(/[\s-]+/g, '_'));
-  const assignedIncidentId = asNonEmptyString(pick(data, 'assigned incident', 'assignedIncidentId', 'incident id'));
-  const stationId = asNonEmptyString(pick(data, 'station id', 'stationId'));
+  const assignedIncidentId = safeIdentifier(pick(data, 'assigned incident', 'assignedIncidentId', 'incident id'));
+  const stationId = safeIdentifier(pick(data, 'station id', 'stationId'));
   const callsign = boundedDisplayText(pick(data, 'callsign', 'call sign', 'name'), 60);
   return {
     id: safeIdentifier(id) ?? '',
@@ -120,10 +116,10 @@ export function mapVehicle(id: string, data: Record<string, unknown>, now = Date
     location: locationVerified ? { lat, lng } : null,
     locationVerified,
     speedKmh: Number.isFinite(speed) && speed >= 0 && speed <= 250 ? speed : null,
-    assignedIncidentId: safeIdentifier(assignedIncidentId),
-    assignmentVerified: safeIdentifier(assignedIncidentId) !== null,
-    stationId: safeIdentifier(stationId),
-    stationVerified: safeIdentifier(stationId) !== null,
+    assignedIncidentId,
+    assignmentVerified: assignedIncidentId !== null,
+    stationId,
+    stationVerified: stationId !== null,
     updatedAt,
     telemetryFresh: isVehicleTelemetryFresh(updatedAt, now),
   };
