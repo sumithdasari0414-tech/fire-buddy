@@ -73,6 +73,16 @@ describe('canonical staff membership parser', () => {
       .toEqual({ valid: false, reason: 'membership_fields_invalid' });
   });
 
+
+  it('rejects control characters even when whitespace normalization would trim them', () => {
+    expect(parseCanonicalStaffMembership('staff-1', {
+      ...validMembership, organizationId: 'org-1\\n',
+    })).toEqual({ valid: false, reason: 'membership_fields_invalid' });
+    expect(parseCanonicalStaffMembership('staff-1', {
+      ...validMembership, stationIds: ['station-1\\n'],
+    })).toEqual({ valid: false, reason: 'membership_station_scope_invalid' });
+  });
+
   it('rejects path-like, control-character and overlong station IDs', () => {
     for (const stationId of ['station/other', 'station\\nother', 's'.repeat(129)]) {
       expect(parseCanonicalStaffMembership('staff-1', {
