@@ -76,3 +76,19 @@ Read-only vehicle directory callable. It requires verified staff authentication,
 ## `getAuthorizedAlertSummary`
 
 Read-only alert summary callable. It requires verified staff authentication, resolves canonical membership server-side, and authorizes the alert using server-read organization and station scope. Its response is limited to alert ID, bounded title/city, recognized severity and normalized status. Reporter/contact details, exact location, narrative description, response notes and raw fields are excluded. Synthetic emulator coverage exercises allowed access, field minimization and cross-station denial. The callable is not deployed or connected to the UI.
+
+## Callable input validation
+
+The incident, station, vehicle and alert summary callables accept one resource
+identifier each. They use the shared `parseCallableResourceId` boundary:
+- payload must be a non-array object;
+- the selected field must be a string;
+- the identifier must be non-empty, at most 160 characters and have no
+  surrounding whitespace;
+- path separators and ASCII control characters are rejected;
+- values are never coerced from numbers, objects or other types.
+
+This validates the identifier shape only. Authorization still resolves the
+resource by exact document ID and derives organization/station ownership from
+the server-read document. Synthetic unit tests cover valid IDs, missing and
+malformed payloads, path separators, control characters and boundary lengths.
