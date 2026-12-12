@@ -114,6 +114,17 @@ describe('station alert mapper privacy and provenance', () => {
     }).location).toBeNull();
   });
 
+
+  it('rejects path-like and malformed alert, incident and station document IDs', () => {
+    const alert = mapAlert('alert/child', {
+      incidentId: 'incidents/incident-1',
+      stationId: 'stations/station-1',
+    });
+    expect(alert.id).toBe('');
+    expect(alert.incidentId).toBe('');
+    expect(alert.stationId).toBe('');
+  });
+
   it('normalizes severity to known values and uses unknown instead of a fabricated default', () => {
     expect(mapAlert('alert-4', { severity: 'CRITICAL' }).severity).toBe('critical');
     expect(mapAlert('alert-5', { severity: 'provider-new-value' }).severity).toBe('unknown');
