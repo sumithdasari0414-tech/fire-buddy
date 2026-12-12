@@ -41,6 +41,11 @@ describe('callable resource identifier parsing', () => {
     expect(parseCallableResourceId({ incidentId: 'incident-1' }, '../incidentId')).toBeNull();
   });
 
+  it('rejects identifiers inherited from the payload prototype', () => {
+    const inherited = Object.create({ incidentId: 'incident-1' }) as object;
+    expect(parseCallableResourceId(inherited, 'incidentId')).toBeNull();
+  });
+
   it('does not coerce objects or numbers into identifiers', () => {
     expect(parseCallableResourceId({ incidentId: { toString: () => 'incident-1' } }, 'incidentId')).toBeNull();
     expect(parseCallableResourceId({ incidentId: 0 }, 'incidentId')).toBeNull();
