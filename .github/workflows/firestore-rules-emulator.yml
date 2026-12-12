@@ -8,6 +8,8 @@ on:
       - "firebase.json"
       - "scripts/test-firestore-rules.mjs"
       - "functions/src/**"
+      - "functions/package.json"
+      - "functions/package-lock.json"
       - "scripts/test-staff-membership-emulator.ts"
       - ".github/workflows/firestore-rules-emulator.yml"
   push:
@@ -66,7 +68,7 @@ jobs:
       - name: Install and build Firebase Functions emulator target
         timeout-minutes: 8
         run: |
-          npm install --prefix functions --ignore-scripts --no-audit --no-fund
+          npm ci --prefix functions --ignore-scripts --no-audit --no-fund
           npm --prefix functions run build
           rm -rf "$GITHUB_WORKSPACE/node_modules/firebase-admin"
           ln -s "$GITHUB_WORKSPACE/functions/node_modules/firebase-admin" "$GITHUB_WORKSPACE/node_modules/firebase-admin"
