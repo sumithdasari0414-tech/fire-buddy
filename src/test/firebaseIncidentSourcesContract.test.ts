@@ -48,6 +48,19 @@ describe('incident sources response contract', () => {
     }
   });
 
+
+  it('rejects padded and control-character source IDs and display names', () => {
+    for (const source of [
+      { id: ' source-1 ', sourceName: 'Name', sourceType: 'official', sourceUrl: 'https://example.org' },
+      { id: 'source' + String.fromCharCode(10) + '1', sourceName: 'Name', sourceType: 'official', sourceUrl: 'https://example.org' },
+      { id: 'source-1', sourceName: 'Name' + String.fromCharCode(10), sourceType: 'official', sourceUrl: 'https://example.org' },
+    ]) {
+      expect(() => parsePublicIncidentSourcesResponse({
+        incidentId: 'incident-1', sources: [source],
+      }, 'incident-1')).toThrow(/invalid/);
+    }
+  });
+
   it('rejects unknown source types and malformed publication dates', () => {
     expect(() => parsePublicIncidentSourcesResponse({
       incidentId: 'incident-1',
