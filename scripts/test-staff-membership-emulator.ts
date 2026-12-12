@@ -200,6 +200,14 @@ try {
   assert.equal('address' in (incidentPayload.result ?? {}), false);
   assert.equal('latitude' in (incidentPayload.result ?? {}), false);
 
+
+  const pathLikeIncident = await callIncidentSummary(signInPayload.idToken, '../other-org/incident');
+  assert.equal(pathLikeIncident.status, 400, 'Callable must reject path-like resource IDs');
+  const paddedIncident = await callIncidentSummary(signInPayload.idToken, ' incident-with-padding ');
+  assert.equal(paddedIncident.status, 400, 'Callable must reject padded resource IDs');
+  const oversizedIncident = await callIncidentSummary(signInPayload.idToken, 'i'.repeat(161));
+  assert.equal(oversizedIncident.status, 400, 'Callable must reject oversized resource IDs');
+
   await incidentRef.update({ stationId: 'station-not-assigned' });
   const crossStationIncident = await callIncidentSummary(signInPayload.idToken, incidentId);
   assert.equal(crossStationIncident.status, 403, 'Cross-station incident access must be denied');
