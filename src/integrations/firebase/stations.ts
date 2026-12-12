@@ -56,6 +56,14 @@ function asNum(raw: unknown): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+function validDocumentId(value: string): boolean {
+  if (!value || value.length > 160 || value !== value.trim() || value.includes('/')) return false;
+  return ![...value].some((character) => {
+    const code = character.charCodeAt(0);
+    return code <= 31 || code === 127;
+  });
+}
+
 function boundedText(raw: unknown, maxLength: number, fallback = '—'): string {
   return typeof raw === 'string' && raw.trim().length > 0
     ? raw.trim().slice(0, maxLength)
@@ -68,6 +76,7 @@ function asCount(raw: unknown): number | null {
 }
 
 export function mapStation(id: string, data: Record<string, unknown>): VerifiedStation | null {
+  if (!validDocumentId(id)) return null;
   const geo = pick(data, 'location', 'position');
   let lat: number | null = null;
   let lng: number | null = null;
