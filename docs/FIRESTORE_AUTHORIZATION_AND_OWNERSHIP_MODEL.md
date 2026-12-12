@@ -460,3 +460,14 @@ stripping to titles, descriptions, location labels, city/postal fields, fire
 type, affected-area and recommendation text. Malformed incident IDs are not
 accepted as UI identities, and future-dated incident timestamps are treated as
 unknown rather than displayed as current.
+
+## 24. Shared callable authorization boundary
+
+All resource-summary and incident-source callables now use one shared server
+boundary for revocation-aware token verification, disabled/anonymous/unverified
+identity rejection, canonical membership resolution, server-derived resource
+scope and role authorization. Authentication failures map to a generic
+unauthenticated response; all membership, resource and authorization failures
+map to generic permission denial. Resource-specific DTO projection occurs only
+after the shared boundary returns an authorized server-read snapshot. This
+reduces policy drift between endpoints.
