@@ -3,6 +3,7 @@ import { getFunctions, httpsCallable } from 'firebase/functions';
 
 import { firebaseApp, isFirebaseConfigured } from './client';
 import { parsePublicStationSummary, type PublicStationSummary } from './stationSummaryContract';
+import { isValidFirebaseDocumentId } from './resourceId';
 
 export type StationSummaryClientErrorCode =
   | 'backend_not_configured'
@@ -20,7 +21,7 @@ export class StationSummaryClientError extends Error {
 /** Retrieves one server-authorized, privacy-minimized station summary. */
 export async function getAuthorizedStationSummary(stationId: string): Promise<PublicStationSummary> {
   if (!isFirebaseConfigured) throw new StationSummaryClientError('backend_not_configured');
-  if (typeof stationId !== 'string' || !stationId.trim() || stationId.length > 160) {
+  if (!isValidFirebaseDocumentId(stationId)) {
     throw new StationSummaryClientError('station_id_invalid');
   }
   if (!getAuth(firebaseApp).currentUser) throw new StationSummaryClientError('sign_in_required');
