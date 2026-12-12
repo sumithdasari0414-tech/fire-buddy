@@ -46,7 +46,7 @@ describe('server-owned audit event construction', () => {
   });
 
   it('rejects entity IDs containing path separators or control characters', () => {
-    for (const entityId of ['incidents/incident-1', 'incident' + String.fromCharCode(10) + '1', 'incident\\u0000id']) {
+    for (const entityId of ['incidents/incident-1', 'incident' + String.fromCharCode(10) + '1', 'incident' + String.fromCharCode(0) + 'id']) {
       expect(() => buildServerAuditEvent({ ...input, entityId })).toThrow(/entity ID is invalid/);
     }
   });
