@@ -149,7 +149,7 @@ describe('station alert mapper privacy and provenance', () => {
       acknowledged: 'true',
       createdAt: new Timestamp(1, 0),
     });
-    expect(alert.id).toHaveLength(160);
+    expect(alert.id).toBe('');
     expect(alert.incidentId).toBe('');
     expect(alert.stationId).toBe('');
     expect(alert.stationName).toHaveLength(120);
