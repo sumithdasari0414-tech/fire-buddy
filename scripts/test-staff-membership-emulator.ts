@@ -362,6 +362,28 @@ try {
   }));
   const mutationAfterReplay = await mutationRef.get();
   assert.equal(mutationAfterReplay.get('value'), 'first-commit', 'Mutation must roll back when audit creation fails');
+
+  // A mutation callback failure must leave neither the resource nor its audit.
+  const failedMutationRef = db.collection('auditAdapterTests').doc(randomUUID());
+  const failedAuditRequestId = randomUUID();
+  const failedAuditEvent = { ...auditEvent, requestId: failedAuditRequestId };
+  await assert.rejects(commitFirebaseMutationWithAudit({
+    firestore: db,
+    auditEvent: failedAuditEvent,
+    applyMutation: async (transaction) => {
+      transaction.create(failedMutationRef, { value: 'must-roll-back' });
+      throw new Error('synthetic mutation failure');
+    },
+  }), /synthetic mutation failure/);
+  const failedAuditRef = db.collection('auditLogs').doc(`${createdUser.uid}_${failedAuditRequestId}`);
+  const [failedMutationAfterRollback, failedAuditAfterRollback] = await Promise.all([
+    failedMutationRef.get(),
+    failedAuditRef.get(),
+  ]);
+  assert.equal(failedMutationAfterRollback.exists, false, 'Failed mutation must not persist');
+  assert.equal(failedAuditAfterRollback.exists, false, 'Failed mutation must not leave an audit record');
+  await Promise.all([failedMutationRef.delete(), failedAuditRef.delete()]);
+
   await Promise.all([mutationRef.delete(), auditRef.delete()]);
 
   console.log('Firebase Admin Auth/Firestore/Functions callable emulator integration: PASS');
