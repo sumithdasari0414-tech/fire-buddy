@@ -64,6 +64,10 @@ function validDocumentId(value: string): boolean {
   });
 }
 
+function safeDocumentId(raw: unknown): string {
+  return typeof raw === 'string' && validDocumentId(raw) ? raw : '';
+}
+
 function boundedText(raw: unknown, maxLength: number, fallback = '—'): string {
   if (typeof raw !== 'string') return fallback;
   const normalized = [...raw].filter((character) => {
@@ -212,9 +216,9 @@ export function mapAlert(id: string, data: Record<string, unknown>): StationAler
     ? rawSeverity.toLowerCase()
     : 'unknown';
   return {
-    id: boundedText(id, 160, ''),
-    incidentId: boundedText(pick(data, 'incident id', 'incidentId'), 160, ''),
-    stationId: boundedText(pick(data, 'station id', 'stationId'), 160, ''),
+    id: safeDocumentId(id),
+    incidentId: safeDocumentId(pick(data, 'incident id', 'incidentId')),
+    stationId: safeDocumentId(pick(data, 'station id', 'stationId')),
     stationName: boundedText(pick(data, 'station name', 'stationName'), 120, ''),
     location: locationVerified && validGeo && geo instanceof GeoPoint
       ? { lat: geo.latitude, lng: geo.longitude }
