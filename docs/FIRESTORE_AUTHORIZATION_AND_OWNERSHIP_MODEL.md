@@ -384,3 +384,12 @@ These browser mappers remain subject to the active Firestore deny-all rules.
 Station documents with malformed, path-like, control-character or overlong IDs
 are excluded by the station mapper rather than becoming UI records with
 ambiguous identities.
+
+## 19. Centralized App Check enforcement policy
+
+All callable endpoints now use one shared policy helper. App Check is enforced
+by default; only the exact `FUNCTIONS_EMULATOR=true` marker disables it for
+local/emulator integration tests. Missing, empty, false-like or unexpected
+environment values remain fail-closed. Unit tests cover the default, emulator
+exception and non-matching values. Production App Check registration and the
+browser site key remain operator configuration prerequisites.
