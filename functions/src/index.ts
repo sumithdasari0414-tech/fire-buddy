@@ -14,6 +14,7 @@ import { toPublicVehicleSummary } from './vehicleSummary';
 import { toPublicAlertSummary } from './alertSummary';
 import { resolveAuthenticatedStaffContext } from './staffContext';
 import { toPublicActiveStaffContext } from './staffContextResponse';
+import { parseCallableResourceId } from './callableInput';
 
 const app = getApps()[0] ?? initializeApp();
 const auth = new FirebaseAdminStaffAuthAdapter(getAuth(app));
@@ -76,10 +77,8 @@ export const getAuthorizedIncidentSummary = onCall(
     enforceAppCheck: process.env.FUNCTIONS_EMULATOR !== 'true',
   },
   async (request) => {
-    const incidentId = request.data && typeof request.data === 'object'
-      ? (request.data as Record<string, unknown>).incidentId
-      : undefined;
-    if (typeof incidentId !== 'string' || !incidentId.trim() || incidentId.length > 160) {
+    const incidentId = parseCallableResourceId(request.data, 'incidentId');
+    if (!incidentId) {
       throw new HttpsError('invalid-argument', 'A valid incident ID is required.');
     }
 
@@ -130,10 +129,8 @@ export const getAuthorizedStationSummary = onCall(
     enforceAppCheck: process.env.FUNCTIONS_EMULATOR !== 'true',
   },
   async (request) => {
-    const stationId = request.data && typeof request.data === 'object'
-      ? (request.data as Record<string, unknown>).stationId
-      : undefined;
-    if (typeof stationId !== 'string' || !stationId.trim() || stationId.length > 160) {
+    const stationId = parseCallableResourceId(request.data, 'stationId');
+    if (!stationId) {
       throw new HttpsError('invalid-argument', 'A valid station ID is required.');
     }
 
@@ -181,10 +178,8 @@ export const getAuthorizedVehicleSummary = onCall(
     enforceAppCheck: process.env.FUNCTIONS_EMULATOR !== 'true',
   },
   async (request) => {
-    const vehicleId = request.data && typeof request.data === 'object'
-      ? (request.data as Record<string, unknown>).vehicleId
-      : undefined;
-    if (typeof vehicleId !== 'string' || !vehicleId.trim() || vehicleId.length > 160) {
+    const vehicleId = parseCallableResourceId(request.data, 'vehicleId');
+    if (!vehicleId) {
       throw new HttpsError('invalid-argument', 'A valid vehicle ID is required.');
     }
 
@@ -232,10 +227,8 @@ export const getAuthorizedAlertSummary = onCall(
     enforceAppCheck: process.env.FUNCTIONS_EMULATOR !== 'true',
   },
   async (request) => {
-    const alertId = request.data && typeof request.data === 'object'
-      ? (request.data as Record<string, unknown>).alertId
-      : undefined;
-    if (typeof alertId !== 'string' || !alertId.trim() || alertId.length > 160) {
+    const alertId = parseCallableResourceId(request.data, 'alertId');
+    if (!alertId) {
       throw new HttpsError('invalid-argument', 'A valid alert ID is required.');
     }
 
