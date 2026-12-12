@@ -67,6 +67,19 @@ describe('audit log mapper integrity', () => {
     expect(log.integrityVerified).toBe(false);
   });
 
+
+  it('rejects overlong audit actions rather than truncating them', () => {
+    const log = mapAuditLog('audit-4', {
+      action: 'a'.repeat(81),
+      actor: 'staff-1',
+      entityType: 'incident',
+      entityId: 'incident-1',
+      createdAt: new Date(1_000_000),
+    });
+    expect(log.action).toBe('unknown');
+    expect(log.integrityVerified).toBe(false);
+  });
+
   it('bounds detail text and strips control characters', () => {
     const detail = 'Reviewed' + String.fromCharCode(10) + 'by staff ' + 'x'.repeat(1200);
     const log = mapAuditLog('audit-3', {
