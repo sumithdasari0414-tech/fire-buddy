@@ -28,6 +28,14 @@ function nonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.trim().length > 0;
 }
 
+function validDocumentId(value: string): boolean {
+  if (value.length === 0 || value.length > 128 || value.includes('/')) return false;
+  return ![...value].some((character) => {
+    const code = character.charCodeAt(0);
+    return code <= 31 || code === 127;
+  });
+}
+
 export function parseCanonicalStaffMembership(
   expectedUid: string,
   raw: unknown,
@@ -37,11 +45,13 @@ export function parseCanonicalStaffMembership(
   }
 
   const data = raw as Record<string, unknown>;
-  if (!nonEmptyString(expectedUid) || !nonEmptyString(data.uid)
+  if (!nonEmptyString(expectedUid) || !validDocumentId(expectedUid)
+    || !nonEmptyString(data.uid) || !validDocumentId(data.uid)
     || data.uid !== expectedUid) {
     return { valid: false, reason: 'membership_uid_mismatch' };
   }
-  if (!nonEmptyString(data.organizationId)) {
+  if (!nonEmptyString(data.organizationId)
+    || !validDocumentId(data.organizationId.trim())) {
     return { valid: false, reason: 'membership_fields_invalid' };
   }
   if (typeof data.role !== 'string' || !BACKEND_STAFF_ROLES.includes(data.role as BackendStaffRole)) {
@@ -51,7 +61,8 @@ export function parseCanonicalStaffMembership(
     return { valid: false, reason: 'membership_status_invalid' };
   }
   if (!Array.isArray(data.stationIds)
-    || data.stationIds.some((stationId) => !nonEmptyString(stationId))) {
+    || data.stationIds.some((stationId) => !nonEmptyString(stationId)
+      || !validDocumentId(stationId.trim()))) {
     return { valid: false, reason: 'membership_station_scope_invalid' };
   }
 
