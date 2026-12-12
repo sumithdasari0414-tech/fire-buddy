@@ -98,7 +98,7 @@ export function mapStation(id: string, data: Record<string, unknown>): VerifiedS
 
   return {
     id,
-    name: name.trim(),
+    name: name.trim().slice(0, 120),
     location: { lat, lng },
     address: boundedText(pick(data, 'address'), 200),
     phone: boundedText(pick(data, 'phone', 'contact'), 40),
