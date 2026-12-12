@@ -25,7 +25,7 @@ describe('pure staff authorization policy identifier validation', () => {
   });
 
   it('rejects malformed authenticated UIDs before membership evaluation', () => {
-    for (const uid of ['staff/1', 'staff\\n1', 's'.repeat(129), ' staff-1']) {
+    for (const uid of ['staff/1', 'staff' + String.fromCharCode(10) + '1', 's'.repeat(129), ' staff-1']) {
       expect(authorizeOperationalRequest({ ...input, identity: { ...identity, uid } }))
         .toEqual({ allowed: false, reason: 'identity_missing' });
     }
@@ -42,7 +42,7 @@ describe('pure staff authorization policy identifier validation', () => {
       ...input, membership: { ...membership, organizationId: 'org/1' },
     })).toEqual({ allowed: false, reason: 'membership_scope_invalid' });
     expect(authorizeOperationalRequest({
-      ...input, resource: { organizationId: 'org\\n1', stationId: 'station-1' },
+      ...input, resource: { organizationId: 'org' + String.fromCharCode(10) + '1', stationId: 'station-1' },
     })).toEqual({ allowed: false, reason: 'membership_scope_invalid' });
   });
 
@@ -51,7 +51,7 @@ describe('pure staff authorization policy identifier validation', () => {
       ...input, membership: { ...membership, stationIds: ['station/other'] },
     })).toEqual({ allowed: false, reason: 'membership_scope_invalid' });
     expect(authorizeOperationalRequest({
-      ...input, resource: { organizationId: 'org-1', stationId: 'station\\n1' },
+      ...input, resource: { organizationId: 'org-1', stationId: 'station' + String.fromCharCode(10) + '1' },
     })).toEqual({ allowed: false, reason: 'membership_scope_invalid' });
   });
 
