@@ -32,8 +32,10 @@ function hasOwn(data: Record<string, unknown>, field: string): boolean {
   return Object.prototype.hasOwnProperty.call(data, field);
 }
 
-function validDocumentId(value: string): boolean {
-  if (value.length === 0 || value.length > 128 || value.includes('/')) return false;
+function validDocumentId(value: string, allowSurroundingWhitespace = false): boolean {
+  const normalized = value.trim();
+  if (normalized.length === 0 || normalized.length > 128 || normalized.includes('/')) return false;
+  if (!allowSurroundingWhitespace && normalized !== value) return false;
   return ![...value].some((character) => {
     const code = character.charCodeAt(0);
     return code <= 31 || code === 127;
@@ -55,7 +57,7 @@ export function parseCanonicalStaffMembership(
     return { valid: false, reason: 'membership_uid_mismatch' };
   }
   if (!hasOwn(data, 'organizationId') || !nonEmptyString(data.organizationId)
-    || !validDocumentId(data.organizationId.trim())) {
+    || !validDocumentId(data.organizationId, true)) {
     return { valid: false, reason: 'membership_fields_invalid' };
   }
   if (!hasOwn(data, 'role') || typeof data.role !== 'string'
@@ -68,7 +70,7 @@ export function parseCanonicalStaffMembership(
   }
   if (!hasOwn(data, 'stationIds') || !Array.isArray(data.stationIds)
     || data.stationIds.some((stationId) => !nonEmptyString(stationId)
-      || !validDocumentId(stationId.trim()))) {
+      || !validDocumentId(stationId, true))) {
     return { valid: false, reason: 'membership_station_scope_invalid' };
   }
 
