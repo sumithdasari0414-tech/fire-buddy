@@ -24,10 +24,12 @@ export class FirebaseAdminIncidentSourceRepository implements IncidentSourceRepo
     ]);
     const seen = new Set<string>();
     const result: IncidentSourceDocument[] = [];
-    for (const document of [...spaced.docs, ...camel.docs]) {
-      if (seen.has(document.id) || result.length >= 20) continue;
-      seen.add(document.id);
-      result.push({ id: document.id, data: document.data() });
+    for (let index = 0; index < 20 && result.length < 20; index += 1) {
+      for (const document of [spaced.docs[index], camel.docs[index]]) {
+        if (!document || seen.has(document.id) || result.length >= 20) continue;
+        seen.add(document.id);
+        result.push({ id: document.id, data: document.data() });
+      }
     }
     return result;
   }
