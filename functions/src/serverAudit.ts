@@ -38,13 +38,19 @@ export function buildServerAuditEvent(input: {
   if (!input.authorization.allowed) {
     throw new Error('A successful server authorization decision is required.');
   }
-  if (!input.action.trim() || input.action.length > 80) {
+  const action = input.action.trim();
+  if (!/^[a-z][a-z0-9_.-]{0,79}$/i.test(action)) {
     throw new Error('Audit action is invalid.');
   }
   if (!BACKEND_AUDIT_ENTITY_TYPES.includes(input.entityType)) {
     throw new Error('Audit entity type is invalid.');
   }
-  if (!input.entityId.trim() || input.entityId.length > 160) {
+  const entityId = input.entityId.trim();
+  if (!entityId || entityId.length > 160 || entityId.includes('/')
+    || [...entityId].some((character) => {
+      const code = character.charCodeAt(0);
+      return code <= 31 || code === 127;
+    })) {
     throw new Error('Audit entity ID is invalid.');
   }
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(input.requestId)) {
@@ -58,13 +64,13 @@ export function buildServerAuditEvent(input: {
   }
 
   return {
-    action: input.action.trim(),
+    action,
     actorUid: input.authorization.uid,
     actorRole: input.authorization.role,
     organizationId: input.authorization.organizationId,
     stationId: input.authorization.stationId,
     entityType: input.entityType,
-    entityId: input.entityId.trim(),
+    entityId,
     requestId: input.requestId,
     createdAt: new Date(input.serverTime.getTime()),
     detail: input.detail?.trim() ?? '',
