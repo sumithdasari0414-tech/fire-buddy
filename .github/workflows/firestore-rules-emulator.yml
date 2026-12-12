@@ -7,15 +7,31 @@ on:
       - "firestore.rules.proposed"
       - "firebase.json"
       - "scripts/test-firestore-rules.mjs"
+      - "functions/src/**"
+      - "functions/package.json"
+      - "functions/package-lock.json"
+      - "scripts/test-staff-membership-emulator.ts"
       - ".github/workflows/firestore-rules-emulator.yml"
   push:
     branches:
       - main
     paths:
+      - "firestore.rules"
       - "firestore.rules.proposed"
       - "firebase.json"
       - "scripts/test-firestore-rules.mjs"
+      - "supabase/functions/_shared/roleChangeEmulator_test.ts"
+      - "functions/src/**"
+      - "functions/package.json"
+      - "functions/package-lock.json"
+      - "scripts/test-staff-membership-emulator.ts"
       - ".github/workflows/firestore-rules-emulator.yml"
+
+  workflow_dispatch:
+
+concurrency:
+  group: firestore-rules-${{ github.workflow }}-${{ github.event.pull_request.head.ref || github.ref }}
+  cancel-in-progress: true
 
 permissions:
   contents: read
@@ -24,6 +40,7 @@ jobs:
   firestore-rules:
     name: Verify role-based Firestore access in emulator
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -36,7 +53,32 @@ jobs:
         with:
           distribution: temurin
           java-version: "21"
-      - name: Install emulator test dependencies
-        run: npm install --no-save --package-lock=false --ignore-scripts @firebase/rules-unit-testing firebase firebase-tools
+      - name: Install Firebase CLI standalone binary
+        timeout-minutes: 5
+        run: |
+          curl --fail --location --retry 3 --retry-delay 2 \
+            https://firebase.tools/bin/linux/v15.38.1 \
+            --output "$RUNNER_TEMP/firebase"
+          chmod +x "$RUNNER_TEMP/firebase"
+          "$RUNNER_TEMP/firebase" --version
+      - name: Install isolated emulator test dependencies
+        timeout-minutes: 8
+        run: |
+          mkdir -p "$RUNNER_TEMP/firestore-test-tools"
+          npm install --prefix "$RUNNER_TEMP/firestore-test-tools" --no-save --package-lock=false --ignore-scripts @firebase/rules-unit-testing firebase firebase-admin@13.0.2 tsx
+          ln -s "$RUNNER_TEMP/firestore-test-tools/node_modules" "$GITHUB_WORKSPACE/node_modules"
+      - name: Install and build Firebase Functions emulator target
+        timeout-minutes: 8
+        run: |
+          npm ci --prefix functions --ignore-scripts --no-audit --no-fund
+          npm --prefix functions run build
+          rm -rf "$GITHUB_WORKSPACE/node_modules/firebase-admin"
+          ln -s "$GITHUB_WORKSPACE/functions/node_modules/firebase-admin" "$GITHUB_WORKSPACE/node_modules/firebase-admin"
+      - name: Compile Admin SDK emulator integration test
+        timeout-minutes: 5
+        run: |
+          mkdir -p "$RUNNER_TEMP/staff-emulator-build"
+          functions/node_modules/.bin/tsc --target ES2022 --module commonjs --moduleResolution node --esModuleInterop --skipLibCheck --strict --types node --typeRoots functions/node_modules/@types --rootDir . --outDir "$RUNNER_TEMP/staff-emulator-build" scripts/test-staff-membership-emulator.ts
       - name: Run Firestore emulator access-control tests
-        run: npx firebase emulators:exec --only firestore --project demo-firebuddy-rules --non-interactive "node scripts/test-firestore-rules.mjs"
+        timeout-minutes: 12
+        run: timeout --signal=TERM --kill-after=30s 8m "$RUNNER_TEMP/firebase" emulators:exec --only firestore,auth,functions --project demo-firebuddy-rules --non-interactive "node scripts/test-firestore-rules.mjs && NODE_PATH="$GITHUB_WORKSPACE/functions/node_modules:$GITHUB_WORKSPACE/node_modules" node "$RUNNER_TEMP/staff-emulator-build/scripts/test-staff-membership-emulator.js""

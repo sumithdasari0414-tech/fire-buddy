@@ -5,6 +5,7 @@ import { useEffect, useRef } from 'react';
 import { useIncidents } from './useIncidents';
 import { useStations } from './useStations';
 import { createStationAlert, nearestAvailableStation } from '@/integrations/firebase/stations';
+import { hasVerifiedCoordinates } from '@/lib/locationVerification';
 
 export function useStationAssignment() {
   const { incidents } = useIncidents();
@@ -15,8 +16,8 @@ export function useStationAssignment() {
     if (!incidents.length || !stations.length) return;
 
     for (const incident of incidents) {
+      if (!hasVerifiedCoordinates(incident)) continue;
       const { lat, lng } = incident.location;
-      if (!Number.isFinite(lat) || !Number.isFinite(lng) || (lat === 0 && lng === 0)) continue;
       if (incident.status === 'resolved') continue;
 
       const station = nearestAvailableStation(stations, { lat, lng });

@@ -14,6 +14,32 @@ describe('FireDetectionPanel demo safety', () => {
     expect(screen.getByText(/SIMULATED CAMERA FEED — NO LIVE INPUT/i)).toBeInTheDocument();
   });
 
+  it('never emits an audible alarm or spoken emergency message', async () => {
+    vi.useFakeTimers();
+    const speak = vi.fn();
+    const cancel = vi.fn();
+    Object.defineProperty(window, 'speechSynthesis', {
+      configurable: true,
+      value: { speak, cancel },
+    });
+    const audioContext = vi.fn();
+    Object.defineProperty(window, 'AudioContext', {
+      configurable: true,
+      value: audioContext,
+    });
+
+    render(<FireDetectionPanel demoMode />);
+    fireEvent.click(screen.getByRole('button', { name: /TRIGGER DETECTION/i }));
+
+    await act(async () => {
+      vi.advanceTimersByTime(8_000);
+    });
+
+    expect(speak).not.toHaveBeenCalled();
+    expect(cancel).not.toHaveBeenCalled();
+    expect(audioContext).not.toHaveBeenCalled();
+  });
+
   it('does not send synthetic fire signals to the operational incident callback', async () => {
     vi.useFakeTimers();
     const onFireDetected = vi.fn();

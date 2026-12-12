@@ -2,6 +2,7 @@
 // the public demo never contains a hard-coded project identifier or API key.
 import { initializeApp, getApps, getApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
+import { initializeAppCheck, ReCaptchaV3Provider } from "firebase/app-check";
 import { resolveFirebaseRuntimeConfig } from "./config";
 
 const runtime = resolveFirebaseRuntimeConfig({
@@ -21,3 +22,15 @@ export const isFirebaseConfigured = runtime.configured;
 // consumers must check isFirebaseConfigured before reading or writing.
 export const firebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
 export const db = getFirestore(firebaseApp);
+
+
+// App Check is optional in local/demo mode but required by the deployed staff
+// context callable. Without a configured site key, no App Check instance is
+// created; the production callable then fails closed.
+const appCheckSiteKey = import.meta.env.VITE_FIREBASE_APP_CHECK_SITE_KEY?.trim();
+export const firebaseAppCheck = isFirebaseConfigured && appCheckSiteKey
+  ? initializeAppCheck(firebaseApp, {
+      provider: new ReCaptchaV3Provider(appCheckSiteKey),
+      isTokenAutoRefreshEnabled: true,
+    })
+  : null;

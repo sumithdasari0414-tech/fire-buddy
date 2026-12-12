@@ -14,6 +14,8 @@ const dispatch = (status: DispatchRecord["status"]) => ({
   vehicleId: null,
   incidentLocation: null,
   status,
+  statusVerified: true,
+  referencesVerified: true,
 } as DispatchRecord);
 
 describe("dispatch integration safety boundary", () => {
@@ -30,5 +32,15 @@ describe("dispatch integration safety boundary", () => {
   it("fails closed for an approved dispatch when no authorized provider is connected", async () => {
     await expect(submitApprovedDispatch(dispatch("approved"), "dispatcher-test"))
       .rejects.toBeInstanceOf(DispatchIntegrationUnavailableError);
+  });
+
+  it("rejects an apparently approved dispatch when source status or ownership references are unverified", async () => {
+    const unverified = {
+      ...dispatch("approved"),
+      statusVerified: false,
+      referencesVerified: false,
+    };
+    await expect(submitApprovedDispatch(unverified, "dispatcher-test"))
+      .rejects.toThrow("status and ownership references must be verified");
   });
 });

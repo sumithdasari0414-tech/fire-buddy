@@ -3,7 +3,7 @@
 // calls useIncidents() — no duplicate reads. Includes:
 //   - realtime live updates
 //   - auto-retry with exponential backoff on listener failure
-//   - offline / unreachable detection (snapshot cache + navigator.onLine)
+//   - cache freshness detection (cached snapshots are never labelled live)
 //   - no persistent browser storage for incident records
 //   - proper listener teardown when no subscribers remain
 import { useEffect, useState } from "react";
@@ -18,7 +18,7 @@ export interface IncidentsState {
   incidents: Incident[];
   loading: boolean;
   error: string | null;
-  /** True only when Firestore serves an offline SDK snapshot; no browser storage fallback is used. */
+  /** True when Firestore serves a cached snapshot that is not yet server-confirmed. */
   stale: boolean;
   status: FeedStatus;
   reload: () => void;
@@ -68,6 +68,26 @@ function clearRetry() {
   }
 }
 
+// Authorization and request/configuration failures will not recover by retrying.
+// In particular, permission-denied must not create a repeating request loop.
+const NON_RETRYABLE_FIRESTORE_CODES = new Set([
+  "permission-denied",
+  "unauthenticated",
+  "invalid-argument",
+  "failed-precondition",
+  "unimplemented",
+  "not-found",
+  "already-exists",
+]);
+
+function shouldRetryListenerError(error: unknown): boolean {
+  if (!error || typeof error !== "object" || !("code" in error)) return true;
+  const rawCode = (error as { code?: unknown }).code;
+  if (typeof rawCode !== "string") return true;
+  const code = rawCode.replace(/^firestore\//, "");
+  return !NON_RETRYABLE_FIRESTORE_CODES.has(code);
+}
+
 function scheduleRetry() {
   clearRetry();
   const delay = Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** retryAttempt);
@@ -84,27 +104,36 @@ function startListener() {
     return;
   }
   try {
-    unsubscribe = onSnapshot(
+    let listenerFailed = false;
+    const unsubscribeListener = onSnapshot(
       query(collection(db, "incidents"), limit(MAX_DOCS)),
       (snap) => {
         retryAttempt = 0; // healthy connection resets backoff
         const incidents = snap.docs.map((d) => mapFirestoreIncident({ id: d.id, ...d.data() }));
-        // fromCache with no network = device offline / Firestore unreachable
-        const offline = snap.metadata.fromCache && !navigator.onLine;
-        setState({ incidents, status: offline ? "stale" : "live", error: null });
+        // A cache snapshot is never proof of current server state, even if the
+        // browser reports that it is online and a server refresh may follow.
+        setState({ incidents, status: snap.metadata.fromCache ? "stale" : "live", error: null });
       },
-      () => {
+      (error) => {
         // Do not persist or replay incident records after a failed subscription.
-        // Provider details are not exposed to the UI.
+        // Provider details are not exposed to the UI. Retry transient failures
+        // only; authorization/configuration failures wait for explicit reload.
+        listenerFailed = true;
         unsubscribe = null;
         setState({ incidents: [], status: "error", error: "Incident feed unavailable" });
-        scheduleRetry();
+        if (shouldRetryListenerError(error)) scheduleRetry();
+        else clearRetry();
       }
     );
-  } catch {
+    // A synchronous SDK/mock error can fire before onSnapshot returns its
+    // unsubscribe function. Do not retain a dead handle that blocks retries.
+    if (listenerFailed) unsubscribeListener();
+    else unsubscribe = unsubscribeListener;
+  } catch (error) {
     unsubscribe = null;
     setState({ incidents: [], status: "error", error: "Incident feed unavailable" });
-    scheduleRetry();
+    if (shouldRetryListenerError(error)) scheduleRetry();
+    else clearRetry();
   }
 }
 

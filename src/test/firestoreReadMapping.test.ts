@@ -40,6 +40,7 @@ describe("Firestore read-model contract", () => {
     const incident = mapFirestoreIncident({
       id: "synthetic-incident-01",
       location: new GeoPoint(17.385, 78.4867),
+      locationVerified: true,
       severity: "critical",
       status: "responding",
       title: "Synthetic test incident",
@@ -59,7 +60,9 @@ describe("Firestore read-model contract", () => {
       pincode: "",
     });
     expect(incident.severity).toBe("critical");
+    expect(incident.severityVerified).toBe(true);
     expect(incident.status).toBe("en_route");
+    expect(incident.statusVerified).toBe(true);
     expect(incident.falseAlarmScore).toBe(42);
     expect(incident.spreadPrediction).toBe("rapid");
     expect(incident.humansDetected).toBe(3);
@@ -80,7 +83,9 @@ describe("Firestore read-model contract", () => {
     expect(Number.isNaN(incident.location.lat)).toBe(true);
     expect(Number.isNaN(incident.location.lng)).toBe(true);
     expect(incident.severity).toBe("medium");
+    expect(incident.severityVerified).toBe(false);
     expect(incident.status).toBe("unverified");
+    expect(incident.statusVerified).toBe(false);
     expect(incident.falseAlarmScore).toBeNull();
     expect(incident.spreadPrediction).toBe("unknown");
   });
@@ -106,15 +111,38 @@ describe("Firestore read-model contract", () => {
     expect(dispatch.incidentId).toBe("synthetic-incident-01");
     expect(dispatch.incidentLocation).toEqual({ lat: 17.38, lng: 78.48 });
     expect(dispatch.status).toBe("approved");
+    expect(dispatch.statusVerified).toBe(true);
+    expect(dispatch.referencesVerified).toBe(true);
     expect(dispatch.requestedAt).toEqual(requestedAt);
     expect(dispatch.history).toHaveLength(1);
     expect(dispatch.history[0].action).toBe("requested");
     expect(dispatch.history[0].at).toEqual(requestedAt);
   });
 
-  it("fails closed to pending approval for unknown dispatch statuses", () => {
-    expect(mapDispatch("synthetic-dispatch-02", { status: "sent_to_service" }).status)
-      .toBe("pending_approval");
+  it("marks unknown and missing dispatch statuses as unverified, not actionable pending requests", () => {
+    const unknown = mapDispatch("synthetic-dispatch-02", {
+      status: "sent_to_service", incidentId: "incident-1", stationId: "station-1",
+    });
+    const missing = mapDispatch("synthetic-dispatch-03", {
+      incidentId: "incident-1", stationId: "station-1",
+    });
+    expect(unknown.status).toBe("pending_approval");
+    expect(unknown.statusVerified).toBe(false);
+    expect(missing.statusVerified).toBe(false);
+    expect(unknown.referencesVerified).toBe(true);
+    expect(missing.referencesVerified).toBe(true);
+  });
+
+  it("does not mark incomplete dispatch ownership references as verified", () => {
+    const dispatch = mapDispatch("synthetic-dispatch-04", { status: "approved", incidentId: " ", stationId: null });
+    expect(dispatch.referencesVerified).toBe(false);
+    expect(dispatch.incidentId).toBe("");
+    expect(dispatch.stationId).toBe("");
+  });
+
+  it("rejects invalid or placeholder dispatch coordinates", () => {
+    expect(mapDispatch("synthetic-dispatch-05", { location: new GeoPoint(0, 0) }).incidentLocation).toBeNull();
+    expect(mapDispatch("synthetic-dispatch-06", { location: new GeoPoint(95, 200) }).incidentLocation).toBeNull();
   });
 
   it("does not infer a dispatch location when the source location is absent", () => {

@@ -1,0 +1,26 @@
+{
+  "name": "firebuddy-functions",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Trusted Firebase backend for FireBuddy",
+  "main": "lib/index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "firebase-admin": "13.0.2",
+    "firebase-functions": "6.3.2"
+  },
+  "devDependencies": {
+    "@types/node": "22.16.5",
+    "typescript": "5.8.3"
+  },
+  "overrides": {
+    "uuid": "^11.1.1",
+    "@firebase/database-types": "1.0.22"
+  }
+}

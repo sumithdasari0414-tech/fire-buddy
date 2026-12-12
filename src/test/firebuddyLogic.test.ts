@@ -58,14 +58,39 @@ describe("Firestore incident reads", () => {
 });
 
 describe("Firestore incident mapping", () => {
-  it("keeps real coordinates and maps legacy status wording", () => {
+  it("withholds coordinates without explicit provenance and maps legacy status wording", () => {
     const m = mapFirestoreIncident({ id: "a", location: new GeoPoint(17.38, 78.48), status: "on scene", severity: "HIGH" });
-    expect(m.location).toMatchObject({ lat: 17.38, lng: 78.48 });
+    expect(m.locationVerified).toBe(false);
+    expect(Number.isNaN(m.location.lat)).toBe(true);
+    expect(Number.isNaN(m.location.lng)).toBe(true);
+    expect(m.location.street).toBe("Location unverified");
     expect(m.status).toBe("arrived");
+    expect(m.statusVerified).toBe(true);
     expect(m.severity).toBe("high");
   });
-  it("defaults unknown severity to medium", () => {
-    expect(mapFirestoreIncident({ id: "b", severity: "extreme" }).severity).toBe("medium");
+  it("retains a compatibility fallback but marks unknown severity as unverified", () => {
+    const mapped = mapFirestoreIncident({ id: "b", severity: "extreme" });
+    expect(mapped.severity).toBe("medium");
+    expect(mapped.severityVerified).toBe(false);
+  });
+  it("marks recognized source severity as verified", () => {
+    const mapped = mapFirestoreIncident({ id: "c", severity: "critical" });
+    expect(mapped.severity).toBe("critical");
+    expect(mapped.severityVerified).toBe(true);
+  });
+  it("marks missing and unknown lifecycle statuses as unverified", () => {
+    const missing = mapFirestoreIncident({ id: "missing-status" });
+    const unknown = mapFirestoreIncident({ id: "unknown-status", status: "awaiting_supervisor" });
+    const known = mapFirestoreIncident({ id: "known-status", status: "dispatch_ready" });
+    const contained = mapFirestoreIncident({ id: "contained-status", status: "contained" });
+    expect(missing.status).toBe("unverified");
+    expect(missing.statusVerified).toBe(false);
+    expect(unknown.status).toBe("unverified");
+    expect(unknown.statusVerified).toBe(false);
+    expect(known.status).toBe("dispatch_ready");
+    expect(known.statusVerified).toBe(true);
+    expect(contained.status).toBe("unverified");
+    expect(contained.statusVerified).toBe(false);
   });
   it("does not fabricate missing coordinates, false-alarm scores, or spread predictions", () => {
     const mapped = mapFirestoreIncident({ id: "missing-data", status: "unverified" });
@@ -74,6 +99,16 @@ describe("Firestore incident mapping", () => {
     expect(Number.isNaN(mapped.location.lng)).toBe(true);
     expect(mapped.falseAlarmScore).toBeNull();
     expect(mapped.spreadPrediction).toBe("unknown");
+  });
+  it("does not convert missing or partial injury/death counts into zero impact", () => {
+    const missing = mapFirestoreIncident({ id: "missing-impact" });
+    const partial = mapFirestoreIncident({ id: "partial-impact", injuries: 2 });
+    const complete = mapFirestoreIncident({ id: "complete-impact", injuries: 2, deaths: 1 });
+    expect(missing.humansDetected).toBeNull();
+    expect(partial.humansDetected).toBeNull();
+    expect(complete.humansDetected).toBe(3);
+    expect(missing.aiRecommendation).toContain("Injuries: not reported, deaths: not reported");
+    expect(partial.aiRecommendation).toContain("Injuries: 2, deaths: not reported");
   });
 });
 

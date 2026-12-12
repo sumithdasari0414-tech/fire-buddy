@@ -1,7 +1,7 @@
-import { useState, useEffect, useCallback, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { StatusBadge } from './StatusBadge';
-import { Camera, CameraOff, Flame, Users, Wind, AlertTriangle, Eye, Play, Pause, Volume2, VolumeX } from 'lucide-react';
+import { Camera, Flame, Users, Wind, AlertTriangle, Eye, Play, Pause } from 'lucide-react';
 import type { DetectionState } from '@/data/mockData';
 
 const INITIAL_STATE: DetectionState = {
@@ -16,68 +16,7 @@ export function FireDetectionPanel({ demoMode = true }: {
 }) {
   const [state, setState] = useState<DetectionState>(INITIAL_STATE);
   const [isSimulating, setIsSimulating] = useState(false);
-  const [voiceEnabled, setVoiceEnabled] = useState(true);
-  const [alarmPlaying, setAlarmPlaying] = useState(false);
   const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const alarmRef = useRef<{ stop: () => void } | null>(null);
-
-  const speak = useCallback((text: string) => {
-    if (!voiceEnabled) return;
-    if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 0.9;
-      utterance.pitch = 0.8;
-      utterance.volume = 0.8;
-      window.speechSynthesis.speak(utterance);
-    }
-  }, [voiceEnabled]);
-
-  const startAlarm = useCallback(() => {
-    if (alarmPlaying) return;
-    setAlarmPlaying(true);
-    try {
-      const ctx = new AudioContext();
-      const oscillator = ctx.createOscillator();
-      const gain = ctx.createGain();
-      oscillator.connect(gain);
-      gain.connect(ctx.destination);
-      oscillator.type = 'square';
-      oscillator.frequency.setValueAtTime(800, ctx.currentTime);
-      gain.gain.setValueAtTime(0.1, ctx.currentTime);
-
-      // Create siren effect
-      const now = ctx.currentTime;
-      for (let i = 0; i < 20; i++) {
-        oscillator.frequency.setValueAtTime(800, now + i * 0.5);
-        oscillator.frequency.linearRampToValueAtTime(1200, now + i * 0.5 + 0.25);
-        oscillator.frequency.linearRampToValueAtTime(800, now + i * 0.5 + 0.5);
-      }
-      oscillator.start();
-
-      alarmRef.current = {
-        stop: () => {
-          try {
-            oscillator.stop();
-            ctx.close();
-          } catch (error) {
-            console.debug('[demo-alarm] Audio context was already closed.', error);
-          }
-          setAlarmPlaying(false);
-        }
-      };
-
-      setTimeout(() => alarmRef.current?.stop(), 5000);
-    } catch (error) {
-      console.warn('[demo-alarm] Audio playback is unavailable in this browser.', error);
-    }
-  }, [alarmPlaying]);
-
-  const stopAlarm = useCallback(() => {
-    alarmRef.current?.stop();
-    alarmRef.current = null;
-    setAlarmPlaying(false);
-  }, []);
 
   const triggerDetection = useCallback(() => {
     setIsSimulating(true);
@@ -112,35 +51,24 @@ export function FireDetectionPanel({ demoMode = true }: {
 
       setState(newState);
 
-      // Voice alerts at key moments
-      if (tick === 2) {
-        speak('Demo alert. Simulated fire signal. No live camera input is connected.');
-        startAlarm();
-      }
-      if (tick === 4) speak('Demo simulation. A synthetic fire signal is being displayed. This is not a real detection.');
-      if (tick === 6) speak('Demo simulation only. No emergency services have been notified. For a real fire, leave the building and call your local emergency number from a safe place.');
-
       if (tick >= 10) {
         if (intervalRef.current) clearInterval(intervalRef.current);
         setIsSimulating(false);
       }
     }, 1000);
-  }, [speak, startAlarm]);
+  }, []);
 
   const resetDetection = useCallback(() => {
     if (intervalRef.current) clearInterval(intervalRef.current);
     setIsSimulating(false);
-    stopAlarm();
     setState(INITIAL_STATE);
-    speak('Demo reset. Simulation is ready. No live monitoring is active.');
-  }, [stopAlarm, speak]);
+  }, []);
 
   useEffect(() => {
     return () => {
       if (intervalRef.current) clearInterval(intervalRef.current);
-      stopAlarm();
     };
-  }, [stopAlarm]);
+  }, []);
 
   const severityVariant = state.severity === 'none' ? 'success' : state.severity === 'low' ? 'info' : state.severity === 'medium' ? 'warning' : 'critical';
 
@@ -151,12 +79,7 @@ export function FireDetectionPanel({ demoMode = true }: {
           <Camera className="w-4 h-4 text-info" />
           <h2 className="text-sm font-bold tracking-tight">FIRE DETECTION SYSTEM</h2>
         </div>
-        <div className="flex items-center gap-2">
-          <button onClick={() => setVoiceEnabled(!voiceEnabled)} className="p-1.5 rounded bg-secondary hover:bg-muted transition-colors">
-            {voiceEnabled ? <Volume2 className="w-3.5 h-3.5 text-success" /> : <VolumeX className="w-3.5 h-3.5 text-muted-foreground" />}
-          </button>
-          <StatusBadge variant="warning">{demoMode ? 'DEMO ONLY — NO LIVE CAMERA' : 'LIVE CAMERA NOT CONNECTED'}</StatusBadge>
-        </div>
+        <StatusBadge variant="warning">{demoMode ? 'DEMO ONLY — NO LIVE CAMERA' : 'LIVE CAMERA NOT CONNECTED'}</StatusBadge>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
@@ -180,7 +103,7 @@ export function FireDetectionPanel({ demoMode = true }: {
                 className="text-center"
               >
                 <Flame className="w-16 h-16 text-primary mx-auto mb-2" />
-                <p className="text-sm font-bold font-mono text-primary">🔥 FIRE DETECTED 🔥</p>
+                <p className="text-sm font-bold font-mono text-primary">SIMULATED FIRE SIGNAL</p>
               </motion.div>
             )}
           </div>
@@ -188,7 +111,7 @@ export function FireDetectionPanel({ demoMode = true }: {
           {/* Camera overlay */}
           <div className="absolute top-2 left-2 flex items-center gap-1.5">
             <span className={`w-2 h-2 rounded-full ${state.isFireDetected ? 'bg-critical animate-pulse' : 'bg-success'}`} />
-            <span className="text-[10px] font-mono text-foreground bg-background/60 px-1 rounded">CAM-03</span>
+            <span className="text-[10px] font-mono text-foreground bg-background/60 px-1 rounded">DEMO CAM</span>
           </div>
           <div className="absolute top-2 right-2 text-[10px] font-mono text-foreground bg-background/60 px-1.5 py-0.5 rounded">
             {new Date().toLocaleTimeString()}
@@ -203,7 +126,7 @@ export function FireDetectionPanel({ demoMode = true }: {
               className="absolute top-1/4 left-1/4 w-1/2 h-1/2 border-2 border-primary rounded-sm"
             >
               <span className="absolute -top-5 left-0 text-[9px] font-mono bg-primary text-primary-foreground px-1 rounded">
-                FIRE {state.confidence.toFixed(0)}%
+                DEMO {state.confidence.toFixed(0)}%
               </span>
             </motion.div>
           )}
@@ -212,7 +135,7 @@ export function FireDetectionPanel({ demoMode = true }: {
           {state.isFireDetected && state.humansDetected > 0 && (
             <div className="absolute bottom-2 right-2 flex items-center gap-1 bg-warning/80 rounded px-1.5 py-0.5">
               <Users className="w-3 h-3 text-warning-foreground" />
-              <span className="text-[10px] font-bold text-warning-foreground">{state.humansDetected} humans</span>
+              <span className="text-[10px] font-bold text-warning-foreground">{state.humansDetected} sample people</span>
             </div>
           )}
         </div>
@@ -239,16 +162,16 @@ export function FireDetectionPanel({ demoMode = true }: {
 
         {/* Detection Metrics */}
         <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
-          <MetricCard label="Fire Intensity" value={`${state.fireIntensity.toFixed(0)}%`} bar={state.fireIntensity} color={state.fireIntensity > 60 ? 'bg-critical' : state.fireIntensity > 30 ? 'bg-warning' : 'bg-success'} />
-          <MetricCard label="Smoke Level" value={`${state.smokeLevel.toFixed(0)}%`} bar={state.smokeLevel} color={state.smokeLevel > 50 ? 'bg-critical' : 'bg-warning'} />
-          <MetricCard label="AI Confidence" value={`${state.confidence.toFixed(0)}%`} bar={state.confidence} color="bg-info" />
-          <MetricCard label="False Alarm" value={`${state.falseAlarmScore.toFixed(0)}%`} bar={state.falseAlarmScore} color={state.falseAlarmScore > 40 ? 'bg-warning' : 'bg-success'} />
-          <MetricCard label="Persistence" value={`${state.persistenceSeconds}s`} bar={Math.min(state.persistenceSeconds * 10, 100)} color="bg-info" />
+          <MetricCard label="Demo Fire Intensity" value={`${state.fireIntensity.toFixed(0)}%`} bar={state.fireIntensity} color={state.fireIntensity > 60 ? 'bg-critical' : state.fireIntensity > 30 ? 'bg-warning' : 'bg-success'} />
+          <MetricCard label="Demo Smoke Level" value={`${state.smokeLevel.toFixed(0)}%`} bar={state.smokeLevel} color={state.smokeLevel > 50 ? 'bg-critical' : 'bg-warning'} />
+          <MetricCard label="Demo Confidence" value={`${state.confidence.toFixed(0)}%`} bar={state.confidence} color="bg-info" />
+          <MetricCard label="Demo False Alarm Score" value={`${state.falseAlarmScore.toFixed(0)}%`} bar={state.falseAlarmScore} color={state.falseAlarmScore > 40 ? 'bg-warning' : 'bg-success'} />
+          <MetricCard label="Demo Persistence" value={`${state.persistenceSeconds}s`} bar={Math.min(state.persistenceSeconds * 10, 100)} color="bg-info" />
           <div className="bg-secondary rounded-lg p-2.5 border border-border">
-            <p className="text-[10px] font-mono text-muted-foreground uppercase">Severity</p>
+            <p className="text-[10px] font-mono text-muted-foreground uppercase">Demo Severity</p>
             <div className="mt-1">
               <StatusBadge variant={severityVariant} pulse={state.severity === 'critical'}>
-                {state.severity === 'none' ? 'SAFE' : state.severity}
+                {state.severity === 'none' ? 'NO SIMULATED SIGNAL' : `DEMO ${state.severity.toUpperCase()}`}
               </StatusBadge>
             </div>
           </div>
@@ -260,7 +183,7 @@ export function FireDetectionPanel({ demoMode = true }: {
             <div className="flex items-center justify-between mb-2">
               <div className="flex items-center gap-1.5">
                 <Wind className="w-3.5 h-3.5 text-warning" />
-                <span className="text-[10px] font-mono text-muted-foreground uppercase">Fire Spread Prediction</span>
+                <span className="text-[10px] font-mono text-muted-foreground uppercase">Simulated Spread Value</span>
               </div>
               <StatusBadge variant={state.spreadRate === 'rapid' ? 'critical' : state.spreadRate === 'moderate' ? 'warning' : 'info'}>
                 {state.spreadRate}
@@ -283,24 +206,18 @@ export function FireDetectionPanel({ demoMode = true }: {
           </div>
         )}
 
-        {/* AI Recommendation */}
+        {/* Simulation Output Notice */}
         {state.isFireDetected && (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            className="bg-primary/10 border border-primary/30 rounded-lg p-3"
+            className="bg-warning/10 border border-warning/30 rounded-lg p-3"
           >
-            <p className="text-[10px] font-mono text-primary uppercase tracking-wider mb-1.5 flex items-center gap-1">
-              <AlertTriangle className="w-3 h-3" /> AI RECOMMENDATION
+            <p className="text-[10px] font-mono text-warning uppercase tracking-wider mb-1.5 flex items-center gap-1">
+              <AlertTriangle className="w-3 h-3" /> SIMULATION OUTPUT — NOT AN AI ASSESSMENT
             </p>
             <p className="text-sm text-foreground">
-              {state.severity === 'critical'
-                ? 'Immediate evacuation required. Deploy multiple units. Aerial ladder may be needed.'
-                : state.severity === 'high'
-                ? 'Deploy fire suppression team. Check for combustible materials nearby.'
-                : state.severity === 'medium'
-                ? 'Fire may be containable. Use extinguisher if safe. Single unit sufficient.'
-                : 'Monitor closely. Verify with on-site inspection. Low threat level.'}
+              These values are randomly generated for interface demonstration. They are not sensor measurements, a fire-risk assessment, evacuation advice, or a recommendation to deploy responders.
             </p>
           </motion.div>
         )}
@@ -324,11 +241,6 @@ export function FireDetectionPanel({ demoMode = true }: {
           </button>
         </div>
 
-        {alarmPlaying && (
-          <button onClick={stopAlarm} className="w-full py-2 bg-critical/20 border border-critical/40 rounded-lg text-critical text-sm font-mono hover:bg-critical/30 transition-colors">
-            🔇 STOP ALARM
-          </button>
-        )}
 
         {/* Human Safety Messages */}
         {state.isFireDetected && (

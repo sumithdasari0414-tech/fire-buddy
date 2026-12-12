@@ -2,8 +2,8 @@
 // Lifecycle state is descriptive only; this component must never write to Firestore.
 import { LIFECYCLE, type LifecycleStatus } from '@/integrations/firebase/vehicles';
 
-export function LifecycleControls({ status }: { incidentId: string; status: LifecycleStatus }) {
-  const index = LIFECYCLE.indexOf(status);
+export function LifecycleControls({ status, statusVerified = false }: { incidentId: string; status: LifecycleStatus; statusVerified?: boolean }) {
+  const index = statusVerified ? LIFECYCLE.indexOf(status) : -1;
 
   return (
     <section className="bg-secondary rounded-lg p-3" aria-label="Read-only incident lifecycle">
@@ -11,7 +11,7 @@ export function LifecycleControls({ status }: { incidentId: string; status: Life
         Response Lifecycle — read only
       </p>
 
-      <div className="flex flex-wrap gap-1 mb-3" aria-label={`Current lifecycle status: ${status.replace('_', ' ')}`}>
+      <div className="flex flex-wrap gap-1 mb-3" aria-label={statusVerified ? `Current lifecycle status: ${status.replace('_', ' ')}` : 'Lifecycle status unverified'}>
         {LIFECYCLE.map((step, stepIndex) => (
           <span
             key={step}
@@ -30,6 +30,7 @@ export function LifecycleControls({ status }: { incidentId: string; status: Life
       </div>
 
       <p role="note" className="text-[11px] leading-relaxed text-muted-foreground">
+        {statusVerified ? 'Lifecycle state is source-verified. ' : 'The source lifecycle value is missing or unrecognized; no current step is asserted. '}
         Lifecycle updates are disabled in this non-operational demonstration. This view does not change incident,
         station, vehicle, or responder state.
       </p>

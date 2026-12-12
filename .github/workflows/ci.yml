@@ -16,6 +16,7 @@ concurrency:
 
 jobs:
   quality:
+    timeout-minutes: 20
     name: ${{ matrix.check }}
     runs-on: ubuntu-latest
     strategy:
@@ -26,6 +27,12 @@ jobs:
             command: bun run build
           - check: TypeScript typecheck
             command: bunx tsc -p tsconfig.app.json --noEmit
+          - check: Trusted backend typecheck
+            command: bunx tsc -p tsconfig.functions.json --noEmit
+          - check: Firebase Functions runtime build
+            command: npm ci --prefix functions --ignore-scripts --no-audit --no-fund && npm --prefix functions run build
+          - check: Firebase Functions production dependency audit
+            command: npm ci --prefix functions --ignore-scripts --no-audit --no-fund && npm audit --prefix functions --omit=dev
           - check: Unit tests
             command: bun run test -- --reporter=dot
           - check: ESLint
@@ -41,6 +48,11 @@ jobs:
           bun-version: 1.4.5
       - name: Install dependencies
         run: bun install --frozen-lockfile
+      - name: Set up Node.js 22 for Firebase Functions checks
+        if: startsWith(matrix.check, 'Firebase Functions')
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
       - name: Run ${{ matrix.check }}
         run: ${{ matrix.command }}
 

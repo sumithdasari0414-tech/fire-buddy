@@ -8,6 +8,7 @@ import {
   collection,
   doc,
   getDoc,
+  limit,
   onSnapshot,
   query,
   serverTimestamp,
@@ -44,17 +45,46 @@ function pick(data: Record<string, unknown>, ...keys: string[]): unknown {
   return undefined;
 }
 
-function asStatus(raw: unknown): VerifiedStation['status'] {
-  const v = typeof raw === 'string' ? raw.trim().toLowerCase() : '';
-  return v === 'busy' || v === 'offline' ? v : 'operational';
+function asStatus(raw: unknown): VerifiedStation['status'] | null {
+  if (typeof raw !== 'string') return null;
+  const v = raw.trim().toLowerCase();
+  return v === 'operational' || v === 'busy' || v === 'offline' ? v : null;
 }
 
 function asNum(raw: unknown): number | null {
+  if (typeof raw !== 'number' && (typeof raw !== 'string' || raw.trim() === '')) return null;
   const n = Number(raw);
   return Number.isFinite(n) ? n : null;
 }
 
+function validDocumentId(value: string): boolean {
+  if (!value || value.length > 160 || value !== value.trim() || value.includes('/')) return false;
+  return ![...value].some((character) => {
+    const code = character.charCodeAt(0);
+    return code <= 31 || code === 127;
+  });
+}
+
+function safeDocumentId(raw: unknown): string {
+  return typeof raw === 'string' && validDocumentId(raw) ? raw : '';
+}
+
+function boundedText(raw: unknown, maxLength: number, fallback = '—'): string {
+  if (typeof raw !== 'string') return fallback;
+  const normalized = [...raw].filter((character) => {
+    const code = character.charCodeAt(0);
+    return code > 31 && code !== 127;
+  }).join('').trim();
+  return normalized ? normalized.slice(0, maxLength) : fallback;
+}
+
+function asCount(raw: unknown): number | null {
+  const value = asNum(raw);
+  return value !== null && Number.isSafeInteger(value) && value >= 0 ? value : null;
+}
+
 export function mapStation(id: string, data: Record<string, unknown>): VerifiedStation | null {
+  if (!validDocumentId(id)) return null;
   const geo = pick(data, 'location', 'position');
   let lat: number | null = null;
   let lng: number | null = null;
@@ -65,19 +95,34 @@ export function mapStation(id: string, data: Record<string, unknown>): VerifiedS
     lat = asNum(pick(data, 'latitude', 'lat'));
     lng = asNum(pick(data, 'longitude', 'lng'));
   }
-  // A station without real coordinates cannot be routed to — drop it.
-  if (lat === null || lng === null || (lat === 0 && lng === 0)) return null;
+  // Require explicit verification, a recognized status and valid coordinates.
+  // Missing fields must never be interpreted as operational/verified defaults.
+  const status = asStatus(pick(data, 'status'));
+  if (
+    pick(data, 'verified') !== true ||
+    status === null ||
+    lat === null ||
+    lng === null ||
+    lat < -90 ||
+    lat > 90 ||
+    lng < -180 ||
+    lng > 180 ||
+    (lat === 0 && lng === 0)
+  ) return null;
+
+  const name = boundedText(pick(data, 'name', 'station name'), 120, '');
+  if (!name) return null;
 
   return {
     id,
-    name: (pick(data, 'name', 'station name') as string) || id,
+    name,
     location: { lat, lng },
-    address: (pick(data, 'address') as string) || '—',
-    phone: (pick(data, 'phone', 'contact') as string) || '—',
-    engines: asNum(pick(data, 'engines')),
-    ambulances: asNum(pick(data, 'ambulances')),
-    status: asStatus(pick(data, 'status')),
-    verified: pick(data, 'verified') !== false,
+    address: boundedText(pick(data, 'address'), 200),
+    phone: boundedText(pick(data, 'phone', 'contact'), 40),
+    engines: asCount(pick(data, 'engines')),
+    ambulances: asCount(pick(data, 'ambulances')),
+    status,
+    verified: true,
   };
 }
 
@@ -92,7 +137,7 @@ export function subscribeStations(
   }
   try {
     return onSnapshot(
-      query(collection(db, 'stations')),
+      query(collection(db, 'stations'), limit(200)),
       (snap) => {
         const stations = snap.docs
           .map((d) => mapStation(d.id, d.data()))
@@ -107,8 +152,19 @@ export function subscribeStations(
   }
 }
 
+function validCoordinates(point: unknown): point is { lat: number; lng: number } {
+  if (!point || typeof point !== 'object') return false;
+  const coordinates = point as Record<string, unknown>;
+  const lat = coordinates.lat;
+  const lng = coordinates.lng;
+  return typeof lat === 'number' && Number.isFinite(lat) && lat >= -90 && lat <= 90
+    && typeof lng === 'number' && Number.isFinite(lng) && lng >= -180 && lng <= 180
+    && !(lat === 0 && lng === 0);
+}
+
 /** Great-circle distance in km — used only to rank real stations. */
 export function distanceKm(a: { lat: number; lng: number }, b: { lat: number; lng: number }): number {
+  if (!validCoordinates(a) || !validCoordinates(b)) return Number.POSITIVE_INFINITY;
   const R = 6371;
   const dLat = ((b.lat - a.lat) * Math.PI) / 180;
   const dLng = ((b.lng - a.lng) * Math.PI) / 180;
@@ -123,7 +179,9 @@ export function nearestAvailableStation(
   stations: VerifiedStation[],
   point: { lat: number; lng: number },
 ): VerifiedStation | null {
-  const available = stations.filter((s) => s.status !== 'offline');
+  if (!validCoordinates(point)) return null;
+  const available = stations.filter((s) => s.verified && s.status !== 'offline'
+    && validCoordinates(s.location));
   if (!available.length) return null;
   return [...available].sort((a, b) => distanceKm(a.location, point) - distanceKm(b.location, point))[0];
 }
@@ -161,13 +219,25 @@ export async function createStationAlert(params: {
 export function mapAlert(id: string, data: Record<string, unknown>): StationAlert {
   const geo = pick(data, 'location');
   const created = pick(data, 'created at', 'createdAt');
+  const locationVerified = pick(data, 'location verified', 'locationVerified') === true;
+  const validGeo = geo instanceof GeoPoint
+    && Number.isFinite(geo.latitude) && geo.latitude >= -90 && geo.latitude <= 90
+    && Number.isFinite(geo.longitude) && geo.longitude >= -180 && geo.longitude <= 180
+    && !(geo.latitude === 0 && geo.longitude === 0);
+  const rawSeverity = pick(data, 'severity');
+  const severity = typeof rawSeverity === 'string'
+    && ['low', 'medium', 'high', 'critical'].includes(rawSeverity.toLowerCase())
+    ? rawSeverity.toLowerCase()
+    : 'unknown';
   return {
-    id,
-    incidentId: (pick(data, 'incident id', 'incidentId') as string) || '',
-    stationId: (pick(data, 'station id', 'stationId') as string) || '',
-    stationName: (pick(data, 'station name', 'stationName') as string) || '',
-    location: geo instanceof GeoPoint ? { lat: geo.latitude, lng: geo.longitude } : null,
-    severity: (pick(data, 'severity') as string) || 'medium',
+    id: safeDocumentId(id),
+    incidentId: safeDocumentId(pick(data, 'incident id', 'incidentId')),
+    stationId: safeDocumentId(pick(data, 'station id', 'stationId')),
+    stationName: boundedText(pick(data, 'station name', 'stationName'), 120, ''),
+    location: locationVerified && validGeo && geo instanceof GeoPoint
+      ? { lat: geo.latitude, lng: geo.longitude }
+      : null,
+    severity,
     acknowledged: pick(data, 'acknowledged') === true,
     createdAt: created instanceof Timestamp ? created.toDate() : null,
   };
@@ -184,7 +254,7 @@ export function subscribeAlerts(
   }
   try {
     return onSnapshot(
-      query(collection(db, 'alerts')),
+      query(collection(db, 'alerts'), limit(100)),
       (snap) => onData(snap.docs.map((d) => mapAlert(d.id, d.data()))),
       () => onError('Station feed unavailable'),
     );

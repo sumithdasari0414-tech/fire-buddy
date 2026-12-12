@@ -9,18 +9,23 @@
 - The application SOS panel has a separate change that renders an unavailable state and does not subscribe to or query the SOS table.
 - These repository changes do not prove that the migration has been applied to any hosted Supabase project. Verify the migration history and effective grants/policies in the actual project before any production use.
 
-## Firestore rules: critical
+## Firestore rules: fail-closed containment
 
-The current `firestore.rules` file is not suitable for production. It allows public reads on operational collections including incidents, vehicles, alerts, emergency services, dispatches and audit logs. It also permits broad writes by any signed-in account on several collections.
+The Phase 1 branch's active `firestore.rules` and `firestore.rules.proposed` now deny all browser reads and writes across operational collections and unknown collections. This intentionally blocks client access until a station/record ownership model and trusted server-side operational API have been independently reviewed.
 
-`firestore.rules.proposed` is a stricter draft using Firebase custom claims. It is not a verified drop-in replacement. Before adopting it:
-1. Run Firebase Emulator Suite rules tests for anonymous, ordinary authenticated, viewer, responder, dispatcher and admin identities.
-2. Exercise every real client workflow against the proposed rules, including incident lifecycle transitions, vehicle GPS updates, alerts, dispatch approval, audit writes and emergency contacts.
-3. Confirm all trusted backend writers use Admin SDK credentials held only in server-side secret storage.
-4. Verify no client can assign or alter custom claims.
-5. Confirm the production Firebase project and deployed rules version independently.
+This is a safe containment posture, not a completed production authorization model. It means the browser cannot use Firestore for operational dashboards, contacts, audit reads, dispatch, vehicle telemetry, or incident updates. Trusted Admin SDK services bypass Firestore rules and must enforce caller authentication and authorization independently.
 
-Do not publish either rules file merely because it exists in the repository.
+The emulator suite exercises synthetic anonymous, unroled, unverified, viewer, responder, dispatcher, and admin identities and verifies that all browser access is denied. The suite also checks incident creation, dispatch mutation, forged audit writes, and unknown collections.
+
+Before any selective access is restored:
+1. Define record ownership and station boundaries for every collection.
+2. Specify server-owned role assignment and trusted backend operations.
+3. Add explicit allow/deny tests for every role and collection, including cross-station isolation.
+4. Keep audit creation server-only and test forged-client attempts.
+5. Run emulator and isolated staging integration tests with synthetic data.
+6. Have the Firebase project owner independently verify the project ID and deployed rules before any reviewed deployment.
+
+The hosted Firebase project's deployed rules have not been independently verified in this work session. Do not deploy or weaken the deny-all rules merely to make the browser UI appear functional.
 
 ## SOS and dispatch safety
 
@@ -58,3 +63,21 @@ The CI workflow runs the Bun-locked build, unit tests and ESLint independently. 
 ## Release gate
 
 FireBuddy must remain a non-operational demo until all critical authorization, integration and operational checks have evidence. A public demo may be considered only with synthetic data, explicit simulation labels, no real caller intake, no live dispatch and no real emergency-service claims.
+
+## Organization and station ownership design
+
+The proposed organization/station ownership model is documented in `docs/FIRESTORE_AUTHORIZATION_AND_OWNERSHIP_MODEL.md`. It defines server-verified membership, organization and station scoping, role boundaries, mutation invariants, and the positive/negative integration matrix required before access can be restored. This is a design artifact only: it does not change active Firestore rules or create a trusted operational API.
+
+The Firestore emulator containment suite has been expanded to test unauthenticated, anonymous, unroled, unverified, viewer, responder, dispatcher, and admin clients against reads, creates, updates, deletes, nested records, audit forgery, and unknown collections. Exact-head emulator execution remains required; a cancelled workflow is not a pass.
+
+## Dispatch record integrity
+
+The dispatch read model now carries explicit status and required-reference provenance. Unknown/missing status values cannot be mistaken for a pending approval, malformed ownership references are flagged, and invalid coordinates are excluded. The external submission seam requires positive provenance flags as well as an approved status. This remains client-side defensive validation only: it does not establish record ownership, validate incident/station existence, or replace the future trusted server authorization layer. No dispatch provider or operational write path has been enabled.
+
+## Vehicle telemetry and audit integrity
+
+Vehicle read models now distinguish explicit coordinate provenance, recognized lifecycle status, syntactically present station/incident references, and telemetry freshness. The five-minute freshness window is a provisional presentation threshold only. Audit mapping flags structural completeness without asserting actor authenticity or tamper resistance. These client-side checks do not establish station ownership, cross-record consistency, or immutable audit storage; those require trusted server-side enforcement and review. Browser writes remain blocked.
+
+## Cross-record integrity gate
+
+Pure validation helpers now enforce explicit incident/station, dispatch/incident/station, and optional vehicle assignment consistency, including same-organization scope. Missing references or organization IDs fail closed. Synthetic tests cover mismatched and absent links. The helpers are not yet connected to a trusted server-side operational handler; do not treat client invocation as authorization. Before operational use, implement server-owned reads and writes, verify caller membership/role and record scope on every request, and run the checks inside that trusted boundary. Browser rules remain deny-all.
