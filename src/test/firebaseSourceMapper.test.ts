@@ -55,4 +55,28 @@ describe('Firestore incident source mapper', () => {
       notes: '—',
     });
   });
+  it('bounds source names, types and notes and rejects malformed identifiers', () => {
+    const source = mapSource('source/child', {
+      incidentId: 'incident/child',
+      sourceName: 'N'.repeat(140) + String.fromCharCode(10),
+      sourceType: 'provider-private-type',
+      sourceUrl: 'https://example.org',
+      notes: 'X'.repeat(600) + String.fromCharCode(10),
+    });
+    expect(source.id).toBe('');
+    expect(source.incidentId).toBe('Unknown');
+    expect(source.sourceName).toHaveLength(120);
+    expect(source.sourceName).not.toContain(String.fromCharCode(10));
+    expect(source.sourceType).toBe('Unknown');
+    expect(source.notes).toHaveLength(500);
+    expect(source.notes).not.toContain(String.fromCharCode(10));
+  });
+
+  it('rejects oversized source URLs', () => {
+    expect(mapSource('source-1', {
+      sourceName: 'Source',
+      sourceUrl: 'https://example.org/' + 'x'.repeat(2100),
+    }).sourceUrl).toBe('');
+  });
+
 });
