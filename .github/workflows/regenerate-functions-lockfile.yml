@@ -1,7 +1,9 @@
 name: Regenerate Functions lockfile
 
 on:
-  pull_request:
+  push:
+    branches:
+      - "chatgpt/phase1-security-foundation"
     paths:
       - "functions/package.json"
       - ".github/workflows/regenerate-functions-lockfile.yml"
