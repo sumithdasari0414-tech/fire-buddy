@@ -54,6 +54,19 @@ describe('audit log mapper integrity', () => {
     expect(log.integrityVerified).toBe(false);
   });
 
+
+  it('does not mark a malformed audit document ID as integrity verified', () => {
+    const log = mapAuditLog('audit/child', {
+      action: 'dispatch.assigned',
+      actor: 'staff-1',
+      entityType: 'dispatch',
+      entityId: 'dispatch-1',
+      createdAt: new Date(1_000_000),
+    });
+    expect(log.id).toBe('');
+    expect(log.integrityVerified).toBe(false);
+  });
+
   it('bounds detail text and strips control characters', () => {
     const detail = 'Reviewed' + String.fromCharCode(10) + 'by staff ' + 'x'.repeat(1200);
     const log = mapAuditLog('audit-3', {
