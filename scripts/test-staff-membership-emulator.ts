@@ -58,6 +58,20 @@ async function callDispatchSummary(idToken: string, dispatchId: string) {
   );
 }
 
+async function callIncidentSources(idToken: string, incidentId: string) {
+  return fetch(
+    'http://127.0.0.1:5001/demo-firebuddy-rules/us-central1/getAuthorizedIncidentSources',
+    {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        authorization: `Bearer ${idToken}`,
+      },
+      body: JSON.stringify({ data: { incidentId } }),
+    },
+  );
+}
+
 async function callAlertSummary(idToken: string, alertId: string) {
   return fetch(
     'http://127.0.0.1:5001/demo-firebuddy-rules/us-central1/getAuthorizedAlertSummary',
@@ -113,6 +127,7 @@ const pathB = `organizations/${orgB}/staff/${uid}`;
 const email = `${randomUUID()}@firebuddy-emulator.test`;
 const password = `Synthetic-${randomUUID()}-Aa1!`;
 let authUid: string | undefined;
+let syntheticIncidentId: string | undefined;
 const membership = (organizationId: string) => ({
   uid, organizationId, role: 'dispatcher', status: 'active', stationIds: ['station-test'],
 });
@@ -188,6 +203,7 @@ try {
   // Read-only incident summary callable: authorized station scope receives
   // a minimal DTO; cross-station and unscoped records are denied.
   const incidentId = `synthetic-incident-${randomUUID()}`;
+  syntheticIncidentId = incidentId;
   const incidentRef = db.collection('incidents').doc(incidentId);
   await incidentRef.set({
     organizationId: orgA,
@@ -217,6 +233,64 @@ try {
   assert.equal('callerPhone' in (incidentPayload.result ?? {}), false);
   assert.equal('address' in (incidentPayload.result ?? {}), false);
   assert.equal('latitude' in (incidentPayload.result ?? {}), false);
+  const sourceOfficialId = `synthetic-source-official-${randomUUID()}`;
+  const sourceNewsId = `synthetic-source-news-${randomUUID()}`;
+  const sourceUnsafeId = `synthetic-source-unsafe-${randomUUID()}`;
+  const sourceRefs = [
+    db.collection('sources').doc(sourceOfficialId),
+    db.collection('sources').doc(sourceNewsId),
+    db.collection('sources').doc(sourceUnsafeId),
+  ];
+  await Promise.all([
+    sourceRefs[0].set({
+      'incident id': incidentId,
+      'source name': 'Synthetic Municipal Bulletin',
+      'source type': 'official',
+      'source url': 'https://example.org/official-bulletin',
+      publicationDate: '2026-12-12T10:00:00.000Z',
+      notes: 'Private reviewer note',
+      reporterPhone: '+100000000',
+    }),
+    sourceRefs[1].set({
+      incidentId,
+      sourceName: 'Synthetic Local News',
+      sourceType: 'news',
+      sourceUrl: 'https://example.org/local-news',
+      publicationDate: '2026-12-12T11:00:00.000Z',
+      privateContact: 'not-returned',
+    }),
+    sourceRefs[2].set({
+      incidentId,
+      sourceName: 'Unsafe Source',
+      sourceType: 'official',
+      sourceUrl: 'javascript:alert(1)',
+    }),
+  ]);
+  const allowedSources = await callIncidentSources(signInPayload.idToken, incidentId);
+  assert.equal(allowedSources.status, 200, 'Authorized incident members should read its bounded source list');
+  const sourcesPayload = await allowedSources.json() as {
+    result?: { incidentId?: string; sources?: Array<Record<string, unknown>> };
+  };
+  assert.equal(sourcesPayload.result?.incidentId, incidentId);
+  assert.deepEqual(sourcesPayload.result?.sources, [
+    {
+      id: sourceOfficialId,
+      sourceName: 'Synthetic Municipal Bulletin',
+      sourceType: 'official',
+      sourceUrl: 'https://example.org/official-bulletin',
+      publicationDate: '2026-12-12T10:00:00.000Z',
+    },
+    {
+      id: sourceNewsId,
+      sourceName: 'Synthetic Local News',
+      sourceType: 'news',
+      sourceUrl: 'https://example.org/local-news',
+      publicationDate: '2026-12-12T11:00:00.000Z',
+    },
+  ], 'Callable must return only valid allowlisted source provenance');
+  assert.equal('notes' in (sourcesPayload.result?.sources?.[0] ?? {}), false);
+  assert.equal('reporterPhone' in (sourcesPayload.result?.sources?.[0] ?? {}), false);
+
 
 
   const unexpectedFieldsIncident = await callIncidentSummary(signInPayload.idToken, incidentId, {
@@ -231,6 +305,8 @@ try {
   assert.equal(oversizedIncident.status, 400, 'Callable must reject oversized resource IDs');
 
   await incidentRef.update({ stationId: 'station-not-assigned' });
+  const crossStationSources = await callIncidentSources(signInPayload.idToken, incidentId);
+  assert.equal(crossStationSources.status, 403, 'Cross-station incident source access must be denied');
   const crossStationIncident = await callIncidentSummary(signInPayload.idToken, incidentId);
   assert.equal(crossStationIncident.status, 403, 'Cross-station incident access must be denied');
   await incidentRef.update({ stationId: 'station-test' });
@@ -454,6 +530,12 @@ try {
   console.log('Firebase Admin Auth/Firestore/Functions callable emulator integration: PASS');
 } finally {
   await db.collection('incidents').where('title', '==', 'Synthetic warehouse fire').get().then(snapshot => Promise.all(snapshot.docs.map(doc => doc.ref.delete()))).catch(() => undefined);
+  if (syntheticIncidentId) {
+    for (const field of ['incident id', 'incidentId']) {
+      await db.collection('sources').where(field, '==', syntheticIncidentId).get()
+        .then(snapshot => Promise.all(snapshot.docs.map(doc => doc.ref.delete()))).catch(() => undefined);
+    }
+  }
   await db.collection('stations').doc('station-test').delete().catch(() => undefined);
   await db.collection('vehicles').doc('vehicle-test').delete().catch(() => undefined);
   await db.collection('alerts').where('title', '==', 'Synthetic weather alert').get().then(snapshot => Promise.all(snapshot.docs.map(doc => doc.ref.delete()))).catch(() => undefined);
