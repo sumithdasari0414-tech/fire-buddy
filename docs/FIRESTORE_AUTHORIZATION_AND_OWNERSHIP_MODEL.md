@@ -438,3 +438,13 @@ future-dated telemetry as not fresh. Vehicle realtime subscriptions are capped
 at 200 records. The legacy browser telemetry and lifecycle write methods are
 covered by regression tests proving they stop at the non-operational write
 guard before Firebase access.
+
+## 23. Audit feed data integrity
+
+The legacy audit feed mapper now validates and bounds audit document IDs, action
+names, actor IDs, entity IDs and detail text; control characters are stripped
+from display detail. Invalid entity types map to `unknown` rather than being
+misrepresented as incidents, and structural integrity is marked false when
+required provenance fields are invalid. The realtime audit feed remains capped
+at 500 records, and browser-side audit writes continue to reject; trusted
+server-side atomic audit persistence is the only implemented write path.
