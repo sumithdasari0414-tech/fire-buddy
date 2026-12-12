@@ -1,0 +1,61 @@
+import { describe, expect, it } from 'vitest';
+import { parsePublicIncidentSourcesResponse } from '../integrations/firebase/incidentSourcesContract';
+
+describe('incident sources response contract', () => {
+  it('accepts valid sources and strips unexpected fields', () => {
+    expect(parsePublicIncidentSourcesResponse({
+      incidentId: 'incident-1',
+      sources: [{
+        id: 'source-1',
+        sourceName: 'Official Bulletin',
+        sourceType: 'official',
+        sourceUrl: 'https://example.org/bulletin',
+        publicationDate: '2026-12-12T10:00:00.000Z',
+        notes: 'must not pass',
+        reporterPhone: '+100000000',
+      }],
+    }, 'incident-1')).toEqual({
+      incidentId: 'incident-1',
+      sources: [{
+        id: 'source-1',
+        sourceName: 'Official Bulletin',
+        sourceType: 'official',
+        sourceUrl: 'https://example.org/bulletin',
+        publicationDate: '2026-12-12T10:00:00.000Z',
+      }],
+    });
+  });
+
+  it('rejects malformed response identity and oversized source lists', () => {
+    expect(() => parsePublicIncidentSourcesResponse(null, 'incident-1')).toThrow(/malformed/);
+    expect(() => parsePublicIncidentSourcesResponse({
+      incidentId: 'incident-2', sources: [],
+    }, 'incident-1')).toThrow(/identity/);
+    expect(() => parsePublicIncidentSourcesResponse({
+      incidentId: 'incident-1', sources: Array.from({ length: 21 }, () => ({})),
+    }, 'incident-1')).toThrow(/list/);
+  });
+
+  it('rejects unsafe source URLs and invalid IDs', () => {
+    for (const source of [
+      { id: 'source-1', sourceName: 'X', sourceType: 'official', sourceUrl: 'javascript:alert(1)' },
+      { id: 'source/child', sourceName: 'X', sourceType: 'official', sourceUrl: 'https://example.org' },
+      { id: 'source-2', sourceName: 'X', sourceType: 'official', sourceUrl: 'https://user:pass@example.org' },
+    ]) {
+      expect(() => parsePublicIncidentSourcesResponse({
+        incidentId: 'incident-1', sources: [source],
+      }, 'incident-1')).toThrow();
+    }
+  });
+
+  it('rejects unknown source types and malformed publication dates', () => {
+    expect(() => parsePublicIncidentSourcesResponse({
+      incidentId: 'incident-1',
+      sources: [{ id: 'source-1', sourceName: 'X', sourceType: 'secret', sourceUrl: 'https://example.org' }],
+    }, 'incident-1')).toThrow(/invalid/);
+    expect(() => parsePublicIncidentSourcesResponse({
+      incidentId: 'incident-1',
+      sources: [{ id: 'source-1', sourceName: 'X', sourceType: 'official', sourceUrl: 'https://example.org', publicationDate: 'invalid' }],
+    }, 'incident-1')).toThrow(/date/);
+  });
+});
