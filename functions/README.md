@@ -15,14 +15,14 @@ other credentials to this directory.
 Build locally with:
 
 ```sh
-npm install
+npm ci
 npm run build
 ```
 
-CI currently installs dependencies from the exact direct versions in
-`package.json`, builds this package, and audits production dependencies.
-A committed `package-lock.json` is still required before treating dependency
-resolution as fully reproducible or switching to `npm ci`.
+CI installs this package with the committed `package-lock.json` using `npm ci`,
+builds the Functions runtime, and audits production dependencies. Update the
+lockfile whenever `package.json` changes; do not hand-edit resolved versions or
+integrity hashes.
 
 ## Exported callable
 
@@ -53,9 +53,8 @@ contact data in emulator tests.
 ## Deployment status
 
 This package and callable are repository code only. They have not been
-deployed. Do not deploy until the dependency lockfile, exact-head CI, App Check
-registration/configuration, staging security review, and operational approval
-are complete. Firestore browser rules remain deny-all.
+deployed. Do not deploy until exact-head CI, App Check registration/configuration,
+staging security review, and operational approval are complete. Firestore browser rules remain deny-all.
 
 
 ## `getAuthorizedIncidentSummary`
