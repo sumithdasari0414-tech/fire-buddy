@@ -38,6 +38,24 @@ describe('server-owned audit event construction', () => {
       .toThrow('A successful server authorization decision is required.');
   });
 
+
+  it('rejects audit action names outside the bounded identifier format', () => {
+    for (const action of ['incident acknowledge', 'incident/acknowledge', '1incident.acknowledge', 'incident\\nacknowledge']) {
+      expect(() => buildServerAuditEvent({ ...input, action })).toThrow(/action is invalid/);
+    }
+  });
+
+  it('rejects entity IDs containing path separators or control characters', () => {
+    for (const entityId of ['incidents/incident-1', 'incident\\n1', 'incident\\u0000id']) {
+      expect(() => buildServerAuditEvent({ ...input, entityId })).toThrow(/entity ID is invalid/);
+    }
+  });
+
+  it('accepts an entity ID at the maximum documented length', () => {
+    const event = buildServerAuditEvent({ ...input, entityId: 'i'.repeat(160) });
+    expect(event.entityId).toBe('i'.repeat(160));
+  });
+
   it('rejects invalid action, entity, request ID, timestamp and oversized detail', () => {
     expect(() => buildServerAuditEvent({ ...input, action: ' ' })).toThrow('Audit action is invalid.');
     expect(() => buildServerAuditEvent({ ...input, entityId: ' ' })).toThrow('Audit entity ID is invalid.');
