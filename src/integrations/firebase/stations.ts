@@ -152,6 +152,16 @@ export function subscribeStations(
   }
 }
 
+function safeTimestampDate(value: unknown): Date | null {
+  if (!(value instanceof Timestamp)) return null;
+  try {
+    const date = value.toDate();
+    return date instanceof Date && Number.isFinite(date.getTime()) ? date : null;
+  } catch {
+    return null;
+  }
+}
+
 function validCoordinates(point: unknown): point is { lat: number; lng: number } {
   if (!point || typeof point !== 'object') return false;
   const coordinates = point as Record<string, unknown>;
@@ -239,7 +249,7 @@ export function mapAlert(id: string, data: Record<string, unknown>): StationAler
       : null,
     severity,
     acknowledged: pick(data, 'acknowledged') === true,
-    createdAt: created instanceof Timestamp ? created.toDate() : null,
+    createdAt: safeTimestampDate(created),
   };
 }
 
