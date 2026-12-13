@@ -35,12 +35,14 @@ function firstField(doc: Record<string, unknown>, ...keys: string[]): unknown {
 
 function formatDate(v: unknown): string {
   let d: Date | null = null;
-  if (v instanceof Timestamp) d = v.toDate();
+  if (v instanceof Timestamp) {
+    try { d = v.toDate(); } catch { return "Unknown"; }
+  }
   else if (typeof v === "string") {
     const parsed = new Date(v);
     d = isNaN(parsed.getTime()) ? null : parsed;
   }
-  if (!d) return "Unknown";
+  if (!d || !Number.isFinite(d.getTime())) return "Unknown";
   const pad = (n: number) => String(n).padStart(2, "0");
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
 }
