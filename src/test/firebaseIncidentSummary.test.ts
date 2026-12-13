@@ -37,6 +37,15 @@ describe('toPublicIncidentSummary', () => {
     })).toEqual({ id: 'incident-2', city: 'Example' });
   });
 
+  it('omits an incident date when a timestamp adapter throws or returns an invalid date', () => {
+    expect(toPublicIncidentSummary('incident-bad-date', {
+      'incident date': { toDate: () => { throw new Error('malformed timestamp'); } },
+    })).toEqual({ id: 'incident-bad-date' });
+    expect(toPublicIncidentSummary('incident-invalid-date', {
+      'incident date': { toDate: () => new Date(Number.NaN) },
+    })).toEqual({ id: 'incident-invalid-date' });
+  });
+
   it('accepts a Firestore-like timestamp and rejects oversized city labels', () => {
     const date = new Date('2026-12-11T00:00:00.000Z');
     expect(toPublicIncidentSummary('incident-3', {
