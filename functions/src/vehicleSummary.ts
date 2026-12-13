@@ -9,8 +9,10 @@ const allowedStatuses = new Set(['available', 'assigned', 'out_of_service']);
 
 function boundedText(value: unknown, max: number): string | undefined {
   if (typeof value !== 'string') return undefined;
-  const trimmed = value.trim();
-  return trimmed.length > 0 && trimmed.length <= max ? trimmed : undefined;
+  // Strip C0/C1 control characters before applying the output bound. This
+  // prevents multiline/control payloads from reaching UI labels or logs.
+  const normalized = value.replace(/[\\u0000-\\u001f\\u007f-\\u009f]/g, '').trim();
+  return normalized.length > 0 && normalized.length <= max ? normalized : undefined;
 }
 
 export function toPublicVehicleSummary(id: string, data: Record<string, unknown>): PublicVehicleSummary {
