@@ -27,8 +27,17 @@ export class FirebaseAdminIncidentSourceRepository implements IncidentSourceRepo
     for (let index = 0; index < 20 && result.length < 20; index += 1) {
       for (const document of [spaced.docs[index], camel.docs[index]]) {
         if (!document || seen.has(document.id) || result.length >= 20) continue;
+        const data = document.data();
+        if (!data || typeof data !== 'object' || Array.isArray(data)) continue;
+        const hasSpacedId = data['incident id'] !== undefined && data['incident id'] !== null;
+        const hasCamelId = data.incidentId !== undefined && data.incidentId !== null;
+        // Historical aliases must agree. A record with contradictory parent
+        // IDs is ambiguous and must not be exposed under either incident.
+        if ((!hasSpacedId && !hasCamelId)
+          || (hasSpacedId && data['incident id'] !== incidentId)
+          || (hasCamelId && data.incidentId !== incidentId)) continue;
         seen.add(document.id);
-        result.push({ id: document.id, data: document.data() });
+        result.push({ id: document.id, data });
       }
     }
     return result;
