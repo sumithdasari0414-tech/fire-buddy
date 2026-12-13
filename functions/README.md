@@ -84,7 +84,7 @@ identifier each. They use the shared `parseCallableResourceId` boundary:
 - the selected field must be an own property containing a string;
 - the identifier must be non-empty, at most 160 characters and have no
   surrounding whitespace;
-- path separators and ASCII control characters are rejected;
+- path separators and Unicode C0, DEL and C1 control characters are rejected;
 - values are never coerced from numbers, objects or other types.
 
 This validates the identifier shape only. Authorization still resolves the
