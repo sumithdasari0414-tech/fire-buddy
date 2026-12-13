@@ -36,7 +36,7 @@ describe('callable resource identifier parsing', () => {
   });
 
   it('rejects path separators and control characters', () => {
-    for (const incidentId of ['org/incident-1', 'incident\u0000id', 'incident\n1', 'incident\u007fid']) {
+    for (const incidentId of ['org/incident-1', 'incident\u0000id', 'incident\n1', 'incident\u007fid', 'incident\u0085id']) {
       expect(parseCallableResourceId({ incidentId }, 'incidentId')).toBeNull();
     }
   });
