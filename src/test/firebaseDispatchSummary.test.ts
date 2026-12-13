@@ -34,6 +34,15 @@ describe('public dispatch summary projection', () => {
       .toEqual({ id: 'dispatch-4', status: 'unknown' });
   });
 
+  it('omits createdAt when a timestamp adapter throws or returns an invalid date', () => {
+    expect(toPublicDispatchSummary('dispatch-bad-date', {
+      createdAt: { toDate: () => { throw new Error('malformed timestamp'); } },
+    })).toEqual({ id: 'dispatch-bad-date', status: 'unknown' });
+    expect(toPublicDispatchSummary('dispatch-invalid-date', {
+      createdAt: { toDate: () => new Date(Number.NaN) },
+    })).toEqual({ id: 'dispatch-invalid-date', status: 'unknown' });
+  });
+
   it('normalizes case for known statuses', () => {
     expect(toPublicDispatchSummary('dispatch-5', { status: 'COMPLETED' }).status).toBe('completed');
   });
