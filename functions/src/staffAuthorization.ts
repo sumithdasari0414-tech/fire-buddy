@@ -55,7 +55,7 @@ function validIdentifier(value: unknown, maxLength = 128): value is string {
     || value !== value.trim() || value.includes('/')) return false;
   return ![...value].some((character) => {
     const code = character.charCodeAt(0);
-    return code <= 31 || code === 127;
+    return code <= 31 || code >= 127 && code <= 159;
   });
 }
 
