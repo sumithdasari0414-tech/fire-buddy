@@ -24,6 +24,7 @@ describe('dispatch summary response contract', () => {
   });
 
   it('rejects unknown statuses and invalid timestamps', () => {
+    expect(() => parsePublicDispatchSummary({ id: 'dispatch' + String.fromCharCode(133) + '1', status: 'pending' }, 'dispatch' + String.fromCharCode(133) + '1')).toThrow(/identity/);
     expect(() => parsePublicDispatchSummary({ id: 'dispatch-1', status: 'responding' }, 'dispatch-1'))
       .toThrow(/status/);
     expect(() => parsePublicDispatchSummary({
