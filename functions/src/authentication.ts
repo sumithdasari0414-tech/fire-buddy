@@ -44,6 +44,16 @@ export interface AuthenticatedStaffContext {
   authUserDisabled: false;
 }
 
+function validFirebaseUid(value: unknown): value is string {
+  if (typeof value !== 'string' || value.length === 0 || value.length > 128 || value.trim() !== value) {
+    return false;
+  }
+  return ![...value].some((character) => {
+    const code = character.charCodeAt(0);
+    return code <= 31 || code >= 127 && code <= 159;
+  });
+}
+
 export async function authenticateFirebaseStaffRequest(
   authorizationHeader: string | undefined,
   adminAuth: FirebaseAdminAuthAdapter,
@@ -64,7 +74,7 @@ export async function authenticateFirebaseStaffRequest(
     throw new StaffAuthenticationError('token_invalid_or_revoked');
   }
 
-  if (!decoded.uid?.trim()) {
+  if (!validFirebaseUid(decoded.uid)) {
     throw new StaffAuthenticationError('token_invalid_or_revoked');
   }
 
@@ -75,7 +85,7 @@ export async function authenticateFirebaseStaffRequest(
     throw new StaffAuthenticationError('auth_user_unavailable');
   }
 
-  if (user.uid !== decoded.uid) {
+  if (!validFirebaseUid(user.uid) || user.uid !== decoded.uid) {
     throw new StaffAuthenticationError('auth_user_unavailable');
   }
   if (user.disabled) {
