@@ -30,6 +30,8 @@ describe('parsePublicIncidentSummary', () => {
 
   it('rejects oversized text and malformed payloads', () => {
     expect(() => parsePublicIncidentSummary({ id: 'incident-1', title: 'x'.repeat(121) }, 'incident-1')).toThrow();
+    expect(() => parsePublicIncidentSummary({ id: 'incident-1', title: 'bad' + String.fromCharCode(133) + 'label' }, 'incident-1')).toThrow();
+    expect(() => parsePublicIncidentSummary({ id: 'incident' + String.fromCharCode(133) + '1' }, 'incident' + String.fromCharCode(133) + '1')).toThrow();
     expect(() => parsePublicIncidentSummary(null, 'incident-1')).toThrow();
   });
 });
