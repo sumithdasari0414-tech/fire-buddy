@@ -67,6 +67,8 @@ describe('server-owned audit event construction', () => {
       .toThrow('Audit detail is invalid or too long.');
     expect(() => buildServerAuditEvent({ ...input, detail: 'line one\nforged event' }))
       .toThrow('Audit detail contains unsupported control characters.');
+    expect(() => buildServerAuditEvent({ ...input, detail: 42 as unknown as string }))
+      .toThrow('Audit detail is invalid or too long.');
   });
 
   it('does not accept caller-supplied actor or organization overrides', () => {
