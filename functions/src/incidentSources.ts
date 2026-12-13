@@ -90,16 +90,18 @@ export function toPublicIncidentSources(
       || seen.has(document.id)) continue;
     seen.add(document.id);
 
-    const sourceName = boundedText(sourceField(document.data, 'source name', 'sourceName'), 120);
-    const sourceUrl = safeSourceUrl(sourceField(document.data, 'source url', 'sourceUrl'));
+    const data = document.data && typeof document.data === 'object' && !Array.isArray(document.data)
+      ? document.data : {};
+    const sourceName = boundedText(sourceField(data, 'source name', 'sourceName'), 120);
+    const sourceUrl = safeSourceUrl(sourceField(data, 'source url', 'sourceUrl'));
     if (!sourceName || !sourceUrl) continue;
 
-    const rawType = boundedText(sourceField(document.data, 'source type', 'sourceType'), 40).toLowerCase();
+    const rawType = boundedText(sourceField(data, 'source type', 'sourceType'), 40).toLowerCase();
     const sourceType = (PUBLIC_SOURCE_TYPES as readonly string[]).includes(rawType)
       ? rawType as PublicSourceType
       : 'unknown';
     const publicationDate = parseDate(sourceField(
-      document.data, 'publicationdate', 'publication date', 'publicationDate',
+      data, 'publicationdate', 'publication date', 'publicationDate',
     ));
     result.push({
       id: document.id,
