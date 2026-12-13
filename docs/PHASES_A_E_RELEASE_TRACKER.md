@@ -10,14 +10,14 @@ This tracker is the source of truth for engineering completion. A task is comple
 ## 2026-12-13 Phase 1 continuation
 
 **Working branch:** `chatgpt/phase1-security-foundation`  
-**Current code head:** `0cdbea6ce6fff2fb3c1ad68d04736c09a69392f3`  
+**Verified code head:** `1030bd900a3e923195bbca15f3e8fbb4e731dacd`  
 **PR state:** draft, open, unmerged, undeployed.
 
 ### Additional repository-side hardening
 
 - Public incident, station, vehicle and alert summary projections now strip C0/C1 control characters from bounded UI labels.
 - Added focused synthetic regression coverage for all four public summary projections in `src/test/publicSummaryTextNormalization.test.ts`.
-- The latest changes are committed to the PR branch. No exact-head CI run or local test execution is available for this head yet; do not treat the new tests as passed until CI reports success.
+- The latest changes are committed to the PR branch. All six workflow groups passed on exact head `1030bd900a3e923195bbca15f3e8fbb4e731dacd` (Core CI, Firestore rules emulator tests, Chromium browser smoke tests, Supabase Edge Function policy tests, dependency security audit and full Git-history secret scan).
 
 ### Most recent verified baseline before this continuation
 
