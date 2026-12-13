@@ -90,6 +90,23 @@ describe("Firestore read-model contract", () => {
     expect(incident.spreadPrediction).toBe("unknown");
   });
 
+  it("omits incident and dispatch dates when timestamp adapters throw", () => {
+    const brokenTimestamp = Timestamp.fromDate(new Date('2026-02-03T04:05:06.000Z'));
+    vi.spyOn(brokenTimestamp, 'toDate').mockImplementation(() => { throw new Error('malformed timestamp'); });
+    const incident = mapFirestoreIncident({
+      id: 'synthetic-incident-bad-time', 'incident date': brokenTimestamp,
+    } as unknown as FirestoreIncident);
+    expect(incident.timestamp).toBe('—');
+    expect(incident.reportedAt).toBe('Unknown');
+
+    const dispatch = mapDispatch('synthetic-dispatch-bad-time', {
+      status: 'approved', requestedAt: brokenTimestamp,
+      history: [{ action: 'requested', actor: 'synthetic-operator', at: brokenTimestamp }],
+    });
+    expect(dispatch.requestedAt).toBeNull();
+    expect(dispatch.history[0].at).toBeNull();
+  });
+
   it("maps dispatch aliases, timestamps, location and valid history entries", () => {
     const requestedAt = new Date("2026-02-03T04:05:06.000Z");
     const dispatch = mapDispatch("synthetic-dispatch-01", {
