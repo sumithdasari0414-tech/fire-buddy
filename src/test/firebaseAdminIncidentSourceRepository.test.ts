@@ -6,18 +6,18 @@ import type { Firestore } from 'firebase-admin/firestore';
 
 describe('Firebase Admin incident source repository', () => {
   it('merges legacy aliases, deduplicates documents, and rejects conflicting parent IDs', async () => {
-    const spacedDocs = [
+    const spacedDocs: { id: string; data: () => unknown }[] = [
       { id: 'source-spaced', data: () => ({ 'incident id': 'incident-1', sourceName: 'A' }) },
       { id: 'source-conflict', data: () => ({ 'incident id': 'incident-1', incidentId: 'incident-2', sourceName: 'B' }) },
       { id: 'source-invalid', data: () => null },
     ];
-    const camelDocs = [
+    const camelDocs: { id: string; data: () => unknown }[] = [
       { id: 'source-spaced', data: () => ({ 'incident id': 'incident-1', sourceName: 'A' }) },
       { id: 'source-camel', data: () => ({ incidentId: 'incident-1', sourceName: 'C' }) },
       { id: 'source-conflict', data: () => ({ 'incident id': 'incident-1', incidentId: 'incident-2', sourceName: 'B' }) },
       { id: 'source-other', data: () => ({ incidentId: 'incident-2', sourceName: 'D' }) },
     ];
-    const queryResults: Record<string, { docs: typeof spacedDocs }> = {
+    const queryResults: Record<string, { docs: { id: string; data: () => unknown }[] }> = {
       'incident id': { docs: spacedDocs },
       incidentId: { docs: camelDocs },
     };
