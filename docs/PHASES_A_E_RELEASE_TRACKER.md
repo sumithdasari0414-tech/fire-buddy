@@ -7,6 +7,40 @@
 
 This tracker is the source of truth for engineering completion. A task is complete only when its implementation, automated evidence, and required environment verification are all recorded. A source file or a passing isolated test is not sufficient proof of operational readiness.
 
+## 2026-12-13 Phase 1 security-foundation update
+
+**Working branch:** `chatgpt/phase1-security-foundation`  
+**Security foundation PR:** https://github.com/sumithdasari0414-tech/fire-buddy/pull/16  
+**Exact verified head:** `3151767fd80653663b0797a3e2e3d74b2ff9fceb`  
+**PR state:** draft, open, unmerged, undeployed.
+
+### Repository-side implementation verified on this head
+
+- Fail-closed Firestore browser rules and expanded emulator coverage for anonymous, unroled, unverified, viewer, responder, dispatcher and admin identities.
+- Firebase Admin authentication verifies ID-token revocation, re-reads disabled state, and rejects anonymous or unverified identities.
+- Canonical staff membership lookup validates exact organization/staff document paths and fails closed on missing, malformed, inactive or ambiguous membership. The collection-group query is bounded to two results.
+- Operational resource authorization derives organization/station scope from server-read documents; caller-supplied scope is not trusted.
+- App-Check-protected, read-only callable projections cover incident, station, vehicle, alert, dispatch and incident-source summaries. DTOs exclude private contact, exact location, narrative, route and raw-record fields.
+- Incident-source projection and repository reject malformed records, contradictory legacy parent-ID aliases, unsafe URLs and invalid timestamps; regression tests cover these cases.
+- Audit detail validation rejects non-string, oversized and control-character content to prevent log injection.
+- Server-side atomic mutation/audit transaction adapter and synthetic rollback tests exist, but no operational mutation callable is exposed.
+- No Supabase source was changed in this Phase 1 continuation.
+
+### Exact-head automated evidence
+
+All six workflow groups passed on `3151767fd80653663b0797a3e2e3d74b2ff9fceb`: Core CI (including unit tests, TypeScript, Functions build, ESLint and bundle budget), Firestore/Auth/Functions emulator integration, Chromium demo-safety smoke tests, Deno shared authorization/request-body tests, dependency security audit, and full Git-history secret scan.
+
+### Still not accepted
+
+- Phase B complete-lifecycle integration for each role and operational workflow.
+- Phase C durable idempotency, retry/backoff, dead-letter/outbox reconciliation, circuit-breaker and offline/reconnect acceptance.
+- Phase D full accessibility, additional browser-engine and real-device QA.
+- Phase E owner-controlled staging, App Check registration, backup/restore rehearsal, monitoring/alert routing, independent privacy/security review and sign-off.
+- Resolve organization/station assignment policy and complete trusted operational mutation paths before enabling operational UI.
+- PR #9 consolidation remains open/draft and must be reviewed separately; PR #16 is stacked on its consolidation branch.
+
+**Safety boundary:** No hosted Firebase/Supabase settings, credentials, billing, production data, deployments or live emergency workflows were changed. Firestore browser access remains deny-all. FireBuddy is not approved for real emergency operations.
+
 ## 2026-12-04 repository-side additions
 
 - Removed the hard-coded Firebase project configuration from the browser source; Firebase and Supabase now require explicit staging-only build opt-in.
