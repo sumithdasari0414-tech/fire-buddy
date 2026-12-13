@@ -14,8 +14,9 @@ describe('Firebase Admin staff membership repository adapter', () => {
       }),
     }];
     const get = vi.fn(async () => ({ docs }));
-    const where = vi.fn(() => ({ where, get }));
-    const collectionGroup = vi.fn(() => ({ where, get }));
+    const limit = vi.fn(() => ({ get }));
+    const where = vi.fn(() => ({ where, limit, get }));
+    const collectionGroup = vi.fn(() => ({ where, limit, get }));
     const firestore = { collectionGroup } as unknown as AdminMembershipFirestore;
     const repository = new FirebaseAdminStaffMembershipRepository(firestore);
 
@@ -28,6 +29,7 @@ describe('Firebase Admin staff membership repository adapter', () => {
     }]);
     expect(collectionGroup).toHaveBeenCalledWith('staff');
     expect(where).toHaveBeenCalledWith('uid', '==', 'staff-1');
+    expect(limit).toHaveBeenCalledWith(2);
     expect(get).toHaveBeenCalledTimes(1);
   });
 
@@ -42,8 +44,9 @@ describe('Firebase Admin staff membership repository adapter', () => {
 
   it('propagates repository failures for the resolver to convert to a fail-closed result', async () => {
     const get = vi.fn(async () => { throw new Error('private Firestore error'); });
-    const where = vi.fn(() => ({ where, get }));
-    const collectionGroup = vi.fn(() => ({ where, get }));
+    const limit = vi.fn(() => ({ get }));
+    const where = vi.fn(() => ({ where, limit, get }));
+    const collectionGroup = vi.fn(() => ({ where, limit, get }));
     const repository = new FirebaseAdminStaffMembershipRepository(
       { collectionGroup } as unknown as AdminMembershipFirestore,
     );
