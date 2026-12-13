@@ -27,6 +27,10 @@ function boundedText(value: unknown, maxLength: number): string {
 
 function safeSourceUrl(value: unknown): string {
   if (typeof value !== 'string' || value.length > 2048) return '';
+  // URL parsers may silently strip embedded ASCII tabs/newlines; reject them
+  // rather than normalizing an ambiguous provenance destination.
+  // eslint-disable-next-line no-control-regex
+  if (/[\\u0000-\\u0020\\u007f]/.test(value)) return '';
   try {
     const parsed = new URL(value.trim());
     if ((parsed.protocol !== 'https:' && parsed.protocol !== 'http:')
