@@ -65,7 +65,7 @@ describe('server-owned audit event construction', () => {
       .toThrow('Server timestamp is invalid.');
     expect(() => buildServerAuditEvent({ ...input, detail: 'x'.repeat(1001) }))
       .toThrow('Audit detail is invalid or too long.');
-    expect(() => buildServerAuditEvent({ ...input, detail: 'line one\\nforged event' }))
+    expect(() => buildServerAuditEvent({ ...input, detail: 'line one\nforged event' }))
       .toThrow('Audit detail contains unsupported control characters.');
   });
 
