@@ -16,8 +16,8 @@ concurrency:
 
 jobs:
   browser-smoke:
-    timeout-minutes: 15
-    name: Chromium demo-safety smoke tests
+    timeout-minutes: 30
+    name: Cross-browser demo-safety smoke tests
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout
@@ -31,7 +31,7 @@ jobs:
       - name: Build application
         run: bun run build
       - name: Install Chromium
-        run: bunx playwright install --with-deps chromium
+        run: bunx playwright install --with-deps chromium firefox webkit
       - name: Run browser smoke tests
         run: bunx playwright test
 
