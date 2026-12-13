@@ -67,7 +67,14 @@ function boundedDisplayText(raw: unknown, maxLength: number): string | null {
 }
 
 function asDate(raw: unknown): Date | null {
-  return raw instanceof Timestamp ? raw.toDate() : raw instanceof Date && Number.isFinite(raw.getTime()) ? raw : null;
+  let date: Date | null = null;
+  try {
+    if (raw instanceof Timestamp) date = raw.toDate();
+    else if (raw instanceof Date) date = raw;
+  } catch {
+    return null;
+  }
+  return date instanceof Date && Number.isFinite(date.getTime()) ? date : null;
 }
 
 export function isVehicleTelemetryFresh(updatedAt: Date | null, now = Date.now(), maxAgeMs = VEHICLE_TELEMETRY_MAX_AGE_MS): boolean {
