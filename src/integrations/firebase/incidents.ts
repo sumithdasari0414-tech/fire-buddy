@@ -51,7 +51,9 @@ function asSpreadPrediction(v: unknown): Incident["spreadPrediction"] {
 
 function asTimestamp(v: unknown): Date | null {
   let date: Date | null = null;
-  if (v instanceof Timestamp) date = v.toDate();
+  if (v instanceof Timestamp) {
+    try { date = v.toDate(); } catch { return null; }
+  }
   else if (typeof v === "string") {
     const parsed = new Date(v);
     date = Number.isNaN(parsed.getTime()) ? null : parsed;
