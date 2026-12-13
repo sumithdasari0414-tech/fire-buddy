@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
 const firebaseMutationMocks = vi.hoisted(() => ({
-  addDoc: firebaseMutationMocks.addDoc, deleteDoc: vi.fn(), doc: vi.fn(() => ({})), getDoc: vi.fn(),
+  addDoc: vi.fn(), deleteDoc: vi.fn(), doc: vi.fn(() => ({})), getDoc: vi.fn(),
   serverTimestamp: vi.fn(), setDoc: vi.fn(), updateDoc: vi.fn(),
 }));
 
@@ -9,7 +9,7 @@ vi.mock('@/integrations/firebase/client', () => ({ db: {}, firebaseApp: {}, isFi
 vi.mock('firebase/firestore', () => ({
   GeoPoint: class GeoPoint {},
   Timestamp: { now: vi.fn(), fromDate: vi.fn() },
-  addDoc: vi.fn(),
+  addDoc: firebaseMutationMocks.addDoc,
   arrayUnion: vi.fn(),
   collection: vi.fn(() => ({})),
   deleteDoc: firebaseMutationMocks.deleteDoc,
