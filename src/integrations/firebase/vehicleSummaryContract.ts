@@ -7,7 +7,11 @@ export interface PublicVehicleSummary {
 const statuses = new Set(['available', 'assigned', 'out_of_service', 'unknown']);
 
 function boundedText(value: unknown, max: number): value is string {
-  return typeof value === 'string' && value.trim().length > 0 && value.length <= max;
+  return typeof value === 'string' && value.trim().length > 0 && value.length <= max
+    && ![...value].some((character) => {
+      const code = character.charCodeAt(0);
+      return code <= 31 || code >= 127 && code <= 159;
+    });
 }
 
 export function parsePublicVehicleSummary(value: unknown, expectedId: string): PublicVehicleSummary {
