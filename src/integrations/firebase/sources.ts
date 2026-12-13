@@ -50,6 +50,10 @@ function formatDate(v: unknown): string {
 /** Validate and map a raw Firestore source document, with sensible fallbacks. */
 function safeSourceUrl(value: unknown): string {
   if (typeof value !== "string" || !value.trim() || value.length > 2048) return "";
+  if ([...value].some((character) => {
+    const code = character.charCodeAt(0);
+    return code <= 32 || code === 127;
+  })) return "";
   try {
     const parsed = new URL(value.trim());
     if (
