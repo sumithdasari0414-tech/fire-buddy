@@ -21,7 +21,7 @@ describe('auditDocumentId', () => {
   });
   it('rejects blank, padded, overlong and control-character actor IDs', () => {
     const requestId = '123e4567-e89b-42d3-a456-426614174000';
-    for (const actorUid of ['', ' ', ' staff-1', 'staff-1 ', 'x'.repeat(129), 'staff\n1', 'staff\u0000id']) {
+    for (const actorUid of ['', ' ', ' staff-1', 'staff-1 ', 'x'.repeat(129), 'staff\n1', 'staff\u0000id', 'staff\u0085id']) {
       expect(() => auditDocumentId({ actorUid, requestId })).toThrow(/actor UID is invalid/);
     }
   });
