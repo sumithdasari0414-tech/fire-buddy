@@ -40,7 +40,7 @@ All six workflow groups passed on `4c619113bdb11ef2cca58003c4f25e0d322cf227`: Co
 - Phase D full accessibility, additional browser-engine and real-device QA.
 - Phase E owner-controlled staging, App Check registration, backup/restore rehearsal, monitoring/alert routing, independent privacy/security review and sign-off.
 - Resolve organization/station assignment policy and complete trusted operational mutation paths before enabling operational UI.
-- PR #9 consolidation remains open/draft and must be reviewed separately; PR #16 is stacked on its consolidation branch.
+- PR #9 consolidation remains open/draft and must be reviewed separately. GitHub reports its branch diverged from `main` (210 commits ahead, 4 behind) and currently not mergeable; resolve and review that base-branch integration before merging. PR #16 is stacked on the consolidation branch and is currently mergeable relative to that base.
 
 **Safety boundary:** No hosted Firebase/Supabase settings, credentials, billing, production data, deployments or live emergency workflows were changed. Firestore browser access remains deny-all. FireBuddy is not approved for real emergency operations.
 
