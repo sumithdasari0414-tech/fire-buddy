@@ -38,6 +38,17 @@ describe('audit read-model integrity', () => {
     expect(log.integrityVerified).toBe(false);
   });
 
+  it('marks audit timestamps unavailable when a Firestore timestamp adapter throws', () => {
+    const brokenTimestamp = Timestamp.fromDate(new Date('2026-12-12T00:00:00.000Z'));
+    vi.spyOn(brokenTimestamp, 'toDate').mockImplementation(() => { throw new Error('malformed timestamp'); });
+    const log = mapAuditLog('audit-bad-time', {
+      action: 'incident.updated', actor: 'synthetic-operator', entityType: 'incident',
+      entityId: 'incident-1', createdAt: brokenTimestamp,
+    });
+    expect(log.createdAt).toBeNull();
+    expect(log.integrityVerified).toBe(false);
+  });
+
   it('bounds audit feed page size', () => {
     expect(normalizeAuditLogLimit(0)).toBe(1);
     expect(normalizeAuditLogLimit(1000)).toBe(500);
