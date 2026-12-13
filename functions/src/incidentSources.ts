@@ -43,7 +43,11 @@ function parseDate(value: unknown): string | null {
   else if (typeof value === 'string') parsed = new Date(value);
   else if (value && typeof value === 'object' && 'toDate' in value
     && typeof (value as { toDate?: unknown }).toDate === 'function') {
-    parsed = (value as { toDate: () => Date }).toDate();
+    try {
+      parsed = (value as { toDate: () => Date }).toDate();
+    } catch {
+      return null;
+    }
   }
   return parsed instanceof Date && !Number.isNaN(parsed.getTime())
     ? parsed.toISOString()
