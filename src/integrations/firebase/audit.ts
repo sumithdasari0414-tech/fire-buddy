@@ -86,9 +86,14 @@ export function mapAuditLog(id: string, data: Record<string, unknown>): AuditLog
   const entityId = safeAuditId(pick(data, 'entity id', 'entityId'), 160);
   const detail = safeAuditText(pick(data, 'detail'), 1000);
   const created = pick(data, 'created at', 'createdAt');
-  const createdAt = created instanceof Timestamp
-    ? created.toDate()
-    : created instanceof Date && Number.isFinite(created.getTime()) ? created : null;
+  let createdAt: Date | null = null;
+  try {
+    if (created instanceof Timestamp) createdAt = created.toDate();
+    else if (created instanceof Date && Number.isFinite(created.getTime())) createdAt = created;
+  } catch {
+    createdAt = null;
+  }
+  if (!(createdAt instanceof Date) || !Number.isFinite(createdAt.getTime())) createdAt = null;
   return {
     id: safeId ?? '',
     action: action ?? 'unknown',
