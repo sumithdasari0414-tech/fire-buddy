@@ -11,7 +11,7 @@ This tracker is the source of truth for engineering completion. A task is comple
 
 **Working branch:** `chatgpt/phase1-security-foundation`  
 **Security foundation PR:** https://github.com/sumithdasari0414-tech/fire-buddy/pull/16  
-**Exact verified head:** `f98264ff2477c9f5371e39f5dd6dce3bc2673e02`  
+**Exact verified head:** `12b6ea4e89535c28689c1db717ae8c6c3cfd0dfc`  
 **PR state:** draft, open, unmerged, undeployed.
 
 ### Repository-side implementation verified on this head
@@ -27,6 +27,7 @@ This tracker is the source of truth for engineering completion. A task is comple
 - Legacy source URL mapping also rejects ASCII whitespace/control characters before URL parsing, consistent with the server source projection and newer client response contract.
 - Realtime dispatch subscriptions cap the live query at 100 records and preserve listener teardown; the limit is covered by a dedicated test.
 - Personal emergency-contact subscriptions are owner-filtered and capped at 100 records; tests cover the query bound and reject blank owner IDs.
+- Non-operational write-boundary tests assert blocked incident, dispatch, telemetry, alert, contact and ingestion actions make no Firestore collection/document reads or mutation calls.
 - Connection-status retry control has an accessible name, is explicitly non-submit, and exposes decorative icons as hidden to assistive technology; component tests cover retry and unconfigured states.
 - Audit detail validation rejects non-string, oversized and control-character content to prevent log injection.
 - Server-side atomic mutation/audit transaction adapter and synthetic rollback tests exist, but no operational mutation callable is exposed.
@@ -34,7 +35,7 @@ This tracker is the source of truth for engineering completion. A task is comple
 
 ### Exact-head automated evidence
 
-All six workflow groups passed on `f98264ff2477c9f5371e39f5dd6dce3bc2673e02`: Core CI (including unit tests, TypeScript, Functions build, ESLint and bundle budget), Firestore/Auth/Functions emulator integration, Chromium demo-safety smoke tests, Deno shared authorization/request-body tests, dependency security audit, and full Git-history secret scan.
+All six workflow groups passed on `12b6ea4e89535c28689c1db717ae8c6c3cfd0dfc`: Core CI (including unit tests, TypeScript, Functions build, ESLint and bundle budget), Firestore/Auth/Functions emulator integration, Chromium demo-safety smoke tests, Deno shared authorization/request-body tests, dependency security audit, and full Git-history secret scan.
 
 ### Still not accepted
 
