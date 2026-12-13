@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { Timestamp } from 'firebase/firestore';
 import { mapSource } from '../integrations/firebase/sources';
 
 describe('Firestore incident source mapper', () => {
@@ -42,6 +43,13 @@ describe('Firestore incident source mapper', () => {
       publicationDate: '2026-12-01',
       notes: 'Verified bulletin',
     });
+  });
+
+  it('uses Unknown for invalid or throwing Firestore publication timestamps', () => {
+    const invalidTimestamp = Timestamp.fromDate(new Date('2026-01-01T00:00:00.000Z'));
+    vi.spyOn(invalidTimestamp, 'toDate').mockImplementation(() => { throw new Error('malformed timestamp'); });
+    expect(mapSource('source-bad-date', { publicationDate: invalidTimestamp }).publicationDate).toBe('Unknown');
+    expect(mapSource('source-invalid-date', { publicationDate: new Date(Number.NaN) }).publicationDate).toBe('Unknown');
   });
 
   it('uses safe fallbacks for absent or malformed fields', () => {
