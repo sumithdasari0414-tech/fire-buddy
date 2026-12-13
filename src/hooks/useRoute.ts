@@ -2,8 +2,7 @@
 // Recomputes automatically whenever the origin or destination coordinates change
 // (e.g. a vehicle reports a new GPS fix). Nothing is estimated client-side.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { FunctionsHttpError } from '@supabase/supabase-js';
+import { invokeStaffFunction } from '@/integrations/supabase/invokeStaffFunction';
 
 export interface RouteStep {
   instruction: string;
@@ -46,26 +45,9 @@ export function formatDuration(seconds: number): string {
 }
 
 export async function computeRoute(origin: Point, destination: Point): Promise<RouteResult> {
-  const { data, error } = await supabase.functions.invoke('compute-route', {
-    body: { origin, destination },
-  });
-  if (error) {
-    let message = error.message;
-    if (error instanceof FunctionsHttpError) {
-      const text = await error.context.text();
-      try {
-        const parsed = JSON.parse(text);
-        message = parsed.error ?? text;
-      } catch {
-        message = text || message;
-      }
-    }
-    throw new Error(message);
-  }
-  if (!data || typeof data.distanceMeters !== 'number') {
-    throw new Error('Routing service returned no route');
-  }
-  return data as RouteResult;
+  const data = await invokeStaffFunction<RouteResult>('compute-route', { origin, destination });
+  if (!data || typeof data.distanceMeters !== 'number') throw new Error('Routing service returned no route');
+  return data;
 }
 
 /** Live route between two real coordinate pairs. Set `enabled` to false to hold off. */

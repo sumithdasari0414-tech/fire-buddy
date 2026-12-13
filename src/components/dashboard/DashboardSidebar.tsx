@@ -12,13 +12,13 @@ const navItems: NavItem[] = [
   { id: 'detection', label: 'Fire Detection', icon: Camera },
   { id: 'incidents', label: 'Incidents', icon: ShieldAlert },
   { id: 'location', label: 'Location Intel', icon: Navigation },
-  { id: 'map', label: 'Live Map', icon: MapPin },
+  { id: 'map', label: 'Map Preview', icon: MapPin },
   { id: 'stations', label: 'Fire Stations', icon: Building },
   { id: 'proximity', label: 'Nearby Services', icon: LifeBuoy },
-  { id: 'dispatch', label: 'Dispatcher Console', icon: ClipboardCheck },
-  { id: 'vehicles', label: 'Fleet Tracker', icon: Truck },
-  { id: 'callers', label: 'Caller Tracking', icon: Phone },
-  { id: 'tollfree', label: 'Toll-Free Line', icon: PhoneCall },
+  { id: 'dispatch', label: 'Dispatch UI Preview', icon: ClipboardCheck },
+  { id: 'vehicles', label: 'Fleet UI Preview', icon: Truck },
+  { id: 'callers', label: 'Caller UI Preview', icon: Phone },
+  { id: 'tollfree', label: 'Contact UI Preview', icon: PhoneCall },
   { id: 'history', label: 'Incident Logs', icon: FileText },
   { id: 'notifications', label: 'Alerts', icon: Bell, badge: 3 },
   { id: 'chat', label: 'AI Assistant', icon: MessageSquare },
@@ -46,8 +46,8 @@ export function DashboardSidebar({ activeTab, onTabChange, citySelector }: {
         </div>
         {!collapsed && (
           <div className="flex flex-col">
-            <span className="text-sm font-bold text-foreground tracking-tight">FIREWATCH</span>
-            <span className="text-[10px] font-mono text-muted-foreground tracking-widest">HASSANTUK SYSTEM</span>
+            <span className="text-sm font-bold text-foreground tracking-tight">FIREBUDDY</span>
+            <span className="text-[10px] font-mono text-muted-foreground tracking-widest">DEMO INTERFACE</span>
           </div>
         )}
       </div>
@@ -60,7 +60,6 @@ export function DashboardSidebar({ activeTab, onTabChange, citySelector }: {
         </div>
       )}
 
-      {/* City selector */}
       {!collapsed && citySelector && (
         <div className="px-3 py-2 border-b border-sidebar-border">
           {citySelector}
@@ -80,7 +79,7 @@ export function DashboardSidebar({ activeTab, onTabChange, citySelector }: {
             )}
           >
             <item.icon className={cn('w-4 h-4 flex-shrink-0', activeTab === item.id && 'text-primary')} />
-            {!collapsed && <span className="truncate">{t(`nav.${item.id}`)}</span>}
+            {!collapsed && <span className="truncate">{['map', 'dispatch', 'vehicles', 'callers', 'tollfree'].includes(item.id) ? item.label : t(`nav.${item.id}`)}</span>}
             {item.badge && !collapsed && (
               <span className="ml-auto flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">{item.badge}</span>
             )}
@@ -89,13 +88,10 @@ export function DashboardSidebar({ activeTab, onTabChange, citySelector }: {
       </nav>
 
       <div className="p-2 border-t border-sidebar-border">
-        <div className={cn('flex items-center gap-2 px-3 py-2 rounded-lg bg-success/10', !collapsed && 'justify-between')}>
+        <div className={cn('flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-500/10', !collapsed && 'justify-between')}>
           <div className="flex items-center gap-2">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-success" />
-            </span>
-            {!collapsed && <span className="text-xs font-mono text-success">24/7 ONLINE</span>}
+            <span className="relative flex h-2 w-2 rounded-full bg-amber-400" />
+            {!collapsed && <span className="text-xs font-mono text-amber-300">DEMO ONLY</span>}
           </div>
         </div>
       </div>

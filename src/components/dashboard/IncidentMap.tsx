@@ -11,8 +11,9 @@ import { isGoogleMapsConfigured } from '@/lib/googleMaps';
 import { LiveGoogleMap } from './LiveGoogleMap';
 
 function getMapBounds(incidents: Incident[], vehicles: { lat: number; lng: number }[]) {
-  const allLats = [...incidents.map(i => i.location.lat), ...vehicles.map(v => v.lat)];
-  const allLngs = [...incidents.map(i => i.location.lng), ...vehicles.map(v => v.lng)];
+  const verifiedIncidents = incidents.filter(i => i.locationVerified !== false && Number.isFinite(i.location.lat) && Number.isFinite(i.location.lng));
+  const allLats = [...verifiedIncidents.map(i => i.location.lat), ...vehicles.map(v => v.lat)];
+  const allLngs = [...verifiedIncidents.map(i => i.location.lng), ...vehicles.map(v => v.lng)];
   if (allLats.length === 0) return { minLat: 0, maxLat: 1, minLng: 0, maxLng: 1 };
   const pad = 0.02;
   return {
@@ -98,7 +99,7 @@ function TacticalMap({ onSelectIncident }: { onSelectIncident?: (id: string) => 
         <line x1="10%" y1="65%" x2="90%" y2="65%" stroke="hsl(var(--muted-foreground))" strokeWidth="1.5" />
       </svg>
 
-      {incidents.map((inc) => {
+      {incidents.filter(inc => inc.locationVerified !== false && Number.isFinite(inc.location.lat) && Number.isFinite(inc.location.lng)).map((inc) => {
         const pos = toPercent(inc.location.lat, inc.location.lng);
         return (
           <motion.button
@@ -120,7 +121,7 @@ function TacticalMap({ onSelectIncident }: { onSelectIncident?: (id: string) => 
                 <p className="text-xs font-mono font-bold text-foreground">{inc.id}</p>
                 <p className="text-[10px] text-muted-foreground mt-0.5">{inc.location.street}</p>
                 <div className="mt-1">
-                  <StatusBadge variant={inc.severity as any} pulse={inc.severity === 'critical'}>
+                  <StatusBadge variant={inc.severity} pulse={inc.severity === 'critical'}>
                     {inc.severity}
                   </StatusBadge>
                 </div>

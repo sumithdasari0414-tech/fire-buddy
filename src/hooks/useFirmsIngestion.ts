@@ -3,6 +3,7 @@
 // renders from the Firestore realtime feed, so new detections appear instantly.
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ingestFirmsDetections } from '@/integrations/firebase/firms';
+import { subscribeStaff } from '@/integrations/firebase/staffAuth';
 
 const POLL_MS = 15 * 60 * 1000; // FIRMS NRT data refreshes in ~minutes, not seconds
 
@@ -17,6 +18,7 @@ export interface FirmsIngestionState {
 }
 
 export function useFirmsIngestion(days = 1): FirmsIngestionState {
+  const [authorized, setAuthorized] = useState(false);
   const [syncing, setSyncing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
@@ -25,8 +27,14 @@ export function useFirmsIngestion(days = 1): FirmsIngestionState {
   const [created, setCreated] = useState(0);
   const running = useRef(false);
 
+  useEffect(() => subscribeStaff((staff) => {
+    const allowed = staff.emailVerified && (staff.role === 'dispatcher' || staff.role === 'admin');
+    setAuthorized(allowed);
+    if (!allowed) setError('A verified dispatcher or admin account is required to ingest satellite detections.');
+  }), []);
+
   const sync = useCallback(async () => {
-    if (running.current) return; // never overlap two ingestion runs
+    if (!authorized || running.current) return; // never overlap two ingestion runs
     running.current = true;
     setSyncing(true);
     setError(null);
@@ -42,13 +50,14 @@ export function useFirmsIngestion(days = 1): FirmsIngestionState {
       running.current = false;
       setSyncing(false);
     }
-  }, [days]);
+  }, [days, authorized]);
 
   useEffect(() => {
+    if (!authorized) return;
     void sync();
     const id = setInterval(() => void sync(), POLL_MS);
     return () => clearInterval(id);
-  }, [sync]);
+  }, [sync, authorized]);
 
   return { syncing, error, warnings, lastSyncAt, detected, created, sync: () => void sync() };
 }

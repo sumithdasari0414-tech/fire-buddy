@@ -5,6 +5,7 @@
 // gateway. The provider key never reaches the browser. Unroutable origins are
 // reported as such — nothing is estimated.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { authorizeStaff } from '../_shared/firebaseAuth.ts';
 
 const GATEWAY_URL = 'https://connector-gateway.lovable.dev/google_maps';
 const MAX_ORIGINS = 15;
@@ -24,6 +25,8 @@ function parsePoint(raw: unknown): LatLng | null {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  const authorization = await authorizeStaff(req, 'route-matrix', undefined, 12);
+  if (authorization.response) return authorization.response;
 
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
@@ -47,14 +50,18 @@ Deno.serve(async (req) => {
     const { origins: rawOrigins, destination: rawDestination } = (body ?? {}) as Record<string, unknown>;
     const destination = parsePoint(rawDestination);
     if (!destination) return json({ error: 'destination must be a valid {lat,lng} coordinate' }, 400);
-    if (!Array.isArray(rawOrigins) || rawOrigins.length === 0) {
-      return json({ error: 'origins must be a non-empty array' }, 400);
+    if (!Array.isArray(rawOrigins) || rawOrigins.length === 0 || rawOrigins.length > MAX_ORIGINS) {
+      return json({ error: `origins must contain between 1 and ${MAX_ORIGINS} entries` }, 400);
     }
 
-    const parsed = rawOrigins.slice(0, MAX_ORIGINS).map((o) => {
+    const parsed = rawOrigins.map((o) => {
       const rec = (o ?? {}) as Record<string, unknown>;
-      return { key: String(rec.key ?? ''), point: parsePoint(rec.point ?? rec) };
+      const key = typeof rec.key === 'string' ? rec.key.trim() : '';
+      return { key, point: parsePoint(rec.point ?? rec) };
     });
+    if (parsed.some((origin) => !/^[A-Za-z0-9_-]{1,80}$/.test(origin.key))) {
+      return json({ error: 'Every origin must have a valid key' }, 400);
+    }
     const routable = parsed.filter((p) => p.point);
     if (routable.length === 0) {
       return json({ error: 'no origins had valid coordinates' }, 400);
@@ -68,6 +75,7 @@ Deno.serve(async (req) => {
         'Content-Type': 'application/json',
         'X-Goog-FieldMask': 'originIndex,destinationIndex,distanceMeters,duration,condition',
       },
+      signal: AbortSignal.timeout(12_000),
       body: JSON.stringify({
         origins: routable.map((o) => ({
           waypoint: { location: { latLng: { latitude: o.point!.lat, longitude: o.point!.lng } } },
@@ -83,9 +91,8 @@ Deno.serve(async (req) => {
     });
 
     if (!res.ok) {
-      const details = await res.text();
-      console.error(`Route matrix failed [${res.status}]: ${details}`);
-      return json({ error: 'Routing request failed', status: res.status, details }, res.status);
+      console.error(`Route matrix failed [${res.status}]`);
+      return json({ error: 'Routing request failed', status: res.status }, res.status);
     }
 
     const rows = (await res.json()) as Array<Record<string, unknown>>;
@@ -102,8 +109,9 @@ Deno.serve(async (req) => {
     });
 
     return json({ results, computedAt: new Date().toISOString() });
-  } catch (err) {
-    console.error('route-matrix error:', err);
-    return json({ error: err instanceof Error ? err.message : 'Unexpected error' }, 500);
+  } catch (error) {
+    const errorName = error instanceof Error ? error.name : 'UnknownError';
+    console.error(`route-matrix failed [${errorName}]`);
+    return json({ error: 'Route matrix service is temporarily unavailable' }, 502);
   }
 });

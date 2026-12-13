@@ -8,8 +8,14 @@ import { asLifecycle } from "./vehicles";
 
 export type FirestoreIncident = { id: string } & Record<string, unknown>;
 
+/** Bound client reads so callers cannot accidentally request an unbounded collection scan. */
+export function normalizeIncidentFetchLimit(max: number): number {
+  if (!Number.isFinite(max)) return 50;
+  return Math.min(100, Math.max(1, Math.floor(max)));
+}
+
 export async function fetchIncidents(max = 50): Promise<FirestoreIncident[]> {
-  const snap = await getDocs(query(collection(db, "incidents"), limit(max)));
+  const snap = await getDocs(query(collection(db, "incidents"), limit(normalizeIncidentFetchLimit(max))));
   return snap.docs.map((d) => ({ id: d.id, ...d.data() }));
 }
 
@@ -20,7 +26,15 @@ function asString(v: unknown, fallback = ""): string {
 }
 
 function asNumber(v: unknown, fallback = 0): number {
-  return typeof v === "number" && Number.isFinite(v) ? v : fallback;
+  return typeof v === 'number' && Number.isFinite(v) ? v : fallback;
+}
+
+function asOptionalPercent(v: unknown): number | null {
+  return typeof v === "number" && Number.isFinite(v) && v >= 0 && v <= 100 ? v : null;
+}
+
+function asSpreadPrediction(v: unknown): Incident["spreadPrediction"] {
+  return v === "contained" || v === "slow" || v === "moderate" || v === "rapid" ? v : "unknown";
 }
 
 function asTimestamp(v: unknown): Date | null {
@@ -80,9 +94,10 @@ export function mapFirestoreIncident(doc: FirestoreIncident): Incident {
     id: doc.id,
     type: "fire",
     severity,
+    locationVerified: geo !== null,
     location: {
-      lat: geo?.latitude ?? 0,
-      lng: geo?.longitude ?? 0,
+      lat: geo?.latitude ?? Number.NaN,
+      lng: geo?.longitude ?? Number.NaN,
       street: locationName,
       city: asString(doc["city"], ""),
       pincode: asString(doc["pincode"], ""),
@@ -91,8 +106,8 @@ export function mapFirestoreIncident(doc: FirestoreIncident): Incident {
     timestamp: formatTimestamp(incidentDate),
     status,
     description: asString(doc["description"], title),
-    falseAlarmScore: asNumber(doc["false alarm score"], status === "unverified" ? 25 : 5),
-    spreadPrediction: "moderate",
+    falseAlarmScore: asOptionalPercent(doc["false alarm score"]),
+    spreadPrediction: asSpreadPrediction(doc["spread prediction"] ?? doc["spreadPrediction"]),
     affectedArea: asString(doc["affected area"], "—"),
     buildingType: fireType ? `${fireType.charAt(0).toUpperCase()}${fireType.slice(1)}` : "—",
     detectionSource: "manual",
@@ -118,11 +133,9 @@ export async function testFirestoreConnection() {
   }
   try {
     const docs = await fetchIncidents();
-    const titles = docs.map((d) => (d.title as string | undefined) ?? "(no title)");
-    console.log(`[firebase] Connected. Incidents documents read: ${docs.length}`);
-    console.log(`[firebase] Incident titles:`, titles);
-    console.log(`[firebase] Full documents:`, docs);
+    console.log(`[firebase] Connection check succeeded. Document count: ${docs.length}`);
   } catch (err) {
-    console.error("[firebase] Failed to read incidents collection:", err);
+    const errorName = err instanceof Error ? err.name : 'UnknownError';
+    console.error(`[firebase] Connection check failed [${errorName}]`);
   }
 }

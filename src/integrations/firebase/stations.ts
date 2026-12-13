@@ -14,6 +14,7 @@ import {
   setDoc,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from './client';
+import { assertOperationalWritesUnavailable } from './demoSafety';
 
 export interface VerifiedStation {
   id: string;
@@ -98,10 +99,10 @@ export function subscribeStations(
           .filter((s): s is VerifiedStation => s !== null && s.verified);
         onData(stations);
       },
-      (err) => onError(err instanceof Error ? err.message : 'Station feed unavailable'),
+      () => onError('Station feed unavailable'),
     );
-  } catch (err) {
-    onError(err instanceof Error ? err.message : 'Station feed unavailable');
+  } catch {
+    onError('Station feed unavailable');
     return () => {};
   }
 }
@@ -138,6 +139,7 @@ export async function createStationAlert(params: {
   severity: string;
   locationName?: string;
 }): Promise<void> {
+  assertOperationalWritesUnavailable();
   if (!isFirebaseConfigured) throw new Error('Firebase is not configured');
   const id = `${params.incidentId}__${params.station.id}`;
   const ref = doc(db, 'alerts', id);
@@ -184,10 +186,10 @@ export function subscribeAlerts(
     return onSnapshot(
       query(collection(db, 'alerts')),
       (snap) => onData(snap.docs.map((d) => mapAlert(d.id, d.data()))),
-      (err) => onError(err instanceof Error ? err.message : 'Alert feed unavailable'),
+      () => onError('Station feed unavailable'),
     );
-  } catch (err) {
-    onError(err instanceof Error ? err.message : 'Alert feed unavailable');
+  } catch {
+    onError('Station feed unavailable');
     return () => {};
   }
 }

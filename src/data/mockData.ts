@@ -4,6 +4,8 @@ export interface Incident {
   id: string;
   type: 'fire' | 'medical' | 'hazmat';
   severity: 'low' | 'medium' | 'high' | 'critical';
+  /** False when the source did not supply a verified coordinate. */
+  locationVerified?: boolean;
   location: {
     lat: number;
     lng: number;
@@ -15,8 +17,8 @@ export interface Incident {
   timestamp: string;
   status: LifecycleStatus;
   description: string;
-  falseAlarmScore: number;
-  spreadPrediction: 'contained' | 'slow' | 'moderate' | 'rapid';
+  falseAlarmScore: number | null;
+  spreadPrediction: 'contained' | 'slow' | 'moderate' | 'rapid' | 'unknown';
   affectedArea: string;
   buildingType: string;
   detectionSource: 'camera' | 'sensor' | 'manual' | 'phone';

@@ -13,6 +13,7 @@ import {
   setDoc,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from './client';
+import { assertOperationalWritesUnavailable } from './demoSafety';
 import { COLLECTIONS } from './schema';
 
 export interface StoredEmergencyService {
@@ -45,6 +46,7 @@ export async function saveEmergencyServices(
   services: EmergencyServiceInput[],
   incidentId?: string | null,
 ): Promise<void> {
+  assertOperationalWritesUnavailable();
   if (!isFirebaseConfigured || !services.length) return;
   await Promise.all(
     services.map(async (s) => {
@@ -63,7 +65,8 @@ export async function saveEmergencyServices(
       try {
         await setDoc(doc(db, COLLECTIONS.emergencyServices, safeId(s.id)), payload, { merge: true });
       } catch (err) {
-        console.error('[emergencyServices] Failed to cache facility:', err);
+        const errorName = err instanceof Error ? err.name : 'UnknownError';
+        console.error(`[emergencyServices] Failed to cache facility [${errorName}]`);
       }
     }),
   );
@@ -101,10 +104,10 @@ export function subscribeEmergencyServices(
     return onSnapshot(
       query(collection(db, COLLECTIONS.emergencyServices)),
       (snap) => onData(snap.docs.map((d) => mapEmergencyService(d.id, d.data()))),
-      (err) => onError(err instanceof Error ? err.message : 'Emergency services feed unavailable'),
+      () => onError('Emergency services feed unavailable'),
     );
-  } catch (err) {
-    onError(err instanceof Error ? err.message : 'Emergency services feed unavailable');
+  } catch {
+    onError('Emergency services feed unavailable');
     return () => {};
   }
 }

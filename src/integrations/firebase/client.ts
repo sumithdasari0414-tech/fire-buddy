@@ -1,22 +1,23 @@
-// Centralized Firebase initialization (Web SDK only — no Admin SDK / service accounts).
-// Replace the placeholder values below with the "Web app" config from your Firebase project
-// (Project settings > Your apps > SDK setup and configuration). These values are publishable.
-import { initializeApp, getApps, getApp, type FirebaseOptions } from "firebase/app";
+// Centralized Firebase initialization. Hosted projects are opt-in per environment;
+// the public demo never contains a hard-coded project identifier or API key.
+import { initializeApp, getApps, getApp } from "firebase/app";
 import { getFirestore } from "firebase/firestore";
+import { resolveFirebaseRuntimeConfig } from "./config";
 
-export const firebaseConfig: FirebaseOptions = {
-  apiKey: "AIzaSyATqchO2SbhQR3ToUOLqrehGOFy-cSoMFg",
-  authDomain: "fire-buddy-f33c5.firebaseapp.com",
-  projectId: "fire-buddy-f33c5",
-  storageBucket: "fire-buddy-f33c5.firebasestorage.app",
-  messagingSenderId: "870857085995",
-  appId: "1:870857085995:web:d83a3777d6f2ab272f066e",
-  measurementId: "G-1W33N6FJXV",
-};
+const runtime = resolveFirebaseRuntimeConfig({
+  apiKey: import.meta.env.VITE_FIREBASE_API_KEY,
+  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN,
+  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID,
+  appId: import.meta.env.VITE_FIREBASE_APP_ID,
+  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET,
+  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID,
+  measurementId: import.meta.env.VITE_FIREBASE_MEASUREMENT_ID,
+}, import.meta.env.VITE_FIREBUDDY_BACKEND_ENV === 'staging');
 
-export const isFirebaseConfigured = !firebaseConfig.apiKey?.startsWith("YOUR_");
+export const firebaseConfig = runtime.config;
+export const isFirebaseConfigured = runtime.configured;
 
-// Reuse the app across HMR reloads.
+// The fallback points only to a non-existent local demo project. All backend
+// consumers must check isFirebaseConfigured before reading or writing.
 export const firebaseApp = getApps().length ? getApp() : initializeApp(firebaseConfig);
-
 export const db = getFirestore(firebaseApp);

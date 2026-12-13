@@ -7,7 +7,7 @@ import {
   signInWithEmailAndPassword, signOut, type User,
 } from 'firebase/auth';
 import { auth } from './contacts';
-import { supabase } from '@/integrations/supabase/client';
+import { isSupabaseConfigured, supabase } from '@/integrations/supabase/client';
 
 export type StaffRole = 'viewer' | 'responder' | 'dispatcher' | 'admin';
 export const ROLES: StaffRole[] = ['viewer', 'responder', 'dispatcher', 'admin'];
@@ -25,12 +25,20 @@ export function subscribeStaff(cb: (s: StaffState) => void) {
     if (!user || user.isAnonymous) {
       return cb({ user, isStaff: false, emailVerified: false, role: null, vehicleId: null });
     }
-    const tok = await user.getIdTokenResult();
-    const role = ROLES.includes(tok.claims.role as StaffRole) ? (tok.claims.role as StaffRole) : null;
-    cb({
-      user, isStaff: true, emailVerified: user.emailVerified, role,
-      vehicleId: typeof tok.claims.vehicleId === 'string' ? tok.claims.vehicleId : null,
-    });
+    try {
+      const tok = await user.getIdTokenResult();
+      const role = ROLES.includes(tok.claims.role as StaffRole) ? (tok.claims.role as StaffRole) : null;
+      cb({
+        user, isStaff: true, emailVerified: user.emailVerified, role,
+        vehicleId: typeof tok.claims.vehicleId === 'string' ? tok.claims.vehicleId : null,
+      });
+    } catch (error) {
+      // A token refresh/read failure must not create an unhandled rejection or
+      // leave stale privileged claims in the UI. Keep the signed-in identity,
+      // but expose no role so protected surfaces fail closed.
+      console.warn('Unable to read current staff claims; treating role as unavailable.', error);
+      cb({ user, isStaff: true, emailVerified: user.emailVerified, role: null, vehicleId: null });
+    }
   });
 }
 
@@ -45,6 +53,9 @@ export const resendVerification = () => auth.currentUser && sendEmailVerificatio
 export const refreshClaims = () => auth.currentUser?.getIdToken(true);
 
 async function callRoles(body: Record<string, unknown>) {
+  if (!isSupabaseConfigured) {
+    throw new Error('Backend services are not configured in this environment. Staff administration is unavailable in this demo.');
+  }
   const u = auth.currentUser;
   if (!u || u.isAnonymous) throw new Error('Sign in with a staff account first.');
   const idToken = await u.getIdToken(true);

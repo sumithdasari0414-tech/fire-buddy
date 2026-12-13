@@ -40,7 +40,7 @@ export function IncidentPanel({ selectedId, onSelect }: {
               >
                 <div className="flex items-start justify-between mb-1.5">
                   <span className="font-mono text-xs font-bold">{inc.id}</span>
-                  <StatusBadge variant={inc.severity as any} pulse={inc.severity === 'critical'}>
+                  <StatusBadge variant={inc.severity} pulse={inc.severity === 'critical'}>
                     {inc.severity}
                   </StatusBadge>
                 </div>
@@ -49,7 +49,7 @@ export function IncidentPanel({ selectedId, onSelect }: {
                   <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{inc.reportedAt}</span>
                   <span className="flex items-center gap-1"><Building className="w-3 h-3" />{inc.buildingType}</span>
                 </div>
-                {inc.falseAlarmScore > 50 && (
+                {inc.falseAlarmScore !== null && inc.falseAlarmScore > 50 && (
                   <div className="flex items-center gap-1 mt-2 text-[11px] text-warning">
                     <AlertTriangle className="w-3 h-3" />
                     <span>False alarm probability: {inc.falseAlarmScore}%</span>
@@ -78,7 +78,7 @@ function IncidentDetail({ incident, onBack }: { incident: Incident; onBack: () =
       <div>
         <div className="flex items-center justify-between mb-2">
           <span className="font-mono text-lg font-bold">{incident.id}</span>
-          <StatusBadge variant={incident.severity as any} pulse={incident.severity === 'critical'}>
+          <StatusBadge variant={incident.severity} pulse={incident.severity === 'critical'}>
             {incident.severity}
           </StatusBadge>
         </div>
@@ -87,7 +87,7 @@ function IncidentDetail({ incident, onBack }: { incident: Incident; onBack: () =
 
       <div className="grid grid-cols-2 gap-3">
         <InfoCard label="Location" value={incident.location.street} sub={`${incident.location.city} - ${incident.location.pincode}`} />
-        <InfoCard label="Coordinates" value={`${incident.location.lat.toFixed(4)}°N`} sub={`${incident.location.lng.toFixed(4)}°E`} />
+        <InfoCard label="Coordinates" value={incident.locationVerified === false ? 'Not available' : `${incident.location.lat.toFixed(4)}°`} sub={incident.locationVerified === false ? 'No verified GPS coordinate' : `${incident.location.lng.toFixed(4)}°`} />
         <InfoCard label="Building" value={incident.buildingType} sub={`Area: ${incident.affectedArea}`} />
         <InfoCard label="Reported" value={incident.reportedAt} sub={`Status: ${incident.status}`} />
       </div>
@@ -95,11 +95,11 @@ function IncidentDetail({ incident, onBack }: { incident: Incident; onBack: () =
       <div className="bg-secondary rounded-lg p-3">
         <p className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider mb-2">Fire Spread Prediction</p>
         <div className="flex items-center justify-between">
-          <StatusBadge variant={spreadColors[incident.spreadPrediction]}>
-            {incident.spreadPrediction} spread
+          <StatusBadge variant={incident.spreadPrediction === 'unknown' ? 'info' : spreadColors[incident.spreadPrediction]}>
+            {incident.spreadPrediction === 'unknown' ? 'Prediction unavailable' : `${incident.spreadPrediction} spread`}
           </StatusBadge>
           <div className="flex gap-1">
-            {['contained', 'slow', 'moderate', 'rapid'].map((level) => (
+            {incident.spreadPrediction !== 'unknown' && ['contained', 'slow', 'moderate', 'rapid'].map((level) => (
               <div
                 key={level}
                 className={`w-8 h-2 rounded-full ${
@@ -117,17 +117,25 @@ function IncidentDetail({ incident, onBack }: { incident: Incident; onBack: () =
       <div className="bg-secondary rounded-lg p-3">
         <p className="text-[10px] font-mono text-muted-foreground uppercase tracking-wider mb-2">False Alarm Analysis</p>
         <div className="flex items-center justify-between">
-          <span className="text-sm font-bold">{incident.falseAlarmScore}% probability</span>
-          <StatusBadge variant={incident.falseAlarmScore > 50 ? 'warning' : 'success'}>
-            {incident.falseAlarmScore > 50 ? 'VERIFY' : 'CONFIRMED'}
-          </StatusBadge>
+          {incident.falseAlarmScore === null ? (
+            <span className="text-sm font-medium text-muted-foreground">No verified score available</span>
+          ) : (
+            <>
+              <span className="text-sm font-bold">{incident.falseAlarmScore}% probability</span>
+              <StatusBadge variant={incident.falseAlarmScore > 50 ? 'warning' : 'success'}>
+                {incident.falseAlarmScore > 50 ? 'VERIFY' : 'LOW RISK'}
+              </StatusBadge>
+            </>
+          )}
         </div>
-        <div className="mt-2 h-2 bg-muted rounded-full overflow-hidden">
-          <div
-            className={`h-full rounded-full ${incident.falseAlarmScore > 50 ? 'bg-warning' : 'bg-success'}`}
-            style={{ width: `${100 - incident.falseAlarmScore}%` }}
-          />
-        </div>
+        {incident.falseAlarmScore !== null && (
+          <div className="mt-2 h-2 bg-muted rounded-full overflow-hidden">
+            <div
+              className={`h-full rounded-full ${incident.falseAlarmScore > 50 ? 'bg-warning' : 'bg-success'}`}
+              style={{ width: `${100 - incident.falseAlarmScore}%` }}
+            />
+          </div>
+        )}
       </div>
 
       <LifecycleControls incidentId={incident.id} status={incident.status} />

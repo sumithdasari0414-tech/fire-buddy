@@ -1,24 +1,22 @@
 // Trusted role assignment for FireBuddy staff (Firebase custom claims).
-// Requires secrets:
-//   FIREBASE_SERVICE_ACCOUNT  — full service-account JSON for project fire-buddy-f33c5
-//   FIREBASE_BOOTSTRAP_ADMIN_EMAIL — the one email allowed to claim the first admin role
-// Every request carries the caller's Firebase ID token, verified with the Admin SDK.
-// Only admins can list users or change roles. Clients never set their own role.
+// The Firebase Admin SDK is the authority for identity and role verification.
+// The bootstrap lock serializes first-admin claims; a failed provisioning attempt
+// requires an operator to inspect and explicitly reset the lock.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { cert, getApps, initializeApp } from 'npm:firebase-admin@12/app';
 import { getAuth } from 'npm:firebase-admin@12/auth';
-import { getFirestore, FieldValue } from 'npm:firebase-admin@12/firestore';
+import { FieldValue, getFirestore } from 'npm:firebase-admin@12/firestore';
 
-const json = (b: unknown, status = 200) =>
-  new Response(JSON.stringify(b), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 
 const ROLES = ['viewer', 'responder', 'dispatcher', 'admin'] as const;
 const Body = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('list'), idToken: z.string().min(20) }),
-  z.object({ action: z.literal('bootstrap'), idToken: z.string().min(20) }),
+  z.object({ action: z.literal('list'), idToken: z.string().min(20).max(8192) }),
+  z.object({ action: z.literal('bootstrap'), idToken: z.string().min(20).max(8192) }),
   z.object({
-    action: z.literal('setRole'), idToken: z.string().min(20),
+    action: z.literal('setRole'), idToken: z.string().min(20).max(8192),
     email: z.string().email().max(254), role: z.enum(ROLES).nullable(),
     vehicleId: z.string().max(80).regex(/^[A-Za-z0-9_-]+$/).nullable().optional(),
   }),
@@ -28,69 +26,213 @@ function admin() {
   if (getApps().length) return getApps()[0];
   const raw = Deno.env.get('FIREBASE_SERVICE_ACCOUNT');
   if (!raw) return null;
-  return initializeApp({ credential: cert(JSON.parse(raw)) });
+  try {
+    return initializeApp({ credential: cert(JSON.parse(raw)) });
+  } catch (error) {
+    const errorName = error instanceof Error ? error.name : 'UnknownError';
+    console.error(`Firebase Admin configuration is invalid [${errorName}]`);
+    return null;
+  }
+}
+
+async function writeAudit(db: ReturnType<typeof getFirestore>, input: {
+  action: string; actor: string; targetUid: string; detail: string; metadata?: Record<string, unknown>;
+}) {
+  await db.collection('auditLogs').add({
+    action: input.action,
+    actor: input.actor,
+    'entity type': 'user',
+    'entity id': input.targetUid,
+    detail: input.detail,
+    metadata: input.metadata ?? {},
+    'created at': FieldValue.serverTimestamp(),
+  });
+}
+
+async function readJsonBody(
+  req: Request,
+  maxBytes: number,
+): Promise<{ value: unknown; error: 'too_large' | 'invalid' | null }> {
+  if (!req.body) return { value: null, error: 'invalid' };
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  try {
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        return { value: null, error: 'too_large' };
+      }
+      chunks.push(value);
+    }
+  } catch {
+    return { value: null, error: 'invalid' };
+  } finally {
+    reader.releaseLock();
+  }
+
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  try {
+    return { value: JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes)), error: null };
+  } catch {
+    return { value: null, error: 'invalid' };
+  }
+}
+
+async function hasAdmin(auth: ReturnType<typeof getAuth>): Promise<boolean> {
+  let page = await auth.listUsers(1000);
+  for (;;) {
+    if (page.users.some((u) => u.customClaims?.role === 'admin' && !u.disabled && u.emailVerified)) return true;
+    if (!page.pageToken) return false;
+    page = await auth.listUsers(1000, page.pageToken);
+  }
 }
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  const length = Number(req.headers.get('content-length') ?? 0);
+  if (length > 16_384) return json({ error: 'Request too large' }, 413);
 
   const app = admin();
-  if (!app) return json({ error: 'Role service not configured (FIREBASE_SERVICE_ACCOUNT missing).' }, 503);
+  if (!app) return json({ error: 'Role service is not configured' }, 503);
 
-  const parsed = Body.safeParse(await req.json().catch(() => null));
+  // Content-Length is advisory; enforce the limit against streamed bytes as well.
+  const bodyResult = await readJsonBody(req, 16_384);
+  if (bodyResult.error === 'too_large') return json({ error: 'Request too large' }, 413);
+  if (bodyResult.error) return json({ error: 'Invalid JSON body' }, 400);
+  const parsed = Body.safeParse(bodyResult.value);
   if (!parsed.success) return json({ error: 'Invalid request' }, 400);
   const body = parsed.data;
   const auth = getAuth(app);
+  const db = getFirestore(app);
 
   let caller;
-  try { caller = await auth.verifyIdToken(body.idToken, true); } catch { return json({ error: 'Invalid or expired sign-in' }, 401); }
+  try { caller = await auth.verifyIdToken(body.idToken, true); }
+  catch { return json({ error: 'Invalid, expired, or revoked sign-in' }, 401); }
   if (caller.firebase?.sign_in_provider === 'anonymous' || !caller.email_verified) {
     return json({ error: 'A verified staff email account is required.' }, 403);
   }
 
-  const audit = (action: string, detail: string, metadata: Record<string, unknown> = {}) =>
-    getFirestore(app).collection('auditLogs').add({
-      action, actor: caller.uid, 'entity type': 'user', 'entity id': metadata.targetUid ?? caller.uid,
-      detail, metadata, 'created at': FieldValue.serverTimestamp(),
-    }).catch((e) => console.error('audit write failed', e));
-
   if (body.action === 'bootstrap') {
     const allowed = (Deno.env.get('FIREBASE_BOOTSTRAP_ADMIN_EMAIL') ?? '').trim().toLowerCase();
     if (!allowed || caller.email?.toLowerCase() !== allowed) return json({ error: 'Not the designated first admin.' }, 403);
-    // Only allowed while no admin exists yet.
-    let page = await auth.listUsers(1000);
-    for (;;) {
-      if (page.users.some((u) => u.customClaims?.role === 'admin')) return json({ error: 'An admin already exists.' }, 409);
-      if (!page.pageToken) break;
-      page = await auth.listUsers(1000, page.pageToken);
+    try {
+      if (await hasAdmin(auth)) return json({ error: 'An active verified admin already exists.' }, 409);
+    } catch (error) {
+      const errorName = error instanceof Error ? error.name : 'UnknownError';
+      console.error(`Unable to verify existing administrator state [${errorName}]`);
+      return json({ error: 'Administrator state could not be verified. Retry after the identity service is available.' }, 503);
     }
-    await auth.setCustomUserClaims(caller.uid, { role: 'admin' });
-    await audit('role.bootstrap_admin', `First admin claimed by ${caller.email}`, { targetUid: caller.uid });
-    return json({ ok: true });
+
+    const lockRef = db.collection('systemLocks').doc('firstAdmin');
+    try {
+      const acquired = await db.runTransaction(async (tx) => {
+        const snap = await tx.get(lockRef);
+        if (snap.exists) return false;
+        tx.create(lockRef, {
+          status: 'provisioning',
+          claimantUid: caller.uid,
+          claimantEmail: caller.email,
+          createdAt: FieldValue.serverTimestamp(),
+        });
+        return true;
+      });
+      if (!acquired) return json({ error: 'First-admin bootstrap has already been claimed or requires operator review.' }, 409);
+
+      const firstAdminUser = await auth.getUser(caller.uid);
+      await auth.setCustomUserClaims(caller.uid, { ...(firstAdminUser.customClaims ?? {}), role: 'admin' });
+      await writeAudit(db, {
+        action: 'role.bootstrap_admin',
+        actor: caller.uid,
+        targetUid: caller.uid,
+        detail: 'Designated first administrator provisioned',
+      });
+      await lockRef.update({ status: 'completed', completedAt: FieldValue.serverTimestamp() });
+      return json({ ok: true });
+    } catch (error) {
+      const errorName = error instanceof Error ? error.name : 'UnknownError';
+      console.error(`First-admin bootstrap failed; lock retained for operator review [${errorName}]`);
+      try { await lockRef.update({ status: 'failed', failedAt: FieldValue.serverTimestamp() }); } catch { /* preserve original failure */ }
+      return json({ error: 'First-admin setup did not complete. An operator must review the bootstrap lock and audit state.' }, 500);
+    }
   }
 
   if (caller.role !== 'admin') return json({ error: 'Admin role required.' }, 403);
 
   if (body.action === 'list') {
-    const { users } = await auth.listUsers(1000);
-    return json({
-      users: users.filter((u) => u.email).map((u) => ({
-        uid: u.uid, email: u.email ?? null, emailVerified: u.emailVerified, disabled: u.disabled,
-        role: (u.customClaims?.role as string) ?? null, vehicleId: (u.customClaims?.vehicleId as string) ?? null,
-      })),
-    });
+    try {
+      const users = [];
+      let page = await auth.listUsers(1000);
+      for (;;) {
+        users.push(...page.users);
+        if (!page.pageToken) break;
+        page = await auth.listUsers(1000, page.pageToken);
+      }
+      return json({
+        users: users.filter((u) => u.email).map((u) => ({
+          uid: u.uid, email: u.email ?? null, emailVerified: u.emailVerified, disabled: u.disabled,
+          role: (u.customClaims?.role as string) ?? null,
+          vehicleId: (u.customClaims?.vehicleId as string) ?? null,
+        })),
+      });
+    } catch (error) {
+      const errorName = error instanceof Error ? error.name : 'UnknownError';
+      console.error(`Staff directory lookup failed [${errorName}]`);
+      return json({ error: 'Staff directory is temporarily unavailable.' }, 503);
+    }
   }
 
-  // setRole
   let target;
-  try { target = await auth.getUserByEmail(body.email); } catch { return json({ error: 'No account with that email.' }, 404); }
-  if (target.uid === caller.uid && body.role !== 'admin') return json({ error: 'Admins cannot remove their own admin role.' }, 400);
-  const claims: Record<string, unknown> = {};
+  try {
+    target = await auth.getUserByEmail(body.email);
+  } catch (error) {
+    const code = typeof error === 'object' && error !== null && 'code' in error
+      ? String((error as { code?: unknown }).code)
+      : '';
+    if (code === 'auth/user-not-found') return json({ error: 'No account with that email.' }, 404);
+    const errorName = error instanceof Error ? error.name : 'UnknownError';
+    console.error(`Staff account lookup failed [${errorName}]`);
+    return json({ error: 'Staff account lookup is temporarily unavailable.' }, 503);
+  }
+  if (target.uid === caller.uid && body.role !== 'admin') {
+    return json({ error: 'Admins cannot remove their own admin role.' }, 400);
+  }
+  if (body.role !== null && (target.disabled || !target.emailVerified)) {
+    return json({ error: 'Enable the account and verify its email before assigning a staff role.' }, 409);
+  }
+  if (body.role === 'responder' && !body.vehicleId) {
+    return json({ error: 'A responder must be assigned a vehicle ID.' }, 400);
+  }
+
+  const claims: Record<string, unknown> = { ...(target.customClaims ?? {}) };
   if (body.role) claims.role = body.role;
+  else delete claims.role;
   if (body.role === 'responder' && body.vehicleId) claims.vehicleId = body.vehicleId;
-  await auth.setCustomUserClaims(target.uid, Object.keys(claims).length ? claims : null);
-  await auth.revokeRefreshTokens(target.uid); // forces fresh token with new role
-  await audit('role.set', `${target.email} → ${body.role ?? 'none'}`, { targetUid: target.uid, role: body.role, vehicleId: claims.vehicleId ?? null });
+  else delete claims.vehicleId;
+
+  try {
+    await auth.setCustomUserClaims(target.uid, Object.keys(claims).length ? claims : null);
+    await auth.revokeRefreshTokens(target.uid);
+    await writeAudit(db, {
+      action: 'role.set',
+      actor: caller.uid,
+      targetUid: target.uid,
+      detail: `Staff role changed for ${target.email}`,
+      metadata: { role: body.role, vehicleId: body.role === 'responder' ? body.vehicleId : null },
+    });
+  } catch (error) {
+    const errorName = error instanceof Error ? error.name : 'UnknownError';
+    console.error(`Role change or audit write failed [${errorName}]`);
+    return json({ error: 'Role update could not be fully confirmed. Verify the account claims and audit log before retrying.' }, 500);
+  }
   return json({ ok: true });
 });
