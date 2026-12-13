@@ -18,6 +18,7 @@ interface AdminMembershipQuerySnapshot {
 }
 interface AdminMembershipQuery {
   where(field: 'uid', operator: '==', value: string): AdminMembershipQuery;
+  limit(count: number): AdminMembershipQuery;
   get(): Promise<AdminMembershipQuerySnapshot>;
 }
 export interface AdminMembershipFirestore {
@@ -32,6 +33,9 @@ export class FirebaseAdminStaffMembershipRepository implements StaffMembershipRe
     const snapshot = await this.firestore
       .collectionGroup('staff')
       .where('uid', '==', uid)
+      // Two results are sufficient to fail closed on ambiguous membership;
+      // do not scan an unbounded number of documents for a single identity.
+      .limit(2)
       .get();
 
     return snapshot.docs.map((document) => ({
