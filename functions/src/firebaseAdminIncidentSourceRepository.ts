@@ -1,4 +1,18 @@
-import type { Firestore } from 'firebase-admin/firestore';
+interface AdminIncidentSourceQueryDocument {
+  id: string;
+  data(): unknown;
+}
+interface AdminIncidentSourceQuerySnapshot {
+  docs: readonly AdminIncidentSourceQueryDocument[];
+}
+interface AdminIncidentSourceQuery {
+  where(field: 'incident id' | 'incidentId', operator: '==', value: string): AdminIncidentSourceQuery;
+  limit(count: number): AdminIncidentSourceQuery;
+  get(): Promise<AdminIncidentSourceQuerySnapshot>;
+}
+export interface AdminIncidentSourceFirestore {
+  collection(collectionId: 'sources'): AdminIncidentSourceQuery;
+}
 
 export interface IncidentSourceDocument {
   id: string;
@@ -14,7 +28,7 @@ export interface IncidentSourceRepository {
  * incident. Supports the two historical incident ID field conventions.
  */
 export class FirebaseAdminIncidentSourceRepository implements IncidentSourceRepository {
-  constructor(private readonly firestore: Firestore) {}
+  constructor(private readonly firestore: AdminIncidentSourceFirestore) {}
 
   async findByIncidentId(incidentId: string): Promise<IncidentSourceDocument[]> {
     const sources = this.firestore.collection('sources');
