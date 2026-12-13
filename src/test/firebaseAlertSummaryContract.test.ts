@@ -16,6 +16,7 @@ describe('parsePublicAlertSummary', () => {
     expect(() => parsePublicAlertSummary({ id: 'other' }, 'alert-1')).toThrow();
     expect(() => parsePublicAlertSummary({ id: 'alert-1', status: 'investigating' }, 'alert-1')).toThrow();
     expect(() => parsePublicAlertSummary({ id: 'alert-1', severity: 'extreme' }, 'alert-1')).toThrow();
+    expect(() => parsePublicAlertSummary({ id: 'alert-1', title: 'bad' + String.fromCharCode(133) + 'label' }, 'alert-1')).toThrow();
     expect(() => parsePublicAlertSummary({ id: 'alert-1', title: 'x'.repeat(121) }, 'alert-1')).toThrow();
     expect(() => parsePublicAlertSummary([], 'alert-1')).toThrow();
   });
