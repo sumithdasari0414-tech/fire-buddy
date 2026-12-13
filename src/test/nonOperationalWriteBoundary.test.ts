@@ -1,7 +1,7 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 const firebaseMutationMocks = vi.hoisted(() => ({
-  addDoc: vi.fn(), deleteDoc: vi.fn(), doc: vi.fn(() => ({})), getDoc: vi.fn(),
+  addDoc: vi.fn(), collection: vi.fn(() => ({})), deleteDoc: vi.fn(), doc: vi.fn(() => ({})), getDoc: vi.fn(),
   serverTimestamp: vi.fn(), setDoc: vi.fn(), updateDoc: vi.fn(),
 }));
 
@@ -11,7 +11,7 @@ vi.mock('firebase/firestore', () => ({
   Timestamp: { now: vi.fn(), fromDate: vi.fn() },
   addDoc: firebaseMutationMocks.addDoc,
   arrayUnion: vi.fn(),
-  collection: vi.fn(() => ({})),
+  collection: firebaseMutationMocks.collection,
   deleteDoc: firebaseMutationMocks.deleteDoc,
   doc: firebaseMutationMocks.doc,
   getDoc: firebaseMutationMocks.getDoc,
@@ -43,7 +43,10 @@ import { addContact, removeContact, updateContact } from '@/integrations/firebas
 import { saveEmergencyServices } from '@/integrations/firebase/emergencyServices';
 import { createStationAlert, type VerifiedStation } from '@/integrations/firebase/stations';
 
+beforeEach(() => vi.clearAllMocks());
+
 afterEach(() => {
+  expect(firebaseMutationMocks.collection).not.toHaveBeenCalled();
   expect(firebaseMutationMocks.addDoc).not.toHaveBeenCalled();
   expect(firebaseMutationMocks.deleteDoc).not.toHaveBeenCalled();
   expect(firebaseMutationMocks.doc).not.toHaveBeenCalled();
