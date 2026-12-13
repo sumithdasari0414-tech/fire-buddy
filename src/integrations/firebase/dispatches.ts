@@ -94,7 +94,14 @@ function asDispatcherAction(raw: unknown): DispatcherAction | null {
 }
 
 function asDate(raw: unknown): Date | null {
-  return raw instanceof Timestamp ? raw.toDate() : raw instanceof Date ? raw : null;
+  let date: Date | null = null;
+  try {
+    if (raw instanceof Timestamp) date = raw.toDate();
+    else if (raw instanceof Date) date = raw;
+  } catch {
+    return null;
+  }
+  return date instanceof Date && Number.isFinite(date.getTime()) ? date : null;
 }
 
 function asHistory(raw: unknown): DispatchHistoryEntry[] {
