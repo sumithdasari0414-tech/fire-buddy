@@ -10,22 +10,21 @@ This tracker is the source of truth for engineering completion. A task is comple
 ## 2026-12-13 Phase 1 continuation
 
 **Working branch:** `chatgpt/phase1-security-foundation`  
-**Verified code head:** `1030bd900a3e923195bbca15f3e8fbb4e731dacd`  
+**Verified code head:** `ff3cd1a4e09cbf61605b6eb1658b2c576fd90301`  
 **PR state:** draft, open, unmerged, undeployed.
 
 ### Additional repository-side hardening
 
 - Public incident, station, vehicle and alert summary projections now strip C0/C1 control characters from bounded UI labels.
 - Added focused synthetic regression coverage for all four public summary projections in `src/test/publicSummaryTextNormalization.test.ts`.
-- The latest changes are committed to the PR branch. All six workflow groups passed on exact head `1030bd900a3e923195bbca15f3e8fbb4e731dacd` (Core CI, Firestore rules emulator tests, Chromium browser smoke tests, Supabase Edge Function policy tests, dependency security audit and full Git-history secret scan).
-
-### Most recent verified baseline before this continuation
-
-All six workflow groups passed on exact head `c8f695ec1d7c3c45b3d8728d9d87db102fde89ba`: Core CI, Firestore rules emulator tests, Browser smoke tests, Supabase Edge Function policy tests (verification only; no Supabase source edits), dependency security audit, and full Git-history secret scan. This is historical evidence for that exact head only, not for the newer commits above.
+- Public summary labels strip C0/C1 control characters from bounded incident, station, vehicle and alert DTO fields; regression tests cover each projection.
+- Trusted callable resource IDs, organization/station identifiers, audit actor/entity IDs and audit details reject C0/C1 control characters; regression tests cover callable parsing, membership, authorization, resource scope and audit construction.
+- Incident-source names strip C0/C1 controls; source IDs and URLs reject them. Regression tests cover source labels, IDs and URL destinations.
+- All six workflow groups passed on exact head `ff3cd1a4e09cbf61605b6eb1658b2c576fd90301`: Core CI (all eight jobs), Firestore rules emulator tests, Chromium browser smoke tests, Supabase Edge Function policy tests (verification only; no Supabase source edits), dependency security audit and full Git-history secret scan.
 
 ### Remaining acceptance gates
 
-- Re-run all six workflow groups on the current head and fix any regressions.
+- Re-run all six workflow groups after any subsequent code or documentation change that creates a new commit.
 - Complete Phase B role-specific lifecycle integration tests using synthetic data.
 - Complete Phase C idempotency, retry/backoff, dead-letter/outbox reconciliation, circuit-breaker and offline/reconnect acceptance.
 - Complete Phase D accessibility, additional browser-engine and real-device QA.
