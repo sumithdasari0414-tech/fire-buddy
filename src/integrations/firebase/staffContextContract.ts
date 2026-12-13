@@ -10,7 +10,11 @@ export interface PublicStaffContext {
 const STAFF_ROLES = new Set<StaffRole>(['viewer', 'responder', 'dispatcher', 'admin']);
 
 function nonEmptyString(value: unknown): value is string {
-  return typeof value === 'string' && value.trim().length > 0 && value.length <= 256;
+  return typeof value === 'string' && value.trim().length > 0 && value.length <= 256
+    && ![...value].some((character) => {
+      const code = character.charCodeAt(0);
+      return code <= 31 || code >= 127 && code <= 159;
+    });
 }
 
 /**
