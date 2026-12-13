@@ -12,6 +12,7 @@ describe('parsePublicStationSummary', () => {
   it('rejects mismatched IDs, malformed payloads and oversized labels', () => {
     expect(() => parsePublicStationSummary({ id: 'other' }, 'station-1')).toThrow();
     expect(() => parsePublicStationSummary(null, 'station-1')).toThrow();
+    expect(() => parsePublicStationSummary({ id: 'station-1', name: 'bad' + String.fromCharCode(133) + 'label' }, 'station-1')).toThrow();
     expect(() => parsePublicStationSummary({ id: 'station-1', name: 'x'.repeat(121) }, 'station-1')).toThrow();
   });
 });
