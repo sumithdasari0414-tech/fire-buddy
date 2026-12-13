@@ -43,7 +43,11 @@ export function parsePublicIncidentSourcesResponse(
       || hasControlCharacters(source.sourceName)
       || typeof source.sourceType !== 'string'
       || !(PUBLIC_SOURCE_TYPES as readonly string[]).includes(source.sourceType)
-      || typeof source.sourceUrl !== 'string' || source.sourceUrl.length > 2048) {
+      || typeof source.sourceUrl !== 'string' || source.sourceUrl.length > 2048
+      || [...source.sourceUrl].some((character) => {
+        const code = character.charCodeAt(0);
+        return code <= 32 || code === 127;
+      })) {
       throw new Error('Incident source entry is invalid.');
     }
     let parsedUrl: URL;
