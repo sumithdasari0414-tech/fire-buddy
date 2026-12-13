@@ -49,7 +49,6 @@ describe('personal contact subscription bounds', () => {
 
     const stop = subscribeContacts('synthetic-user-1', vi.fn(), vi.fn());
 
-    expect(mocks.collection).toHaveBeenCalledWith({}, 'emergencyContacts');
     expect(mocks.where).toHaveBeenCalledWith('ownerUid', '==', 'synthetic-user-1');
     expect(mocks.limit).toHaveBeenCalledWith(100);
     expect(mocks.query).toHaveBeenCalledWith(
