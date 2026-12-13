@@ -14,7 +14,7 @@ describe('Firebase document ID client validation', () => {
   });
 
   it('rejects path separators and ASCII control characters', () => {
-    for (const value of ['org/incident-1', 'incident\n1', 'incident\u0000id', 'incident\u007fid']) {
+    for (const value of ['org/incident-1', 'incident\n1', 'incident\u0000id', 'incident\u007fid', 'incident\u0085id']) {
       expect(isValidFirebaseDocumentId(value)).toBe(false);
     }
   });
