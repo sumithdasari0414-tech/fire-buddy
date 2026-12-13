@@ -59,8 +59,15 @@ export function buildServerAuditEvent(input: {
   if (!(input.serverTime instanceof Date) || !Number.isFinite(input.serverTime.getTime())) {
     throw new Error('Server timestamp is invalid.');
   }
-  if (input.detail !== undefined && input.detail.length > 1000) {
-    throw new Error('Audit detail is too long.');
+  if (input.detail !== undefined) {
+    if (typeof input.detail !== 'string' || input.detail.length > 1000) {
+      throw new Error('Audit detail is invalid or too long.');
+    }
+    // Prevent multiline/control-character log injection in audit viewers.
+    // eslint-disable-next-line no-control-regex
+    if (/[\\u0000-\\u001f\\u007f]/.test(input.detail)) {
+      throw new Error('Audit detail contains unsupported control characters.');
+    }
   }
 
   return {
