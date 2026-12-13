@@ -167,7 +167,9 @@ describe('station alert mapper privacy and provenance', () => {
     const brokenTimestamp = Timestamp.fromDate(new Date('2026-12-12T00:00:00.000Z'));
     vi.spyOn(brokenTimestamp, 'toDate').mockImplementation(() => { throw new Error('malformed timestamp'); });
     expect(mapAlert('alert-bad-date', { createdAt: brokenTimestamp }).createdAt).toBeNull();
-    expect(mapAlert('alert-invalid-date', { createdAt: new Timestamp(Number.NaN, 0) }).createdAt).toBeNull();
+    const invalidDateTimestamp = Timestamp.fromDate(new Date('2026-12-13T00:00:00.000Z'));
+    vi.spyOn(invalidDateTimestamp, 'toDate').mockReturnValue(new Date(Number.NaN));
+    expect(mapAlert('alert-invalid-date', { createdAt: invalidDateTimestamp }).createdAt).toBeNull();
   });
 
   it('rejects non-string identity/display fields and bounds accepted text', () => {
