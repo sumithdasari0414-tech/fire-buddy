@@ -56,7 +56,7 @@ describe('resolveOperationalResourceScope', () => {
 
 
   it('rejects resource IDs and ownership scope IDs containing separators or control characters', async () => {
-    for (const resourceId of ['incident/other', 'incident' + String.fromCharCode(10) + 'other', 'incident' + String.fromCharCode(0) + 'other']) {
+    for (const resourceId of ['incident/other', 'incident' + String.fromCharCode(10) + 'other', 'incident' + String.fromCharCode(0) + 'other', 'incident' + String.fromCharCode(133) + 'other']) {
       expect(await resolveOperationalResourceScope('incidents', resourceId, repository(null)))
         .toEqual({ found: false, reason: 'resource_id_invalid' });
     }
