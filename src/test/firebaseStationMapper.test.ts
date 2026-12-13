@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { GeoPoint, Timestamp } from 'firebase/firestore';
 import { createStationAlert, mapAlert, mapStation } from '../integrations/firebase/stations';
 
@@ -161,6 +161,13 @@ describe('station alert mapper privacy and provenance', () => {
     expect(mapAlert('alert-4', { severity: 'CRITICAL' }).severity).toBe('critical');
     expect(mapAlert('alert-5', { severity: 'provider-new-value' }).severity).toBe('unknown');
     expect(mapAlert('alert-6', {}).severity).toBe('unknown');
+  });
+
+  it('omits alert timestamps when Firestore conversion throws or returns an invalid date', () => {
+    const brokenTimestamp = Timestamp.fromDate(new Date('2026-12-12T00:00:00.000Z'));
+    vi.spyOn(brokenTimestamp, 'toDate').mockImplementation(() => { throw new Error('malformed timestamp'); });
+    expect(mapAlert('alert-bad-date', { createdAt: brokenTimestamp }).createdAt).toBeNull();
+    expect(mapAlert('alert-invalid-date', { createdAt: new Timestamp(Number.NaN, 0) }).createdAt).toBeNull();
   });
 
   it('rejects non-string identity/display fields and bounds accepted text', () => {
