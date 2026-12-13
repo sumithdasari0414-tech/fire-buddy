@@ -9,19 +9,19 @@ This tracker is the source of truth for engineering completion. A task is comple
 
 ## 2026-12-13 Phase 1 continuation
 
-**Working branch:** `chatgpt/phase1-security-foundation`  
-**Verified code head:** `b6f7689ccb79b023850f603b9d1a4637ce97e57e`  
+**Working branch:** `chatgpt/phase1-security-foundation`
+**Verified code head:** `8c8dfcc439d8afbf96e986f70de08d1e65b96e30`
 **PR state:** draft, open, unmerged, undeployed.
 
 ### Additional repository-side hardening
 
-- Public incident, station, vehicle and alert summary projections now strip C0/C1 control characters from bounded UI labels.
-- Added focused synthetic regression coverage for all four public summary projections in `src/test/publicSummaryTextNormalization.test.ts`.
-- Public summary labels strip C0/C1 control characters from bounded incident, station, vehicle and alert DTO fields; regression tests cover each projection.
-- Trusted callable resource IDs, organization/station identifiers, audit actor/entity IDs and audit details reject C0/C1 control characters; regression tests cover callable parsing, membership, authorization, resource scope and audit construction.
-- Incident-source names strip C0/C1 controls; source IDs and URLs reject them. Regression tests cover source labels, IDs and URL destinations.
-- Browser-side Firestore document ID validation now matches the trusted callable's C0/C1 rejection policy, with client regression coverage.
-- All six workflow groups passed on exact head `b6f7689ccb79b023850f603b9d1a4637ce97e57e`: Core CI (all eight jobs), Firestore rules emulator tests, Chromium browser smoke tests, Supabase Edge Function policy tests (verification only; no Supabase source edits), dependency security audit and full Git-history secret scan.
+- Public incident, station, vehicle and alert summary projections strip C0/C1 control characters from bounded display labels.
+- Trusted callable resource IDs, organization/station scope identifiers, audit actor/entity IDs and audit details reject C0/C1 control characters.
+- Incident-source labels strip C0/C1 controls; source IDs and URL destinations reject them.
+- Browser-side Firestore document ID validation matches the trusted callable's C0/C1 rejection policy.
+- Client response contracts now reject C0/C1 controls in incident, station, vehicle, alert, dispatch and staff-context identifiers/labels; incident-source response identity, source IDs, names and URLs receive equivalent validation.
+- Added synthetic regression coverage for the new validation boundaries across server projections, client response parsers, membership and authorization scope, callable input, audit construction and incident-source metadata.
+- All six workflow groups passed on exact head `8c8dfcc439d8afbf96e986f70de08d1e65b96e30`: Core CI (unit tests, TypeScript build/typecheck, ESLint, trusted backend typecheck, Firebase Functions runtime build, production dependency audit and bundle budget), Firestore rules emulator tests, Chromium browser smoke tests, Supabase Edge Function policy tests (verification only; no Supabase source edits), dependency security audit and full Git-history secret scan.
 
 ### Remaining acceptance gates
 
