@@ -20,7 +20,7 @@ function boundedText(value: unknown, maxLength: number): string {
   if (typeof value !== 'string') return '';
   const normalized = [...value].filter((character) => {
     const code = character.charCodeAt(0);
-    return code > 31 && code !== 127;
+    return code > 31 && (code < 127 || code > 159);
   }).join('').trim();
   return normalized.slice(0, maxLength);
 }
@@ -30,7 +30,7 @@ function safeSourceUrl(value: unknown): string {
   // URL parsers may silently strip embedded ASCII tabs/newlines; reject them
   // rather than normalizing an ambiguous provenance destination.
   // eslint-disable-next-line no-control-regex
-  if (/[\u0000-\u0020\u007f]/.test(value)) return '';
+  if (/[\u0000-\u0020\u007f-\u009f]/.test(value)) return '';
   try {
     const parsed = new URL(value.trim());
     if ((parsed.protocol !== 'https:' && parsed.protocol !== 'http:')
@@ -62,7 +62,7 @@ function validSourceId(value: string): boolean {
   if (!value || value.length > 160 || value !== value.trim() || value.includes('/')) return false;
   return ![...value].some((character) => {
     const code = character.charCodeAt(0);
-    return code <= 31 || code === 127;
+    return code <= 31 || code >= 127 && code <= 159;
   });
 }
 
