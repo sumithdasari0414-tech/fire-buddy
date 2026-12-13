@@ -168,7 +168,7 @@ export const getAuthorizedVehicleSummary = onCall(
       throw new HttpsError('invalid-argument', 'A valid vehicle ID is required.');
     }
 
-    const resource = await requireAuthorizedOperationalResource({
+    const resource = await requireCallableResource({
       authorizationHeader: request.rawRequest.headers.authorization,
       collection: 'vehicles',
       resourceId: vehicleId,
@@ -200,7 +200,7 @@ export const getAuthorizedAlertSummary = onCall(
       throw new HttpsError('invalid-argument', 'A valid alert ID is required.');
     }
 
-    const resource = await requireAuthorizedOperationalResource({
+    const resource = await requireCallableResource({
       authorizationHeader: request.rawRequest.headers.authorization,
       collection: 'alerts',
       resourceId: alertId,
@@ -232,7 +232,7 @@ export const getAuthorizedDispatchSummary = onCall(
       throw new HttpsError('invalid-argument', 'A valid dispatch ID is required.');
     }
 
-    const resource = await requireAuthorizedOperationalResource({
+    const resource = await requireCallableResource({
       authorizationHeader: request.rawRequest.headers.authorization,
       collection: 'dispatches',
       resourceId: dispatchId,
