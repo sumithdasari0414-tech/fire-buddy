@@ -96,6 +96,29 @@ describe('incident feed privacy and failure handling', () => {
     unmount();
   });
 
+  it('applies jitter to transient retry delays without exceeding the first backoff cap', async () => {
+    vi.useFakeTimers();
+    const random = vi.spyOn(Math, 'random').mockReturnValue(0);
+    let listenerCalls = 0;
+    mockedOnSnapshot.mockImplementation(((...args: unknown[]) => {
+      listenerCalls += 1;
+      const onError = args[2] as ((error: Error & { code?: string }) => void) | undefined;
+      if (listenerCalls === 1) {
+        onError?.(Object.assign(new Error('temporary outage'), { code: 'unavailable' }));
+      }
+      return vi.fn();
+    }) as never);
+
+    const { unmount } = renderHook(() => useIncidents());
+    expect(mockedOnSnapshot).toHaveBeenCalledTimes(1);
+    await act(async () => { vi.advanceTimersByTime(499); });
+    expect(mockedOnSnapshot).toHaveBeenCalledTimes(1);
+    await act(async () => { vi.advanceTimersByTime(1); });
+    expect(mockedOnSnapshot).toHaveBeenCalledTimes(2);
+    unmount();
+    random.mockRestore();
+  });
+
   it('continues bounded backoff retries for transient unavailable errors', async () => {
     vi.useFakeTimers();
     let listenerCalls = 0;
