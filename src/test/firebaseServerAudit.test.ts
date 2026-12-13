@@ -67,6 +67,8 @@ describe('server-owned audit event construction', () => {
       .toThrow('Audit detail is invalid or too long.');
     expect(() => buildServerAuditEvent({ ...input, detail: 'line one\nforged event' }))
       .toThrow('Audit detail contains unsupported control characters.');
+    expect(() => buildServerAuditEvent({ ...input, detail: 'line one' + String.fromCharCode(133) + 'forged event' }))
+      .toThrow('Audit detail contains unsupported control characters.');
     expect(() => buildServerAuditEvent({ ...input, detail: 42 as unknown as string }))
       .toThrow('Audit detail is invalid or too long.');
   });
