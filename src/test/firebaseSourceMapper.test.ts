@@ -17,7 +17,7 @@ describe('Firestore incident source mapper', () => {
       'file:///etc/passwd',
       '/relative/report',
       'https://user:password@example.org/report',
-      'https://example.org\\n.evil.test/path',
+      'https://example.org\n.evil.test/path',
       'https://example.org/path with space',
       'not a URL',
       '',
