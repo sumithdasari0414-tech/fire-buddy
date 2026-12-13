@@ -38,7 +38,7 @@ function validDocumentId(value: string, allowSurroundingWhitespace = false): boo
   if (!allowSurroundingWhitespace && normalized !== value) return false;
   return ![...value].some((character) => {
     const code = character.charCodeAt(0);
-    return code <= 31 || code === 127;
+    return code <= 31 || code >= 127 && code <= 159;
   });
 }
 
