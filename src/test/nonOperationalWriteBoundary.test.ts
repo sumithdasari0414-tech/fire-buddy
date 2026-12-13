@@ -1,4 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+const firebaseMutationMocks = vi.hoisted(() => ({
+  addDoc: firebaseMutationMocks.addDoc, deleteDoc: vi.fn(), doc: vi.fn(() => ({})), getDoc: vi.fn(),
+  serverTimestamp: vi.fn(), setDoc: vi.fn(), updateDoc: vi.fn(),
+}));
 
 vi.mock('@/integrations/firebase/client', () => ({ db: {}, firebaseApp: {}, isFirebaseConfigured: true }));
 vi.mock('firebase/firestore', () => ({
@@ -7,15 +12,15 @@ vi.mock('firebase/firestore', () => ({
   addDoc: vi.fn(),
   arrayUnion: vi.fn(),
   collection: vi.fn(() => ({})),
-  deleteDoc: vi.fn(),
-  doc: vi.fn(() => ({})),
-  getDoc: vi.fn(),
+  deleteDoc: firebaseMutationMocks.deleteDoc,
+  doc: firebaseMutationMocks.doc,
+  getDoc: firebaseMutationMocks.getDoc,
   onSnapshot: vi.fn(),
   orderBy: vi.fn(),
   query: vi.fn(() => ({})),
-  serverTimestamp: vi.fn(),
-  setDoc: vi.fn(),
-  updateDoc: vi.fn(),
+  serverTimestamp: firebaseMutationMocks.serverTimestamp,
+  setDoc: firebaseMutationMocks.setDoc,
+  updateDoc: firebaseMutationMocks.updateDoc,
 }));
 vi.mock('firebase/auth', () => ({
   getAuth: vi.fn(() => ({})),
@@ -37,6 +42,17 @@ import { reportVehicleLocation, setVehicleStatus } from '@/integrations/firebase
 import { addContact, removeContact, updateContact } from '@/integrations/firebase/contacts';
 import { saveEmergencyServices } from '@/integrations/firebase/emergencyServices';
 import { createStationAlert, type VerifiedStation } from '@/integrations/firebase/stations';
+
+afterEach(() => {
+  expect(firebaseMutationMocks.addDoc).not.toHaveBeenCalled();
+  expect(firebaseMutationMocks.deleteDoc).not.toHaveBeenCalled();
+  expect(firebaseMutationMocks.doc).not.toHaveBeenCalled();
+  expect(firebaseMutationMocks.getDoc).not.toHaveBeenCalled();
+  expect(firebaseMutationMocks.serverTimestamp).not.toHaveBeenCalled();
+  expect(firebaseMutationMocks.setDoc).not.toHaveBeenCalled();
+  expect(firebaseMutationMocks.updateDoc).not.toHaveBeenCalled();
+  vi.clearAllMocks();
+});
 
 const blockedMessage =
   'Operational incident, dispatch, and responder updates are disabled in this non-operational demonstration.';
