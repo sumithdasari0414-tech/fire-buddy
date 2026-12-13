@@ -90,7 +90,12 @@ function shouldRetryListenerError(error: unknown): boolean {
 
 function scheduleRetry() {
   clearRetry();
-  const delay = Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** retryAttempt);
+  const exponentialCap = Math.min(RETRY_MAX_MS, RETRY_BASE_MS * 2 ** retryAttempt);
+  // Equal jitter spreads reconnects across clients while preserving a floor
+  // that prevents immediate retry loops. The delay never exceeds the cap.
+  const minimumDelay = Math.ceil(exponentialCap / 2);
+  const jitterRange = exponentialCap - minimumDelay;
+  const delay = minimumDelay + Math.floor(Math.random() * (jitterRange + 1));
   retryAttempt += 1;
   retryTimer = setTimeout(() => {
     retryTimer = null;
