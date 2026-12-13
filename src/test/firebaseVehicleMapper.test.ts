@@ -46,6 +46,14 @@ describe('vehicle mapper provenance and privacy', () => {
     expect(vehicle.telemetryFresh).toBe(true);
   });
 
+  it('omits telemetry timestamps when a Firestore timestamp adapter throws', () => {
+    const brokenTimestamp = Timestamp.fromDate(new Date('2026-12-12T00:00:00.000Z'));
+    vi.spyOn(brokenTimestamp, 'toDate').mockImplementation(() => { throw new Error('malformed timestamp'); });
+    const vehicle = mapVehicle('vehicle-bad-time', { updatedAt: brokenTimestamp }, 1_000_000);
+    expect(vehicle.updatedAt).toBeNull();
+    expect(vehicle.telemetryFresh).toBe(false);
+  });
+
   it('rejects null-island coordinates even when verified', () => {
     const vehicle = mapVehicle('vehicle-3', {
       location: new GeoPoint(0, 0), locationVerified: true,
