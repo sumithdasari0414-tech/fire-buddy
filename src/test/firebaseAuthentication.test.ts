@@ -116,8 +116,8 @@ describe('Firebase Admin staff authentication boundary', () => {
       'email_unverified',
     );
   });
-  it('rejects empty or whitespace-only decoded UIDs before a user lookup', async () => {
-    for (const uid of ['', '   ']) {
+  it('rejects empty, whitespace, overlong and control-character decoded UIDs before a user lookup', async () => {
+    for (const uid of ['', '   ', 'x'.repeat(129), 'staff' + String.fromCharCode(133) + '1']) {
       const admin = adapter({
         verifyIdToken: vi.fn(async () => ({ ...decoded, uid })),
       });
