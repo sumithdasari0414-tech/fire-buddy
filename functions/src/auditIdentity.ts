@@ -7,7 +7,7 @@ export function auditDocumentId(event: { actorUid: string; requestId: string }):
     || event.actorUid.includes('/')
     || [...event.actorUid].some((character) => {
       const code = character.charCodeAt(0);
-      return code <= 31 || code === 127;
+      return code <= 31 || code >= 127 && code <= 159;
     })) {
     throw new Error('Audit actor UID is invalid.');
   }
