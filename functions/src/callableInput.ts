@@ -21,6 +21,6 @@ export function parseCallableResourceId(
   if (value.trim() !== value || value.includes('/')) return null;
   // ASCII control characters are intentionally rejected in document IDs.
   // eslint-disable-next-line no-control-regex
-  if (/[\u0000-\u001f\u007f]/.test(value)) return null;
+  if (/[\u0000-\u001f\u007f-\u009f]/.test(value)) return null;
   return value;
 }
