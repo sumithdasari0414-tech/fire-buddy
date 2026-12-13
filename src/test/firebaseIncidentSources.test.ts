@@ -30,9 +30,11 @@ describe('public incident source projection', () => {
       { id: 'source-2', data: { sourceUrl: 'https://example.org/no-name' } },
       { id: 'source/child', data: { sourceName: 'Path', sourceUrl: 'https://example.org' } },
       { id: 'source' + String.fromCharCode(10) + 'control', data: { sourceName: 'Control', sourceUrl: 'https://example.org' } },
+      { id: 'source' + String.fromCharCode(133) + 'control', data: { sourceName: 'Control', sourceUrl: 'https://example.org' } },
       { id: ' source-padded ', data: { sourceName: 'Padded', sourceUrl: 'https://example.org' } },
       { id: 'source-3', data: { sourceName: 'Credentials', sourceUrl: 'https://user:pass@example.org' } },
       { id: 'source-4', data: { sourceName: 'Embedded newline', sourceUrl: 'https://example.org\n.evil.test/path' } },
+      { id: 'source-6', data: { sourceName: 'C1 URL control', sourceUrl: 'https://example.org' + String.fromCharCode(133) + '.evil.test/path' } },
     ])).toEqual([]);
   });
 
@@ -98,5 +100,8 @@ describe('public incident source projection', () => {
     }]);
     expect(result[0].sourceName).toHaveLength(120);
     expect(result[0].sourceName).not.toContain(String.fromCharCode(10));
+    expect(toPublicIncidentSources([{
+      id: 'source-c1', data: { sourceName: 'Name' + String.fromCharCode(133) + 'Injected', sourceUrl: 'https://example.org' },
+    }])[0].sourceName).toBe('NameInjected');
   });
 });
