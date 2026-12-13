@@ -52,6 +52,23 @@ describe('public incident source projection', () => {
     }]);
   });
 
+  it('omits a publication date when a timestamp adapter throws', () => {
+    const result = toPublicIncidentSources([{
+      id: 'source-bad-date',
+      data: {
+        sourceName: 'News Desk',
+        sourceUrl: 'https://example.org/story',
+        publicationDate: { toDate: () => { throw new Error('malformed timestamp'); } },
+      },
+    }]);
+    expect(result).toEqual([{
+      id: 'source-bad-date',
+      sourceName: 'News Desk',
+      sourceType: 'unknown',
+      sourceUrl: 'https://example.org/story',
+    }]);
+  });
+
   it('deduplicates IDs and caps results at twenty', () => {
     const documents = Array.from({ length: 25 }, (_, index) => ({
       id: `source-${index}`,
