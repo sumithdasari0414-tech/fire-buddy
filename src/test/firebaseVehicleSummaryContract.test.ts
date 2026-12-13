@@ -12,6 +12,7 @@ describe('parsePublicVehicleSummary', () => {
   it('rejects mismatched IDs, malformed status and oversized labels', () => {
     expect(() => parsePublicVehicleSummary({ id: 'other' }, 'vehicle-1')).toThrow();
     expect(() => parsePublicVehicleSummary({ id: 'vehicle-1', status: 'responding' }, 'vehicle-1')).toThrow();
+    expect(() => parsePublicVehicleSummary({ id: 'vehicle-1', label: 'bad' + String.fromCharCode(133) + 'label' }, 'vehicle-1')).toThrow();
     expect(() => parsePublicVehicleSummary({ id: 'vehicle-1', label: 'x'.repeat(41) }, 'vehicle-1')).toThrow();
     expect(() => parsePublicVehicleSummary([], 'vehicle-1')).toThrow();
   });
