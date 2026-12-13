@@ -3,7 +3,7 @@
 // Firebase user (anonymous auth) so security rules can restrict access to the owner.
 import { getAuth, onAuthStateChanged, signInAnonymously, type User } from 'firebase/auth';
 import {
-  addDoc, collection, deleteDoc, doc, onSnapshot, query, serverTimestamp, updateDoc, where,
+  addDoc, collection, deleteDoc, doc, limit, onSnapshot, query, serverTimestamp, updateDoc, where,
 } from 'firebase/firestore';
 import { db, firebaseApp, isFirebaseConfigured } from './client';
 import { assertOperationalWritesUnavailable } from './demoSafety';
@@ -50,7 +50,7 @@ export function subscribeContacts(uid: string, cb: (c: EmergencyContact[]) => vo
     onErr(new Error('Firebase is not configured'));
     return () => {};
   }
-  return onSnapshot(query(col, where('ownerUid', '==', uid)), (snap) => {
+  return onSnapshot(query(col, where('ownerUid', '==', uid), limit(100)), (snap) => {
     cb(snap.docs.map((d) => {
       const x = d.data();
       return { id: d.id, name: x.name, phone: x.phone, relation: x.relation || undefined, source: x.source };
