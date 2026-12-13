@@ -49,7 +49,9 @@ describe('Firestore incident source mapper', () => {
     const invalidTimestamp = Timestamp.fromDate(new Date('2026-01-01T00:00:00.000Z'));
     vi.spyOn(invalidTimestamp, 'toDate').mockImplementation(() => { throw new Error('malformed timestamp'); });
     expect(mapSource('source-bad-date', { publicationDate: invalidTimestamp }).publicationDate).toBe('Unknown');
-    expect(mapSource('source-invalid-date', { publicationDate: new Date(Number.NaN) }).publicationDate).toBe('Unknown');
+    const invalidDateTimestamp = Timestamp.fromDate(new Date('2026-01-02T00:00:00.000Z'));
+    vi.spyOn(invalidDateTimestamp, 'toDate').mockReturnValue(new Date(Number.NaN));
+    expect(mapSource('source-invalid-date', { publicationDate: invalidDateTimestamp }).publicationDate).toBe('Unknown');
   });
 
   it('uses safe fallbacks for absent or malformed fields', () => {
