@@ -19,7 +19,7 @@ export function parseCallableResourceId(
   if (typeof value !== 'string') return null;
   if (value.length === 0 || value.length > RESOURCE_ID_MAX_LENGTH) return null;
   if (value.trim() !== value || value.includes('/')) return null;
-  // ASCII control characters are intentionally rejected in document IDs.
+  // C0, DEL and C1 control characters are intentionally rejected in document IDs.
   // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u001f\u007f-\u009f]/.test(value)) return null;
   return value;
