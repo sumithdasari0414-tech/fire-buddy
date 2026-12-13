@@ -11,7 +11,7 @@ This tracker is the source of truth for engineering completion. A task is comple
 
 **Working branch:** `chatgpt/phase1-security-foundation`  
 **Security foundation PR:** https://github.com/sumithdasari0414-tech/fire-buddy/pull/16  
-**Exact verified head:** `4c619113bdb11ef2cca58003c4f25e0d322cf227`  
+**Exact verified head:** `6cd0e8158758e40a6e12fbc9377932c98b7029cd`  
 **PR state:** draft, open, unmerged, undeployed.
 
 ### Repository-side implementation verified on this head
@@ -23,7 +23,8 @@ This tracker is the source of truth for engineering completion. A task is comple
 - App-Check-protected, read-only callable projections cover incident, station, vehicle, alert, dispatch and incident-source summaries. DTOs exclude private contact, exact location, narrative, route and raw-record fields.
 - Incident-source projection and repository reject malformed records, contradictory legacy parent-ID aliases, unsafe URLs and invalid timestamps; regression tests cover these cases.
 - Incident-feed retry backoff uses bounded equal jitter for transient failures; authorization/configuration failures remain non-retryable.
-- Incident, dispatch, vehicle and audit read-model timestamp adapters fail closed on thrown or invalid timestamp conversions; synthetic regression tests cover all four.
+- Incident, dispatch, vehicle, audit, source and station-alert read-model timestamp adapters fail closed on thrown or invalid timestamp conversions; synthetic regression tests cover all six.
+- Legacy source URL mapping also rejects ASCII whitespace/control characters before URL parsing, consistent with the server source projection and newer client response contract.
 - Connection-status retry control has an accessible name, is explicitly non-submit, and exposes decorative icons as hidden to assistive technology; component tests cover retry and unconfigured states.
 - Audit detail validation rejects non-string, oversized and control-character content to prevent log injection.
 - Server-side atomic mutation/audit transaction adapter and synthetic rollback tests exist, but no operational mutation callable is exposed.
@@ -31,7 +32,7 @@ This tracker is the source of truth for engineering completion. A task is comple
 
 ### Exact-head automated evidence
 
-All six workflow groups passed on `4c619113bdb11ef2cca58003c4f25e0d322cf227`: Core CI (including unit tests, TypeScript, Functions build, ESLint and bundle budget), Firestore/Auth/Functions emulator integration, Chromium demo-safety smoke tests, Deno shared authorization/request-body tests, dependency security audit, and full Git-history secret scan.
+All six workflow groups passed on `6cd0e8158758e40a6e12fbc9377932c98b7029cd`: Core CI (including unit tests, TypeScript, Functions build, ESLint and bundle budget), Firestore/Auth/Functions emulator integration, Chromium demo-safety smoke tests, Deno shared authorization/request-body tests, dependency security audit, and full Git-history secret scan.
 
 ### Still not accepted
 
