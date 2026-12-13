@@ -25,6 +25,7 @@ describe('incident feed privacy and failure handling', () => {
 
   afterEach(() => {
     vi.useRealTimers();
+    vi.restoreAllMocks();
   });
 
   it('removes the legacy persistent incident cache', () => {
