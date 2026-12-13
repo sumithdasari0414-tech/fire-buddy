@@ -35,6 +35,9 @@ describe('parsePublicStaffContext', () => {
     };
     expect(() => parsePublicStaffContext({ ...valid, role: 'owner' })).toThrow();
     expect(() => parsePublicStaffContext({ ...valid, uid: '' })).toThrow();
+    expect(() => parsePublicStaffContext({ ...valid, uid: 'staff' + String.fromCharCode(133) + '1' })).toThrow();
+    expect(() => parsePublicStaffContext({ ...valid, organizationId: 'org' + String.fromCharCode(133) + '1' })).toThrow();
+    expect(() => parsePublicStaffContext({ ...valid, stationIds: ['station' + String.fromCharCode(133) + '1'] })).toThrow();
     expect(() => parsePublicStaffContext({ ...valid, stationIds: ['station-1', 'station-1'] })).toThrow();
     expect(() => parsePublicStaffContext({ ...valid, stationIds: Array(101).fill('station') })).toThrow();
     expect(() => parsePublicStaffContext(null)).toThrow();
