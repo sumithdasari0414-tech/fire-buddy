@@ -32,7 +32,7 @@ describe('public incident source projection', () => {
       { id: 'source' + String.fromCharCode(10) + 'control', data: { sourceName: 'Control', sourceUrl: 'https://example.org' } },
       { id: ' source-padded ', data: { sourceName: 'Padded', sourceUrl: 'https://example.org' } },
       { id: 'source-3', data: { sourceName: 'Credentials', sourceUrl: 'https://user:pass@example.org' } },
-      { id: 'source-4', data: { sourceName: 'Embedded newline', sourceUrl: 'https://example.org\\n.evil.test/path' } },
+      { id: 'source-4', data: { sourceName: 'Embedded newline', sourceUrl: 'https://example.org\n.evil.test/path' } },
     ])).toEqual([]);
   });
 
