@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   FirebaseAdminIncidentSourceRepository,
 } from '../../functions/src/firebaseAdminIncidentSourceRepository';
-import type { Firestore } from 'firebase-admin/firestore';
+import type { AdminIncidentSourceFirestore } from '../../functions/src/firebaseAdminIncidentSourceRepository';
 
 describe('Firebase Admin incident source repository', () => {
   it('merges legacy aliases, deduplicates documents, and rejects conflicting parent IDs', async () => {
@@ -30,7 +30,7 @@ describe('Firebase Admin incident source repository', () => {
     const where = vi.fn((field: string) => ({ limit: limit(field) }));
     const collection = vi.fn(() => ({ where }));
     const repository = new FirebaseAdminIncidentSourceRepository(
-      { collection } as unknown as Firestore,
+      { collection } as unknown as AdminIncidentSourceFirestore,
     );
 
     await expect(repository.findByIncidentId('incident-1')).resolves.toEqual([
