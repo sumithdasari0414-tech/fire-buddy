@@ -60,12 +60,12 @@ describe('resolveOperationalResourceScope', () => {
       expect(await resolveOperationalResourceScope('incidents', resourceId, repository(null)))
         .toEqual({ found: false, reason: 'resource_id_invalid' });
     }
-    for (const organizationId of ['org/other', 'org' + String.fromCharCode(10) + 'other', 'o'.repeat(161)]) {
+    for (const organizationId of ['org/other', 'org' + String.fromCharCode(10) + 'other', 'org' + String.fromCharCode(133) + 'other', 'o'.repeat(161)]) {
       expect(await resolveOperationalResourceScope('incidents', 'incident-1',
         repository({ id: 'incident-1', data: { organizationId, stationId: 'station-1' } })))
         .toEqual({ found: false, reason: 'resource_document_invalid' });
     }
-    for (const stationId of ['station/other', 'station' + String.fromCharCode(10) + 'other']) {
+    for (const stationId of ['station/other', 'station' + String.fromCharCode(10) + 'other', 'station' + String.fromCharCode(133) + 'other']) {
       expect(await resolveOperationalResourceScope('incidents', 'incident-1',
         repository({ id: 'incident-1', data: { organizationId: 'org-1', stationId } })))
         .toEqual({ found: false, reason: 'resource_document_invalid' });
