@@ -58,7 +58,8 @@ function asTimestamp(v: unknown): Date | null {
     const parsed = new Date(v);
     date = Number.isNaN(parsed.getTime()) ? null : parsed;
   }
-  if (!date || date.getTime() > Date.now() + 5 * 60 * 1000) return null;
+  if (!date || !Number.isFinite(date.getTime())
+    || date.getTime() > Date.now() + 5 * 60 * 1000) return null;
   return date;
 }
 
