@@ -31,6 +31,10 @@ describe('incident sources response contract', () => {
     expect(() => parsePublicIncidentSourcesResponse({
       incidentId: 'incident-2', sources: [],
     }, 'incident-1')).toThrow(/identity/);
+    const controlledId = 'incident' + String.fromCharCode(133) + '1';
+    expect(() => parsePublicIncidentSourcesResponse({
+      incidentId: controlledId, sources: [],
+    }, controlledId)).toThrow(/identity/);
     expect(() => parsePublicIncidentSourcesResponse({
       incidentId: 'incident-1', sources: Array.from({ length: 21 }, () => ({})),
     }, 'incident-1')).toThrow(/list/);
