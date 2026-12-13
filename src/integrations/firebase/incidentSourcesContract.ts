@@ -24,7 +24,8 @@ export function parsePublicIncidentSourcesResponse(
     throw new Error('Incident sources response is malformed.');
   }
   const data = value as Record<string, unknown>;
-  if (data.incidentId !== expectedIncidentId || typeof data.incidentId !== 'string') {
+  if (data.incidentId !== expectedIncidentId || typeof data.incidentId !== 'string'
+    || hasControlCharacters(data.incidentId)) {
     throw new Error('Incident sources response identity does not match the request.');
   }
   if (!Array.isArray(data.sources) || data.sources.length > 20) {
@@ -46,7 +47,7 @@ export function parsePublicIncidentSourcesResponse(
       || typeof source.sourceUrl !== 'string' || source.sourceUrl.length > 2048
       || [...source.sourceUrl].some((character) => {
         const code = character.charCodeAt(0);
-        return code <= 32 || code === 127;
+        return code <= 32 || code >= 127 && code <= 159;
       })) {
       throw new Error('Incident source entry is invalid.');
     }
