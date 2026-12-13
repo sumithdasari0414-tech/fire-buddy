@@ -10,19 +10,20 @@ export interface PublicDispatchSummary {
 }
 
 function parseDate(value: unknown): string | null {
-  if (value instanceof Date) {
-    return Number.isNaN(value.getTime()) ? null : value.toISOString();
-  }
-  if (typeof value === 'string') {
-    const parsed = new Date(value);
-    return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
-  }
-  if (value && typeof value === 'object' && 'toDate' in value
+  let parsed: Date | null = null;
+  if (value instanceof Date) parsed = value;
+  else if (typeof value === 'string') parsed = new Date(value);
+  else if (value && typeof value === 'object' && 'toDate' in value
     && typeof (value as { toDate?: unknown }).toDate === 'function') {
-    const parsed = (value as { toDate: () => Date }).toDate();
-    return parsed instanceof Date && !Number.isNaN(parsed.getTime()) ? parsed.toISOString() : null;
+    try {
+      parsed = (value as { toDate: () => Date }).toDate();
+    } catch {
+      return null;
+    }
   }
-  return null;
+  return parsed instanceof Date && Number.isFinite(parsed.getTime())
+    ? parsed.toISOString()
+    : null;
 }
 
 /**
