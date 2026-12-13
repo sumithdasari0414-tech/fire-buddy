@@ -65,7 +65,7 @@ export function buildServerAuditEvent(input: {
     }
     // Prevent multiline/control-character log injection in audit viewers.
     // eslint-disable-next-line no-control-regex
-    if (/[\\u0000-\\u001f\\u007f]/.test(input.detail)) {
+    if (/[\u0000-\u001f\u007f]/.test(input.detail)) {
       throw new Error('Audit detail contains unsupported control characters.');
     }
   }
