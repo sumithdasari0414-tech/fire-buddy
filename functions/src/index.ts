@@ -136,7 +136,7 @@ export const getAuthorizedStationSummary = onCall(
       throw new HttpsError('invalid-argument', 'A valid station ID is required.');
     }
 
-    const resource = await requireAuthorizedOperationalResource({
+    const resource = await requireCallableResource({
       authorizationHeader: request.rawRequest.headers.authorization,
       collection: 'stations',
       resourceId: stationId,
