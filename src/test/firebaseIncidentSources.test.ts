@@ -36,6 +36,13 @@ describe('public incident source projection', () => {
     ])).toEqual([]);
   });
 
+  it('skips source documents with missing or non-object data without failing the projection', () => {
+    expect(toPublicIncidentSources([
+      { id: 'source-null-data', data: null as unknown as Record<string, unknown> },
+      { id: 'source-array-data', data: [] as unknown as Record<string, unknown> },
+    ])).toEqual([]);
+  });
+
   it('normalizes unknown source types and omits malformed dates', () => {
     expect(toPublicIncidentSources([{
       id: 'source-4',
