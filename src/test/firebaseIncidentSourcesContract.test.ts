@@ -43,6 +43,7 @@ describe('incident sources response contract', () => {
       { id: 'source-2', sourceName: 'X', sourceType: 'official', sourceUrl: 'https://user:pass@example.org' },
       { id: 'source-3', sourceName: 'X', sourceType: 'official', sourceUrl: 'https://example.org\n.evil.test' },
       { id: 'source-4', sourceName: 'X', sourceType: 'official', sourceUrl: 'https://example.org/with space' },
+      { id: 'source-5', sourceName: 'X', sourceType: 'official', sourceUrl: 'https://example.org' + String.fromCharCode(133) + '.evil.test' },
     ]) {
       expect(() => parsePublicIncidentSourcesResponse({
         incidentId: 'incident-1', sources: [source],
