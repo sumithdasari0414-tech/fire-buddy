@@ -16,6 +16,7 @@ import {
   collection,
   doc,
   getDoc,
+  limit,
   onSnapshot,
   orderBy,
   query,
@@ -160,7 +161,7 @@ export function subscribeDispatches(
   }
   try {
     return onSnapshot(
-      query(collection(db, COLLECTIONS.dispatches), orderBy('requested at', 'desc')),
+      query(collection(db, COLLECTIONS.dispatches), orderBy('requested at', 'desc'), limit(100)),
       (snap) => onData(snap.docs.map((d) => mapDispatch(d.id, d.data()))),
       () => onError('Dispatch feed unavailable'),
     );
