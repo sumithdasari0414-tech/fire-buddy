@@ -14,7 +14,11 @@ export function parsePublicDispatchSummary(
     throw new Error('Dispatch summary response is malformed.');
   }
   const data = value as Record<string, unknown>;
-  if (data.id !== expectedId || typeof data.id !== 'string' || !data.id.trim()) {
+  if (data.id !== expectedId || typeof data.id !== 'string' || !data.id.trim()
+    || [...data.id].some((character) => {
+      const code = character.charCodeAt(0);
+      return code <= 31 || code >= 127 && code <= 159;
+    })) {
     throw new Error('Dispatch summary identity does not match the request.');
   }
   if (typeof data.status !== 'string'
