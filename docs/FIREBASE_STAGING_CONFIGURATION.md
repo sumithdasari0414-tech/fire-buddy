@@ -19,6 +19,8 @@ The browser build recognizes these variables:
 | `VITE_FIREBASE_MESSAGING_SENDER_ID` | Optional | Firebase messaging configuration |
 | `VITE_FIREBASE_MEASUREMENT_ID` | Optional | Analytics configuration |
 
+VITE_SUPABASE_PROJECT_REF is also required for hosted Supabase staging and must match the project subdomain in VITE_SUPABASE_URL exactly. A mismatched or absent reference keeps the Supabase client on its local placeholder. The Supabase CLI target in supabase/config.toml is separate and must be reconciled before any CLI deployment.
+
 The first four Firebase values are necessary but not sufficient: runtime
 configuration is considered configured only when the staging opt-in flag is
 exactly enabled and the values are non-placeholder. Missing or partial values
