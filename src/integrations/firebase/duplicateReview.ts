@@ -33,7 +33,7 @@ function parseCandidate(value: unknown): DuplicateCandidate {
     throw new DuplicateReviewClientError('candidate_response_invalid');
   }
   const item = value as Record<string, unknown>;
-  const safeId = (id: unknown) => typeof id === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(id);
+  const safeId = (id: unknown): id is string => typeof id === 'string' && /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(id);
   if (!safeId(item.candidateId) || !safeId(item.firstIncidentId) ||
       !safeId(item.secondIncidentId) || item.firstIncidentId === item.secondIncidentId ||
       !safeId(item.organizationId) || !safeId(item.stationId) ||
@@ -90,7 +90,7 @@ export async function createDuplicateCandidate(firstIncidentId: string, secondIn
     );
     const response = await callable({ firstIncidentId, secondIncidentId });
     const data = response.data as Record<string, unknown>;
-    if (!data || typeof data.candidateId !== 'string' || data.status !== 'pending-review') {
+    if (!data || typeof data.candidateId !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(data.candidateId) || data.status !== 'pending-review') {
       throw new DuplicateReviewClientError('create_response_invalid');
     }
     return { candidateId: data.candidateId, status: 'pending-review' as const };
