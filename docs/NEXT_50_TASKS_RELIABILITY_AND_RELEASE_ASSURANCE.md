@@ -32,7 +32,7 @@
 |---|---|---|---|
 | 11 | Define canonical source-of-truth matrix for incident, candidate, review and audit records | Design complete | Architecture and duplicate-review contracts |
 | 12 | Define duplicate-event/idempotency replay behavior for each command type | Not started | Transaction tests and documented replay contract |
-| 13 | Verify transaction retry does not duplicate audit/event records | Not started | Deterministic transaction-runner test |
+| 13 | Verify failed event append rolls back staged incident/audit writes | Authored — CI pending | `transactionalOperationalCommands.test.ts`; collision injection checks unchanged state |
 | 14 | Verify stale-version conflicts preserve original state | Not started | Negative transaction test |
 | 15 | Verify failed audit append rolls back related mutation | Not started | Atomic rollback test |
 | 16 | Verify missing or ambiguous staff membership denies access | Not started | Authorization transaction test |
@@ -91,7 +91,7 @@
 - PR #22 exact head `eca48964b425fe7511fafa9e278d2718f2906247`: 5/5 workflow runs succeeded; CI 8/8 jobs.
 - PR #23 exact head `57e2b6e855bb1f7d1945e7ca1bb0277ef1d5c6a6`: 5/5 workflow runs succeeded; CI 8/8 jobs.
 - PR #24 exact head `cd9a902c9cfd64cc3a400f42a38fab363841ebf4`: 4/4 reported workflow runs succeeded; CI 8/8 jobs, browser smoke, dependency audit and full-history secret scan. No separate Firestore rules emulator workflow was reported for this PR.
-- The expanded reliability test file is authored on this branch but awaits exact-head CI.
+- The expanded reliability test file and event-append rollback test are authored on this branch but await exact-head CI.
 - No staging backup schedule, export, restore, RPO/RTO exercise, Cloud Logging dashboard, alert policy, notification channel, or hosted probe is configured or verified by these repository checks.
 
 ## Non-operational boundary
