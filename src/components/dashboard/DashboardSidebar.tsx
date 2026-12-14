@@ -12,6 +12,7 @@ const navItems: NavItem[] = [
   { id: 'sos', label: 'SOS Alerts', icon: Siren },
   { id: 'detection', label: 'Fire Detection', icon: Camera },
   { id: 'incidents', label: 'Incidents', icon: ShieldAlert },
+  { id: 'duplicate-review', label: 'Duplicate Review', icon: ClipboardCheck },
   { id: 'location', label: 'Location Intel', icon: Navigation },
   { id: 'map', label: 'Map Preview', icon: MapPin },
   { id: 'stations', label: 'Fire Stations', icon: Building },
