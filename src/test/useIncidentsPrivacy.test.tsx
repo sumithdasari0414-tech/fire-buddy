@@ -35,6 +35,17 @@ describe('incident feed repository boundary and privacy', () => {
     unmount();
   });
 
+  it('treats an explicit permission denial as unavailable data without exposing details', async () => {
+    listIncidents.mockRejectedValue(new IncidentRepositoryError('permission_denied'));
+
+    const { result, unmount } = renderHook(() => useIncidents());
+
+    await waitFor(() => expect(result.current.status).toBe('error'));
+    expect(result.current.error).toBe('Incident feed unavailable');
+    expect(result.current.incidents).toHaveLength(0);
+    unmount();
+  });
+
   it('preserves stale provenance from a repository response', async () => {
     listIncidents.mockResolvedValue({
       items: [syntheticIncident],
