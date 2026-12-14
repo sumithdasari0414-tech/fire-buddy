@@ -29,7 +29,9 @@ on:
       - "functions/package-lock.json"
       - "scripts/test-staff-membership-emulator.ts"
       - "scripts/test-incident-intake-emulator.ts"
+      - "scripts/test-operational-read-projection-emulator.ts"
       - "functions/test/incidentIntake.test.cjs"
+      - "functions/test/operationalReadProjection.test.cjs"
       - ".github/workflows/firestore-rules-emulator.yml"
 
   workflow_dispatch:
