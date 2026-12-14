@@ -10,6 +10,8 @@ import {
   BACKEND_STAFF_ROLES,
   type BackendStaffRole,
   type CanonicalStaffMembership,
+  DEPARTMENT_OPERATIONAL_CAPABILITIES,
+  type DepartmentCapabilityGrant,
 } from './staffAuthorization';
 
 export type MembershipParseFailure =
@@ -18,7 +20,8 @@ export type MembershipParseFailure =
   | 'membership_fields_invalid'
   | 'membership_role_invalid'
   | 'membership_status_invalid'
-  | 'membership_station_scope_invalid';
+  | 'membership_station_scope_invalid'
+  | 'membership_capabilities_invalid';
 
 export type MembershipParseResult =
   | { valid: true; membership: CanonicalStaffMembership }
@@ -74,6 +77,38 @@ export function parseCanonicalStaffMembership(
     return { valid: false, reason: 'membership_station_scope_invalid' };
   }
 
+  // Legacy memberships receive no new operational capabilities by default.
+  // Grants are organization-bound records stored inside this canonical
+  // organization membership; no role or station membership implies a grant.
+  const rawCapabilities = hasOwn(data, 'capabilities') ? data.capabilities : [];
+  if (!Array.isArray(rawCapabilities)) {
+    return { valid: false, reason: 'membership_capabilities_invalid' };
+  }
+  const capabilities: DepartmentCapabilityGrant[] = [];
+  const seenCapabilities = new Set<string>();
+  for (const rawGrant of rawCapabilities) {
+    if (!rawGrant || typeof rawGrant !== 'object' || Array.isArray(rawGrant)) {
+      return { valid: false, reason: 'membership_capabilities_invalid' };
+    }
+    const grant = rawGrant as Record<string, unknown>;
+    if (Object.keys(grant).sort().join(',') !== 'capability,organizationId' ||
+        typeof grant.capability !== 'string' ||
+        !DEPARTMENT_OPERATIONAL_CAPABILITIES.includes(
+          grant.capability as (typeof DEPARTMENT_OPERATIONAL_CAPABILITIES)[number],
+        ) ||
+        typeof grant.organizationId !== 'string' ||
+        !validDocumentId(grant.organizationId, true) ||
+        grant.organizationId.trim() !== data.organizationId.trim() ||
+        seenCapabilities.has(grant.capability)) {
+      return { valid: false, reason: 'membership_capabilities_invalid' };
+    }
+    seenCapabilities.add(grant.capability);
+    capabilities.push({
+      capability: grant.capability as DepartmentCapabilityGrant['capability'],
+      organizationId: grant.organizationId.trim(),
+    });
+  }
+
   return {
     valid: true,
     membership: {
@@ -82,6 +117,7 @@ export function parseCanonicalStaffMembership(
       role: data.role as BackendStaffRole,
       status: data.status,
       stationIds: [...new Set((data.stationIds as string[]).map((stationId) => stationId.trim()))],
+      capabilities,
     },
   };
 }
