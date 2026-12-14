@@ -102,7 +102,7 @@ export function IncidentHistoryPanel() {
                     </div>
                   </div>
                   <div className="flex gap-1.5 flex-shrink-0">
-                    <StatusBadge variant={inc.severity as any}>{inc.severity}</StatusBadge>
+                    <StatusBadge variant={inc.severity}>{inc.severity}</StatusBadge>
                     <StatusBadge variant={statusVariant[inc.status] ?? 'info'}>
                       {inc.status.replace('_', ' ')}
                     </StatusBadge>

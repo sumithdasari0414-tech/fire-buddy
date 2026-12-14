@@ -27,7 +27,7 @@ export function LocationPanel({ incidentId }: { incidentId?: string }) {
           <MapPin className="w-4 h-4 text-primary" />
           <h2 className="text-sm font-bold tracking-tight">LOCATION INTELLIGENCE</h2>
         </div>
-        <StatusBadge variant={incident.severity as any} pulse={incident.severity === 'critical'}>
+        <StatusBadge variant={incident.severity} pulse={incident.severity === 'critical'}>
           {incident.id}
         </StatusBadge>
       </div>

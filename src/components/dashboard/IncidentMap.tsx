@@ -120,7 +120,7 @@ function TacticalMap({ onSelectIncident }: { onSelectIncident?: (id: string) => 
                 <p className="text-xs font-mono font-bold text-foreground">{inc.id}</p>
                 <p className="text-[10px] text-muted-foreground mt-0.5">{inc.location.street}</p>
                 <div className="mt-1">
-                  <StatusBadge variant={inc.severity as any} pulse={inc.severity === 'critical'}>
+                  <StatusBadge variant={inc.severity} pulse={inc.severity === 'critical'}>
                     {inc.severity}
                   </StatusBadge>
                 </div>

@@ -72,7 +72,7 @@ export function SosAlertsPanel() {
             toast.error(`🚨 New SOS — ${row.emergency_type.toUpperCase()}`, {
               description: row.address || `${row.latitude?.toFixed(4)}, ${row.longitude?.toFixed(4)}`,
             });
-            try { new Audio('data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=').play(); } catch {}
+            try { new Audio('data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=').play(); } catch (error) { console.warn('[sos] Notification sound unavailable:', error); }
           }
         } else if (payload.eventType === 'UPDATE') {
           const row = payload.new as SosAlert;

@@ -98,18 +98,30 @@ Deno.serve(async (req) => {
       }
 
       const data = await res.json();
-      for (const p of (data?.places ?? []) as Array<Record<string, any>>) {
-        const lat = Number(p?.location?.latitude);
-        const lng = Number(p?.location?.longitude);
+      const places = Array.isArray(data?.places)
+        ? (data.places as Array<Record<string, unknown>>)
+        : [];
+      for (const place of places) {
+        const location = place.location && typeof place.location === 'object'
+          ? place.location as Record<string, unknown>
+          : {};
+        const displayName = place.displayName && typeof place.displayName === 'object'
+          ? place.displayName as Record<string, unknown>
+          : {};
+        const primaryTypeDisplayName = place.primaryTypeDisplayName && typeof place.primaryTypeDisplayName === 'object'
+          ? place.primaryTypeDisplayName as Record<string, unknown>
+          : {};
+        const lat = Number(location.latitude);
+        const lng = Number(location.longitude);
         if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
         results.push({
-          id: String(p.id),
+          id: String(place.id ?? ''),
           category,
-          name: p?.displayName?.text ?? 'Unnamed facility',
-          address: p?.formattedAddress ?? null,
-          typeLabel: p?.primaryTypeDisplayName?.text ?? null,
-          phone: p?.nationalPhoneNumber ?? null,
-          mapsUri: p?.googleMapsUri ?? null,
+          name: typeof displayName.text === 'string' ? displayName.text : 'Unnamed facility',
+          address: typeof place.formattedAddress === 'string' ? place.formattedAddress : null,
+          typeLabel: typeof primaryTypeDisplayName.text === 'string' ? primaryTypeDisplayName.text : null,
+          phone: typeof place.nationalPhoneNumber === 'string' ? place.nationalPhoneNumber : null,
+          mapsUri: typeof place.googleMapsUri === 'string' ? place.googleMapsUri : null,
           location: { lat, lng },
         });
       }
