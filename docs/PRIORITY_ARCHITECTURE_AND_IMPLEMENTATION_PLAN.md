@@ -115,3 +115,10 @@ Missing, stale or unverified inputs must be shown as unknown/unavailable, never 
 
 ## Explicit non-claims
 No live Firebase mutation service, provider integration, external dispatch, SOS operation, hosted monitoring, backup restoration, real-device QA, trained fire prediction model or production emergency acceptance was performed by this change. FireBuddy remains a demo/development project and must not be used for real emergencies.
+
+
+## Transactional backend implementation foundation (follow-up)
+
+Added a server-only command coordinator and Firebase Admin transaction adapter under `functions/src`. The coordinator performs incident version checks, status/classification/assignment policy, append-only incident event and audit writes in one transaction. Dispatch commands read the dispatch and incident together, enforce organisation/station scope and coupled versions, reserve idempotency keys, and append dispatch event/audit records atomically. Unit tests use an isolated in-memory transaction runner.
+
+**Deliberately not activated:** the command coordinator is not imported/exported from `functions/src/index.ts`; no callable mutation endpoint is deployed. The adapter is not registered, and no external dispatch provider is called. Before activation, a security review must confirm the canonical staff membership resolver is used to construct the actor, the assignment target's membership is verified, event/audit collection rules and retention are reviewed, and emulator tests exercise the real Firestore transaction adapter. The current code is a server-side implementation foundation, not production authorization or operational acceptance.
