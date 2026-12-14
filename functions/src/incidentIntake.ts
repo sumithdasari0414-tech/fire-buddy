@@ -133,7 +133,6 @@ export class IncidentIntakeService {
           source: input.source,
           reportedAt,
           ...(sourceEventId ? { sourceEventId } : {}),
-          ...(actorUid ? { reporterReference: actorUid } : {}),
         });
       } catch {
         return { ok: false, code: 'invalid-request' } as const;
