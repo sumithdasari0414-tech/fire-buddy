@@ -569,7 +569,8 @@ export const executeAuthorizedIncidentCommand = onCall(
     const data = request.data as Record<string, unknown> | null;
     const allowed = ['action', 'assigneeUid', 'evidenceReference', 'expectedVersion', 'incidentId', 'reason', 'severity', 'severityProvenance', 'targetStationId'];
     if (!data || typeof data !== 'object' || Array.isArray(data) ||
-        Object.keys(data).some((key) => !allowed.includes(key))) {
+        Object.keys(data).some((key) => !allowed.includes(key)) ||
+        !['verify', 'assign', 'contain', 'close', 'reopen', 'classify'].includes(String(data.action))) {
       throw new HttpsError('invalid-argument', 'Invalid incident command.');
     }
     const actor = await requireOperationalCommandActor(request.rawRequest.headers.authorization);
@@ -597,7 +598,8 @@ export const executeAuthorizedDispatchCommand = onCall(
     const data = request.data as Record<string, unknown> | null;
     const allowed = ['action', 'dispatchId', 'expectedDispatchVersion', 'expectedIncidentVersion', 'idempotencyKey', 'reason'];
     if (!data || typeof data !== 'object' || Array.isArray(data) ||
-        Object.keys(data).some((key) => !allowed.includes(key))) {
+        Object.keys(data).some((key) => !allowed.includes(key)) ||
+        !['request-approval', 'approve', 'cancel'].includes(String(data.action))) {
       throw new HttpsError('invalid-argument', 'Invalid dispatch command.');
     }
     const actor = await requireOperationalCommandActor(request.rawRequest.headers.authorization);
