@@ -28,9 +28,9 @@ function getCurrentPosition(): Promise<GeolocationPosition> {
   }
   return new Promise((resolve, reject) => {
     navigator.geolocation.getCurrentPosition(resolve, (error) => {
-      if (error.code === error.PERMISSION_DENIED) {
+      if (error.code === 1) {
         reject(new CitizenSosError('Location permission was denied. No SOS report was submitted.', 'location-denied'));
-      } else if (error.code === error.TIMEOUT) {
+      } else if (error.code === 3) {
         reject(new CitizenSosError('Location request timed out. No SOS report was submitted.', 'location-timeout'));
       } else {
         reject(new CitizenSosError('Current location is unavailable. No SOS report was submitted.', 'location-unavailable'));
