@@ -28,6 +28,12 @@ describe("assessBuildingRisk", () => {
     expect(result.dataWarnings.join(" ")).toContain("stale");
   });
 
+  it("returns unknown for out-of-range measurements", () => {
+    const result = assessBuildingRisk({ ...completeInput, humidityPct: 140 }, Date.parse("2026-12-14T11:00:00.000Z"));
+    expect(result.band).toBe("unknown");
+    expect(result.dataWarnings.join(" ")).toContain("outside accepted");
+  });
+
   it("returns unknown for unknown provenance", () => {
     expect(assessBuildingRisk({ ...completeInput, quality: "unknown" }, Date.parse("2026-12-14T11:00:00.000Z")).band).toBe("unknown");
   });
