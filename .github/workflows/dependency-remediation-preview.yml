@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - chatgpt/phases-a-e-consolidation
+      - chatgpt/phase1-security-foundation
     paths:
       - package.json
   workflow_dispatch:

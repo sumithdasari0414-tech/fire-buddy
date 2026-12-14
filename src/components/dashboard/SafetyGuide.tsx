@@ -1,69 +1,49 @@
-import { motion } from 'framer-motion';
-import { emergencyPrecautions, emergencyExits } from '@/data/mockData';
-import { DoorOpen, ShieldCheck } from 'lucide-react';
+import { AlertTriangle, DoorOpen, PhoneCall, ShieldCheck } from 'lucide-react';
+
+const guidance = [
+  {
+    title: 'Prioritize getting to safety',
+    description: 'If there is an active fire or immediate danger, leave the affected area if you can do so safely. Do not stop to collect belongings.',
+    icon: DoorOpen,
+  },
+  {
+    title: 'Follow the actual site plan',
+    description: 'Use posted evacuation maps, marked exits, alarms, and instructions from trained on-site personnel. This demo does not contain a verified building floor plan.',
+    icon: ShieldCheck,
+  },
+  {
+    title: 'Contact local emergency services',
+    description: 'Once you are in a safe place, contact your local emergency number and follow the dispatcher’s instructions. This application does not place calls.',
+    icon: PhoneCall,
+  },
+  {
+    title: 'Do not re-enter',
+    description: 'Stay in a safe area and do not re-enter an affected building until emergency personnel or the responsible authorities say it is safe.',
+    icon: AlertTriangle,
+  },
+];
 
 export function SafetyGuide() {
   return (
-    <div className="flex flex-col h-full overflow-y-auto">
-      <div className="p-4 border-b border-border">
-        <h2 className="text-sm font-bold tracking-tight">SAFETY & EMERGENCY PROCEDURES</h2>
-        <p className="text-xs text-muted-foreground mt-1">Offline safety guide — no network required</p>
+    <div className="flex h-full flex-col overflow-y-auto">
+      <div className="border-b border-border p-4">
+        <h2 className="text-sm font-bold tracking-tight">GENERAL SAFETY INFORMATION</h2>
+        <p className="mt-1 text-xs text-muted-foreground">General reminders only — not a site-specific emergency plan or professional instruction.</p>
       </div>
 
-      <div className="p-4 space-y-6">
-        {/* Emergency Exits */}
-        <section>
-          <div className="flex items-center gap-2 mb-3">
-            <DoorOpen className="w-4 h-4 text-success" />
-            <h3 className="text-sm font-bold">EMERGENCY EXITS</h3>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {emergencyExits.map((floor, i) => (
-              <motion.div
-                key={floor.floor}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.1 }}
-                className="bg-secondary rounded-lg p-3 border border-border"
-              >
-                <p className="text-xs font-mono font-bold text-success mb-2">{floor.floor}</p>
-                <ul className="space-y-1">
-                  {floor.exits.map((exit) => (
-                    <li key={exit} className="text-xs text-muted-foreground flex items-center gap-1.5">
-                      <span className="w-1 h-1 rounded-full bg-success flex-shrink-0" />
-                      {exit}
-                    </li>
-                  ))}
-                </ul>
-              </motion.div>
-            ))}
-          </div>
-        </section>
-
-        {/* Precautions */}
-        <section>
-          <div className="flex items-center gap-2 mb-3">
-            <ShieldCheck className="w-4 h-4 text-warning" />
-            <h3 className="text-sm font-bold">PRECAUTIONS & FIRST AID</h3>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {emergencyPrecautions.map((item, i) => (
-              <motion.div
-                key={item.title}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: i * 0.06 }}
-                className="bg-secondary rounded-lg p-3 border border-border"
-              >
-                <div className="flex items-center gap-2 mb-1.5">
-                  <span className="text-lg">{item.icon}</span>
-                  <p className="text-sm font-bold">{item.title}</p>
-                </div>
-                <p className="text-xs text-muted-foreground leading-relaxed">{item.description}</p>
-              </motion.div>
-            ))}
-          </div>
-        </section>
+      <div className="space-y-3 p-4">
+        <div role="note" className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-200">
+          FireBuddy is a non-operational demonstration. It does not know your building, current hazards, available exits, or local emergency response status.
+        </div>
+        {guidance.map(({ title, description, icon: Icon }) => (
+          <section key={title} className="flex gap-3 rounded-lg border border-border bg-secondary p-4">
+            <Icon className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+            <div>
+              <h3 className="text-sm font-semibold">{title}</h3>
+              <p className="mt-1 text-xs leading-relaxed text-muted-foreground">{description}</p>
+            </div>
+          </section>
+        ))}
       </div>
     </div>
   );

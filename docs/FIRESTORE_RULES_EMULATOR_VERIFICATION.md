@@ -1,42 +1,48 @@
 # Firestore rules emulator verification
 
-**Status:** active repository rules have passed the emulator authorization suite. They have not been deployed to a Firebase project.
+**Repository rules status:** fail-closed deny-all client boundary.  
+**Deployment status:** not deployed or independently verified against the hosted Firebase project.
 
-## What changed
+## Current rule behavior
 
-The repository's active `firestore.rules` file now uses custom-claim roles and least-privilege access instead of public reads and broad signed-in writes. The Firebase Emulator configuration and CI test script load this active rules file.
+The repository's `firestore.rules` and `firestore.rules.proposed` both deny every browser-client read and write, including all unknown collections.
+
+This is deliberate containment. A complete station/record ownership model and independently reviewed server-side operational API do not yet exist. The rules therefore do not grant read access to viewers, responders, dispatchers, or administrators, even when a test identity carries a valid-looking role claim.
+
+Trusted Firebase Admin SDK services bypass Firestore Security Rules. Any such service must authenticate and authorize its caller independently; Admin SDK access is not a substitute for application authorization.
 
 ## Emulator coverage
 
-The CI suite verifies:
-1. Anonymous users cannot read incidents, even with a forged admin claim.
-2. Ordinary signed-in users without a staff role cannot read incidents.
-3. Unverified email accounts cannot gain staff access from an admin claim.
-4. Viewers can read operational incidents.
-5. Viewers cannot create incidents.
-6. Viewers cannot read audit logs.
-7. Dispatchers can read audit logs.
-8. Responders can acknowledge an unverified incident.
-9. Responders cannot approve dispatches.
-10. Dispatchers can approve pending dispatches.
-11. Responders can update only their assigned vehicle location.
-12. Responders cannot update another vehicle.
-13. Responders cannot create station alerts.
-14. Dispatchers can create station alerts.
-15. Responders can add a bounded emergency-service cache entry.
-16. Admins can read and create station registry entries.
-17. Anonymous users cannot read private emergency contacts.
-18. The contact owner can read their own contact.
-19. Another signed-in user cannot read that contact.
-20. Client access to the SOS collection is denied by default.
+The test suite seeds synthetic documents with rules disabled, then verifies that each of these identities is denied access:
+
+- Anonymous identity, including one carrying a forged admin claim.
+- Ordinary signed-in identity without a staff role.
+- Unverified identity carrying an admin claim.
+- Viewer.
+- Responder.
+- Dispatcher.
+- Administrator.
+
+For every identity, the suite checks denied reads across incidents, sources, stations, vehicles, alerts, emergency services, dispatches, audit logs, emergency contacts, and SOS records. It also verifies denied incident creation, dispatch mutation, forged audit writes, and unknown-collection reads.
+
+The Auth + Firestore emulator workflow additionally runs the role-change integration suite with synthetic users. That suite exercises Firebase Admin SDK custom-claim updates, refresh-token revocation, audit records, duplicate request admission, and partial-failure reconciliation using emulators only.
 
 ## What this does not prove
 
-- The rules are not deployed to Firebase and no production Firebase project was modified.
-- Emulator tests prove the tested authorization cases, not every application workflow.
-- Existing app flows must be exercised with each role in a disposable/staging project, especially incident lifecycle actions, vehicle tracking, alert acknowledgements, dispatch approval, audit reads/writes, emergency contacts and trusted backend ingestion.
-- Custom claims must be assigned only by the trusted Firebase Admin SDK role service.
-- Any backend using Admin SDK credentials must keep those credentials server-side and independently enforce caller authorization.
-- Review the deployed Firebase project ID and active rules version before any production change.
+- The repository rules have not been deployed to Firebase.
+- The currently deployed rules in the owner's Firebase project have not been independently inspected during this work session.
+- The deny-all rules make browser operational reads unavailable; they are a containment boundary, not a completed role-based product authorization model.
+- Emulator results do not prove hosted Firebase Auth configuration, deployed rules version, Admin SDK credential handling, backups, monitoring, or production recovery.
+- No live emergency workflow is enabled or certified.
 
-Do not deploy the rules until role-based end-to-end compatibility checks pass and the repository owner approves the production change.
+## Required before selectively restoring client access
+
+1. Define record ownership and station boundaries for every collection.
+2. Define server-owned role assignment and trusted backend operations.
+3. Write explicit allow/deny tests for anonymous, unroled, unverified, viewer, responder, dispatcher, and admin identities.
+4. Verify each allowed read/write against the ownership model and prevent cross-station access.
+5. Keep audit creation server-only and test forged-client audit attempts.
+6. Run emulator and isolated staging integration tests using synthetic data.
+7. Have the Firebase project owner independently verify the project ID and deployed rules before any reviewed deployment.
+
+Do not weaken the deny-all rules or deploy a proposed role-based ruleset merely to make the UI appear functional.

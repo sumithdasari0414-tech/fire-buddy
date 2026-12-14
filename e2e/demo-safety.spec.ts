@@ -7,6 +7,21 @@ test.beforeEach(async ({ page }) => {
   });
 });
 
+test('dashboard navigation exposes keyboard and screen-reader state', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const navigation = page.getByRole('navigation');
+  const overview = navigation.getByRole('button', { name: 'Command Center' });
+  await expect(overview).toHaveAttribute('aria-current', 'page');
+
+  const collapse = page.getByRole('button', { name: 'Collapse navigation' });
+  await expect(collapse).toHaveAttribute('aria-expanded', 'true');
+  await collapse.click();
+  const expand = page.getByRole('button', { name: 'Expand navigation' });
+  await expect(expand).toHaveAttribute('aria-expanded', 'false');
+  await expand.click();
+  await expect(page.getByRole('button', { name: 'Collapse navigation' })).toHaveAttribute('aria-expanded', 'true');
+});
+
 test('home page identifies FireBuddy as a non-operational demo', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
   const root = page.locator('#root');
@@ -15,6 +30,64 @@ test('home page identifies FireBuddy as a non-operational demo', async ({ page }
   await expect(page).toHaveTitle(/FireBuddy — Non-operational demo/);
   await expect(page.getByRole('note', { name: 'Demo safety notice' })).toContainText('NOT FOR EMERGENCY USE');
   await expect(page.getByText('FIREBUDDY', { exact: true })).toBeVisible();
+  await expect(page.getByText('DEMO VIEW · NOT LIVE')).toBeVisible();
+  await expect(page.getByText(/ALL SYSTEMS OPERATIONAL|24\/7 MONITORING/)).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Activate SOS emergency alert/i })).toHaveCount(0);
+  await expect(page.getByText('Live GPS Units')).toHaveCount(0);
+  await expect(page.getByText('Verified Demo Markers')).toBeVisible();
+  await expect(page.getByText(/HYDERABAD LIVE MAP/)).toHaveCount(0);
+  await expect(page.getByText(/FIREBASE NOT CONFIGURED — no backend connection is attempted/i)).toBeVisible();
+  await expect(page.getByTestId('connection-status-banner').getByRole('button')).toHaveCount(0);
+});
+
+test('public map preview does not request live route calculations', async ({ page }) => {
+  const routeRequests: string[] = [];
+  page.on('request', request => {
+    if (/functions\/v1\/compute-route|compute-route/.test(request.url())) routeRequests.push(request.url());
+  });
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.locator('aside nav').getByRole('button', { name: 'Map Preview' }).click();
+  await expect(page.getByText(/Base map preview only — no fleet, station, or route feed|Base map only — no incident, station, vehicle, or route data is connected/i)).toBeVisible();
+  expect(routeRequests).toEqual([]);
+});
+
+test('public dashboard does not start automatic NASA FIRMS ingestion', async ({ page }) => {
+  const ingestionRequests: string[] = [];
+  page.on('request', request => {
+    if (/functions\/v1\/fetch-firms-fires|fetch-firms-fires/.test(request.url())) ingestionRequests.push(request.url());
+  });
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await expect(page.getByRole('button', { name: /^SYNC$/ })).toHaveCount(0);
+  await expect(page.getByText(/NASA FIRMS VIIRS — syncing/i)).toHaveCount(0);
+  expect(ingestionRequests).toEqual([]);
+});
+
+test('map interface is labelled as a preview, not live operations', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('navigation').getByRole('button', { name: 'Map Preview' }).click();
+  await expect(page.getByRole('heading', { name: 'MAP PREVIEW' })).toBeVisible();
+  await expect(page.getByText(/Base map preview only — no fleet, station, or route feed|Base map only — no incident, station, vehicle, or route data is connected/i)).toBeVisible();
+  await expect(page.getByText(/LIVE MAP|LIVE GPS|real-time emergency telemetry/i)).toHaveCount(0);
+});
+
+test('fire detection output remains explicitly synthetic', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.locator('aside nav').getByRole('button', { name: 'Fire Detection' }).click();
+  await expect(page.getByText('DEMO ONLY — NO LIVE CAMERA')).toBeVisible();
+  await page.getByRole('button', { name: 'TRIGGER DETECTION' }).click();
+  await expect(page.getByText(/SIMULATION OUTPUT — NOT AN AI ASSESSMENT/)).toBeVisible();
+  await expect(page.getByText(/DEMO EVENT — SIMULATED FIRE SIGNAL/)).toBeVisible();
+  await expect(page.getByText('AI RECOMMENDATION')).toHaveCount(0);
+  await expect(page.getByText('SAFE', { exact: true })).toHaveCount(0);
+});
+
+test('notification center identifies all messages as illustrative', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.getByRole('navigation').getByRole('button', { name: /^Alerts/ }).click();
+  await expect(page.getByRole('heading', { name: 'SAMPLE NOTIFICATIONS' })).toBeVisible();
+  await expect(page.getByText(/Illustrative messages only — no notification or dispatch was sent/i)).toBeVisible();
 });
 
 test('SOS panel remains unavailable in the browser UI', async ({ page }) => {
@@ -31,7 +104,7 @@ test('unknown routes show the not-found page', async ({ page }) => {
 
 test('caller tracking preview never exposes identity or location data', async ({ page }) => {
   await page.goto('/', { waitUntil: 'domcontentloaded' });
-  await page.getByRole('button', { name: 'Caller UI Preview' }).click();
+  await page.getByRole('main').getByRole('button', { name: 'Caller UI Preview' }).click();
   await expect(page.getByRole('heading', { name: 'Caller tracking is unavailable' })).toBeVisible();
   await expect(page.getByText(/does not collect, display, or process caller identities/i)).toBeVisible();
   await expect(page.getByText('CALLER IDENTIFICATION')).toHaveCount(0);

@@ -14,10 +14,11 @@ export function NotificationCenter() {
   return (
     <div className="flex flex-col h-full">
       <div className="flex items-center justify-between p-4 border-b border-border">
-        <h2 className="text-sm font-bold tracking-tight">NOTIFICATIONS</h2>
-        <span className="text-xs font-mono text-muted-foreground">{mockNotifications.filter(n => !n.read).length} unread</span>
+        <h2 className="text-sm font-bold tracking-tight">SAMPLE NOTIFICATIONS</h2>
+        <span className="text-xs font-mono text-muted-foreground">{mockNotifications.filter(n => !n.read).length} sample unread</span>
       </div>
 
+      <p className="px-4 py-2 text-[10px] font-mono text-muted-foreground">Illustrative messages only — no notification or dispatch was sent.</p>
       <div className="flex-1 overflow-y-auto divide-y divide-border">
         {mockNotifications.map((n, i) => {
           const config = typeConfig[n.type];

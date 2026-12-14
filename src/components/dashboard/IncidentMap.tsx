@@ -3,17 +3,16 @@ import { motion } from 'framer-motion';
 import { getCityConfig } from '@/data/mockData';
 import type { Incident } from '@/data/mockData';
 import { useIncidents } from '@/hooks/useIncidents';
-import { useVehicles } from '@/hooks/useVehicles';
-import type { LiveVehicle } from '@/integrations/firebase/vehicles';
 import { StatusBadge } from './StatusBadge';
 import { Loader2, AlertTriangle } from 'lucide-react';
 import { isGoogleMapsConfigured } from '@/lib/googleMaps';
 import { LiveGoogleMap } from './LiveGoogleMap';
+import { hasVerifiedCoordinates } from '@/lib/locationVerification';
 
-function getMapBounds(incidents: Incident[], vehicles: { lat: number; lng: number }[]) {
-  const verifiedIncidents = incidents.filter(i => i.locationVerified !== false && Number.isFinite(i.location.lat) && Number.isFinite(i.location.lng));
-  const allLats = [...verifiedIncidents.map(i => i.location.lat), ...vehicles.map(v => v.lat)];
-  const allLngs = [...verifiedIncidents.map(i => i.location.lng), ...vehicles.map(v => v.lng)];
+function getMapBounds(incidents: Incident[]) {
+  const verifiedIncidents = incidents.filter(hasVerifiedCoordinates);
+  const allLats = verifiedIncidents.map(i => i.location.lat);
+  const allLngs = verifiedIncidents.map(i => i.location.lng);
   if (allLats.length === 0) return { minLat: 0, maxLat: 1, minLng: 0, maxLng: 1 };
   const pad = 0.02;
   return {
@@ -31,29 +30,17 @@ const severityColors: Record<string, string> = {
   low: 'bg-info',
 };
 
-const vehicleIcons: Record<string, string> = {
-  fire_engine: '🚒',
-  ambulance: '🚑',
-  police: '🚓',
-};
-
-/** Real Google Maps view when a browser map key is configured, tactical grid otherwise. */
+/** Static map preview only; no incident, fleet, station, or route data is connected. */
 export function IncidentMap({ onSelectIncident }: { onSelectIncident?: (id: string) => void }) {
-  if (isGoogleMapsConfigured) return <LiveGoogleMap onSelectIncident={onSelectIncident} />;
+  if (isGoogleMapsConfigured) return <LiveGoogleMap />;
   return <TacticalMap onSelectIncident={onSelectIncident} />;
 }
 
 function TacticalMap({ onSelectIncident }: { onSelectIncident?: (id: string) => void }) {
   const { incidents, loading, error } = useIncidents();
-  const { vehicles: allVehicles } = useVehicles();
-  // Only vehicles with a real reported GPS fix are plotted.
-  const vehicles = useMemo(
-    () => allVehicles.filter((v): v is LiveVehicle & { location: { lat: number; lng: number } } => !!v.location),
-    [allVehicles]
-  );
+  const verifiedIncidents = useMemo(() => incidents.filter(hasVerifiedCoordinates), [incidents]);
   const cityConfig = getCityConfig();
-  const points = useMemo(() => vehicles.map(v => v.location), [vehicles]);
-  const bounds = useMemo(() => getMapBounds(incidents, points), [incidents, points]);
+  const bounds = useMemo(() => getMapBounds(incidents), [incidents]);
 
   function toPercent(lat: number, lng: number) {
     const x = ((lng - bounds.minLng) / (bounds.maxLng - bounds.minLng)) * 100;
@@ -99,7 +86,7 @@ function TacticalMap({ onSelectIncident }: { onSelectIncident?: (id: string) => 
         <line x1="10%" y1="65%" x2="90%" y2="65%" stroke="hsl(var(--muted-foreground))" strokeWidth="1.5" />
       </svg>
 
-      {incidents.filter(inc => inc.locationVerified !== false && Number.isFinite(inc.location.lat) && Number.isFinite(inc.location.lng)).map((inc) => {
+      {verifiedIncidents.map((inc) => {
         const pos = toPercent(inc.location.lat, inc.location.lng);
         return (
           <motion.button
@@ -108,6 +95,7 @@ function TacticalMap({ onSelectIncident }: { onSelectIncident?: (id: string) => 
             animate={{ scale: 1 }}
             className="absolute z-10 group"
             style={{ left: `${pos.x}%`, top: `${pos.y}%`, transform: 'translate(-50%, -50%)' }}
+            aria-label={`Open sample incident ${inc.id}, severity ${inc.severity}`}
             onClick={() => onSelectIncident?.(inc.id)}
           >
             {inc.severity === 'critical' && (
@@ -131,30 +119,10 @@ function TacticalMap({ onSelectIncident }: { onSelectIncident?: (id: string) => 
         );
       })}
 
-      {vehicles.filter(v => v.status !== 'resolved').map((v) => {
-        const pos = toPercent(v.location.lat, v.location.lng);
-        return (
-          <motion.div
-            key={v.id}
-            initial={{ scale: 0, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ delay: 0.3 }}
-            className="absolute z-10 group"
-            style={{ left: `${pos.x}%`, top: `${pos.y}%`, transform: 'translate(-50%, -50%)' }}
-          >
-            <span className="text-lg drop-shadow-lg cursor-default">{vehicleIcons[v.type]}</span>
-            <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-1 hidden group-hover:block z-20">
-              <div className="bg-card border border-border rounded px-2 py-1 shadow-xl">
-                <p className="text-[10px] font-mono font-bold text-foreground">{v.callsign}</p>
-                {v.speedKmh !== null && <p className="text-[10px] text-success">{v.speedKmh} km/h</p>}
-              </div>
-            </div>
-          </motion.div>
-        );
-      })}
+
 
       <div className="absolute bottom-3 right-3 bg-card/90 backdrop-blur border border-border rounded-lg p-3">
-        <p className="text-[10px] font-mono text-muted-foreground mb-2 uppercase tracking-wider">Legend</p>
+        <p className="text-[10px] font-mono text-muted-foreground mb-2 uppercase tracking-wider">Sample incident legend</p>
         <div className="space-y-1.5">
           {Object.entries(severityColors).map(([label, color]) => (
             <div key={label} className="flex items-center gap-2">
@@ -162,17 +130,14 @@ function TacticalMap({ onSelectIncident }: { onSelectIncident?: (id: string) => 
               <span className="text-[10px] text-muted-foreground capitalize">{label}</span>
             </div>
           ))}
-          {Object.entries(vehicleIcons).map(([type, icon]) => (
-            <div key={type} className="flex items-center gap-2">
-              <span className="text-xs">{icon}</span>
-              <span className="text-[10px] text-muted-foreground capitalize">{type.replace('_', ' ')}</span>
-            </div>
-          ))}
+
         </div>
       </div>
 
       <div className="absolute top-3 left-3 bg-card/90 backdrop-blur border border-border rounded-lg px-3 py-2">
-        <p className="text-[10px] font-mono text-success">{cityConfig.name.toUpperCase()} SECTOR</p>
+        <p className="text-[10px] font-mono text-success">MAP PREVIEW · {cityConfig.name.toUpperCase()}</p>
+        <p className="text-[9px] font-mono text-muted-foreground">Base map preview only — no fleet, station, or route feed.</p>
+        <p className="text-[9px] font-mono text-muted-foreground">{verifiedIncidents.length} explicitly verified incident markers.</p>
         <p className="text-[10px] font-mono text-muted-foreground">{cityConfig.center.lat.toFixed(1)}°N {cityConfig.center.lng.toFixed(1)}°E</p>
       </div>
     </div>

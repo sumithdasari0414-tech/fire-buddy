@@ -6,6 +6,7 @@
 import { GeoPoint, Timestamp, doc, getDoc, serverTimestamp, setDoc } from 'firebase/firestore';
 import { invokeStaffFunction } from '@/integrations/supabase/invokeStaffFunction';
 import { db, isFirebaseConfigured } from './client';
+import { assertOperationalWritesUnavailable } from './demoSafety';
 
 export interface FirmsDetection {
   firmsId: string;
@@ -51,6 +52,7 @@ export async function fetchFirmsDetections(days = 1): Promise<FirmsFetchResult> 
  * so responder lifecycle changes are never overwritten by a later poll.
  */
 export async function storeDetections(detections: FirmsDetection[]): Promise<{ created: number; skipped: number }> {
+  assertOperationalWritesUnavailable();
   if (!isFirebaseConfigured) throw new Error('Firebase is not configured');
   let created = 0;
   let skipped = 0;
@@ -90,6 +92,7 @@ export async function storeDetections(detections: FirmsDetection[]): Promise<{ c
 
 /** Fetch + store in one call. */
 export async function ingestFirmsDetections(days = 1) {
+  assertOperationalWritesUnavailable();
   const { detections, warnings, fetchedAt } = await fetchFirmsDetections(days);
   const { created, skipped } = await storeDetections(detections);
   return { detections, warnings, fetchedAt, created, skipped };

@@ -4,6 +4,7 @@
 // Lovable connector gateway. The API key never reaches the browser.
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { authorizeStaff } from '../_shared/firebaseAuth.ts';
+import { EDGE_FUNCTION_POLICIES } from '../_shared/edgeFunctionPolicy.ts';
 
 const GATEWAY_URL = 'https://connector-gateway.lovable.dev/google_maps';
 
@@ -22,7 +23,7 @@ function parsePoint(raw: unknown): LatLng | null {
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
-  const authorization = await authorizeStaff(req, 'compute-route', undefined, 30);
+  const authorization = await authorizeStaff(req, 'compute-route', EDGE_FUNCTION_POLICIES['compute-route'].allowedRoles, EDGE_FUNCTION_POLICIES['compute-route'].maxPerMinute);
   if (authorization.response) return authorization.response;
 
   const json = (body: unknown, status = 200) =>

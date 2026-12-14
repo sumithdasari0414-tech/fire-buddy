@@ -22,7 +22,6 @@ const StaffAccessPanel = lazy(() => import('@/components/dashboard/StaffAccessPa
 import { LanguageSelector } from '@/components/LanguageSelector';
 import { ConnectionStatusBanner } from '@/components/dashboard/ConnectionStatusBanner';
 import { DemoModeBanner } from '@/components/dashboard/DemoModeBanner';
-import { FirmsStatusBar } from '@/components/dashboard/FirmsStatusBar';
 import { setCurrentCity, getCurrentCity, CityKey } from '@/data/mockData';
 
 const Index = () => {
@@ -107,7 +106,6 @@ const Index = () => {
         <DemoModeBanner />
         <div className="flex justify-end px-4 py-1.5 border-b border-border"><LanguageSelector /></div>
         <ConnectionStatusBanner />
-        <FirmsStatusBar />
         <div className="flex-1 overflow-hidden">
           <Suspense fallback={<div className="flex h-full items-center justify-center text-xs text-muted-foreground" role="status">Loading demo panel…</div>}>
             {renderContent()}

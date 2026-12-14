@@ -1,12 +1,11 @@
 import { motion } from 'framer-motion';
 import { getNotifications, getCityConfig } from '@/data/mockData';
-import { useVehicles } from '@/hooks/useVehicles';
 import { useIncidents } from '@/hooks/useIncidents';
 import { IncidentsLoading, IncidentsError, IncidentsEmpty } from './IncidentsDataState';
 import { StatusBadge } from './StatusBadge';
+import { hasVerifiedCoordinates } from '@/lib/locationVerification';
 import { IncidentMap } from './IncidentMap';
-import { SosEmergencyButton } from './SosEmergencyButton';
-import { Flame, Truck, Bell, Shield, Phone, MapPin, Activity, Zap, Camera, Building, FileText, Navigation } from 'lucide-react';
+import { Flame, Truck, Bell, Shield, Phone, MapPin, Activity, Camera, Building, FileText, Navigation } from 'lucide-react';
 
 function StatCard({ icon: Icon, label, value, sub, variant }: {
   icon: React.ElementType; label: string; value: string | number; sub: string;
@@ -37,12 +36,11 @@ export function CommandOverview({ onSelectIncident, onNavigate }: {
   onNavigate: (tab: string) => void;
 }) {
   const { incidents, loading: incidentsLoading, error: incidentsError, reload: reloadIncidents } = useIncidents();
-  const { vehicles, error: vehiclesError } = useVehicles();
   const notifications = getNotifications();
   const cityConfig = getCityConfig();
 
   const activeIncidents = incidents.filter(i => i.status !== 'resolved').length;
-  const deployedVehicles = vehicles.filter(v => v.status === 'dispatched' || v.status === 'en_route' || v.status === 'arrived').length;
+  const verifiedSeverityCount = incidents.filter(i => i.status !== 'resolved' && i.severityVerified !== false).length;
   const unreadAlerts = notifications.filter(n => !n.read).length;
 
   return (
@@ -51,27 +49,23 @@ export function CommandOverview({ onSelectIncident, onNavigate }: {
         <div>
           <h1 className="text-lg font-bold tracking-tight flex items-center gap-2">
             <Flame className="w-5 h-5 text-primary" />
-            FIREWATCH — {cityConfig.name.toUpperCase()} COMMAND
+            FIREBUDDY — {cityConfig.name.toUpperCase()} DEMO VIEW
           </h1>
           <p className="text-xs text-muted-foreground font-mono mt-0.5">
-            {new Date().toLocaleString()} — {cityConfig.state.toUpperCase()} · ALL SYSTEMS OPERATIONAL
+            {new Date().toLocaleString()} — {cityConfig.state.toUpperCase()} · DEMONSTRATION DATA ONLY
           </p>
         </div>
         <div className="flex items-center gap-3">
-          <SosEmergencyButton />
-          <StatusBadge variant="critical" pulse>LIVE</StatusBadge>
-          <div className="hidden sm:flex items-center gap-1 px-2 py-1 bg-success/10 rounded text-[10px] font-mono text-success">
-            <Zap className="w-3 h-3" /> 24/7 MONITORING
-          </div>
+          <span className="rounded border border-amber-500/40 bg-amber-500/10 px-2 py-1 text-[10px] font-mono font-semibold text-amber-300">DEMO VIEW · NOT LIVE</span>
         </div>
       </div>
 
       <div className="p-4 space-y-4">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <StatCard icon={Flame} label="Active Incidents" value={incidentsLoading ? '…' : incidentsError ? '!' : activeIncidents} sub={incidentsError ? 'Data unavailable' : `${incidents.length} total today`} variant="critical" />
-          <StatCard icon={Truck} label="Deployed Units" value={vehiclesError ? '!' : deployedVehicles} sub={vehiclesError ? 'Fleet feed unavailable' : `${vehicles.length} registered units`} variant="warning" />
-          <StatCard icon={Bell} label="Unread Alerts" value={unreadAlerts} sub={`${notifications.length} total`} variant="info" />
-          <StatCard icon={Shield} label="Live GPS Units" value={vehicles.filter(v => v.location).length} sub="Reporting real position" variant="success" />
+          <StatCard icon={Flame} label="Sample Incidents" value={incidentsLoading ? '…' : incidentsError ? '!' : activeIncidents} sub={incidentsError ? 'Demo feed unavailable' : `${verifiedSeverityCount} with verified severity · demo only`} variant="critical" />
+          <StatCard icon={Truck} label="Fleet Feed" value="OFF" sub="No vehicle feed is connected" variant="warning" />
+          <StatCard icon={Bell} label="Sample Alerts" value={unreadAlerts} sub={`${notifications.length} illustrative items`} variant="info" />
+          <StatCard icon={Shield} label="Verified Demo Markers" value={incidents.filter(hasVerifiedCoordinates).length} sub="No responder or station markers" variant="success" />
         </div>
 
         <div className="rounded-lg border border-border overflow-hidden" style={{ height: '340px' }}>
@@ -81,11 +75,11 @@ export function CommandOverview({ onSelectIncident, onNavigate }: {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           {[
             { icon: Camera, label: 'Fire Detection', tab: 'detection' },
-            { icon: MapPin, label: 'Live Map', tab: 'map' },
+            { icon: MapPin, label: 'Map Preview', tab: 'map' },
             { icon: Navigation, label: 'Location Intel', tab: 'location' },
             { icon: Building, label: 'Fire Stations', tab: 'stations' },
-            { icon: Truck, label: 'Fleet Status', tab: 'vehicles' },
-            { icon: Phone, label: 'Caller Tracking', tab: 'callers' },
+            { icon: Truck, label: 'Fleet Preview', tab: 'vehicles' },
+            { icon: Phone, label: 'Caller UI Preview', tab: 'callers' },
             { icon: FileText, label: 'Incident Logs', tab: 'history' },
             { icon: Activity, label: 'Safety Guide', tab: 'safety' },
           ].map(action => (
@@ -101,14 +95,14 @@ export function CommandOverview({ onSelectIncident, onNavigate }: {
         </div>
 
         <div>
-          <h3 className="text-xs font-mono font-bold text-muted-foreground uppercase tracking-wider mb-2">Priority Incidents</h3>
+          <h3 className="text-xs font-mono font-bold text-muted-foreground uppercase tracking-wider mb-2">Sample Priority Incidents</h3>
           <div className="space-y-2">
             {incidentsLoading && <div className="rounded-lg border border-border bg-secondary"><IncidentsLoading /></div>}
             {incidentsError && <div className="rounded-lg border border-border bg-secondary"><IncidentsError error={incidentsError} onRetry={reloadIncidents} /></div>}
             {!incidentsLoading && !incidentsError && incidents.length === 0 && (
               <div className="rounded-lg border border-border bg-secondary"><IncidentsEmpty /></div>
             )}
-            {incidents.filter(i => i.severity === 'critical' || i.severity === 'high').map(inc => (
+            {incidents.filter(i => i.severityVerified !== false && (i.severity === 'critical' || i.severity === 'high')).map(inc => (
               <button
                 key={inc.id}
                 onClick={() => { onSelectIncident(inc.id); onNavigate('incidents'); }}
@@ -119,8 +113,8 @@ export function CommandOverview({ onSelectIncident, onNavigate }: {
                     {inc.severity}
                   </StatusBadge>
                   <div>
-                    <p className="text-sm font-medium">{inc.id} — {inc.location.street}</p>
-                    <p className="text-[11px] text-muted-foreground">{inc.reportedAt} · Spread: {inc.spreadPrediction} · Humans: {inc.humansDetected}</p>
+                    <p className="text-sm font-medium">{inc.id} — {hasVerifiedCoordinates(inc) ? inc.location.street : 'Location unverified'}</p>
+                    <p className="text-[11px] text-muted-foreground">{inc.reportedAt} · Sample severity: {inc.severity}</p>
                   </div>
                 </div>
               </button>
