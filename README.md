@@ -12,6 +12,7 @@ FireBuddy is a web application prototype for fire-incident information and relat
 - Caller tracking, dispatch actions, fleet/GPS tracking, emergency-response recommendations, personal contact collection and staff administration are disabled in the public demo.
 - Firebase and Supabase backends are disabled unless an owner-controlled staging build explicitly opts in.
 - Client-side writes for incident lifecycle, dispatch, responder telemetry, station alerts, nearby-facility caching and personal emergency contacts are hard-disabled in this prototype, even when Firebase is configured. The incident lifecycle is read-only.
+- Incident dashboard reads now pass through a typed repository boundary. Its active adapter intentionally returns unavailable until a bounded, privacy-minimized trusted incident-feed endpoint is implemented and tested; the browser does not fall back to direct Firestore reads.
 - Incident records are not persisted in application-managed browser local storage; legacy cached incident data is cleared and provider errors are sanitized.
 - Hosted staging, provider configuration, backup restoration, monitoring/alert routing and operational acceptance have not been completed.
 - See [the Phase A–E release tracker](docs/PHASES_A_E_RELEASE_TRACKER.md) and [release-readiness assessment](docs/RELEASE_READINESS_2026-12-04.md) for evidence and blockers.
