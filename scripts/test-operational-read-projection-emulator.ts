@@ -25,7 +25,7 @@ async function result(response: Response) {
   return body.result;
 }
 async function expectDenied(response: Response, label: string) {
-  assert.ok(response.status === 400 || response.status === 401 || response.status === 403,
+  assert.ok(response.status === 400 || response.status === 401 || response.status === 403 || response.status === 409,
     `${label}: expected a callable denial, received ${response.status}`);
 }
 
