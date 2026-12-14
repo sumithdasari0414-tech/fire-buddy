@@ -471,10 +471,9 @@ export const reviewDuplicateCandidate = onCall(
 
 
 /**
- * Public citizen SOS intake. The caller may be anonymous Firebase Auth,
- * but identity is always derived from callable auth context. The source is
- * fixed server-side; clients cannot select a trusted detection source.
- * Writes incident, idempotency receipt and audit record atomically.
+ * Citizen SOS intake requires a non-anonymous Firebase Auth identity.
+ * Identity is derived from callable auth context; the source is fixed
+ * server-side. Incident, idempotency receipt and audit record are atomic.
  */
 const citizenIncidentIntake = new IncidentIntakeService(
   new FirebaseAdminCommandTransactionRunner(getFirestore(app)),
@@ -488,8 +487,8 @@ export const submitCitizenSos = onCall(
     enforceAppCheck: shouldEnforceAppCheck(process.env),
   },
   async (request) => {
-    if (!request.auth?.uid) {
-      throw new HttpsError('unauthenticated', 'A signed-in citizen session is required.');
+    if (!request.auth?.uid || request.auth.token.firebase?.sign_in_provider === 'anonymous') {
+      throw new HttpsError('unauthenticated', 'A non-anonymous signed-in citizen session is required.');
     }
     const data = request.data as Record<string, unknown> | null;
     if (!data || typeof data !== 'object' || Array.isArray(data) ||
