@@ -7,6 +7,8 @@
  * non-operational pilot. It never contacts an emergency provider.
  */
 
+import { parseCanonicalStaffMembership } from './staffMembership';
+
 export type CommandRole = 'viewer' | 'responder' | 'dispatcher' | 'admin';
 export interface VerifiedCommandActor {
   readonly uid: string;
@@ -78,6 +80,7 @@ export class TransactionalOperationalCommands {
     action: 'verify' | 'assign' | 'contain' | 'close' | 'reopen' | 'classify';
     reason: string;
     targetStationId?: string;
+    assigneeUid?: string;
     severity?: 'low' | 'medium' | 'high' | 'critical';
     severityProvenance?: 'qualified-review' | 'external-provider' | 'unverified-report';
     evidenceReference?: string;
@@ -98,7 +101,7 @@ export class TransactionalOperationalCommands {
       return { ok: false, code: 'permission-denied' };
     }
     if (input.action === 'assign' &&
-        (!safeId(input.targetStationId) ||
+        (!safeId(input.targetStationId) || !safeId(input.assigneeUid) ||
          (input.actor.role !== 'admin' && !input.actor.stationIds.includes(input.targetStationId)))) {
       return { ok: false, code: 'permission-denied' };
     }
@@ -122,6 +125,16 @@ export class TransactionalOperationalCommands {
         if (!targetStation || targetStation.organizationId !== current.organizationId) {
           return { ok: false, code: 'permission-denied' } as const;
         }
+        const membershipDocument = await tx.get(
+          `organizations/${current.organizationId}/staff/${input.assigneeUid}`,
+        );
+        const membership = parseCanonicalStaffMembership(input.assigneeUid!, membershipDocument);
+        if (!membership.valid || membership.membership.organizationId !== current.organizationId ||
+            membership.membership.status !== 'active' ||
+            !membership.membership.stationIds.includes(input.targetStationId!) ||
+            !['responder', 'dispatcher', 'admin'].includes(membership.membership.role)) {
+          return { ok: false, code: 'permission-denied' } as const;
+        }
       }
 
       const eventId = this.createEventId();
@@ -143,7 +156,10 @@ export class TransactionalOperationalCommands {
           return { ok: false, code: 'permission-denied' } as const;
         }
         patch.status = status;
-        if (input.action === 'assign') patch.stationId = input.targetStationId;
+        if (input.action === 'assign') {
+          patch.stationId = input.targetStationId;
+          patch.assignedToUid = input.assigneeUid;
+        }
       }
 
       const resultingVersion = input.expectedVersion + 1;
@@ -155,6 +171,7 @@ export class TransactionalOperationalCommands {
         toStatus: patch.status ?? current.status ?? null,
         severity: patch.severity ?? current.severity ?? null,
         severityProvenance: patch.severityProvenance ?? current.severityProvenance ?? null,
+        assignedToUid: patch.assignedToUid ?? current.assignedToUid ?? null,
         actorUid: input.actor.uid, reason: input.reason.trim(),
         resultingVersion, occurredAt: now,
       });

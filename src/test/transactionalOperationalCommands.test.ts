@@ -58,6 +58,42 @@ describe('transactional operational command boundary', () => {
     })).toEqual({ ok: false, code: 'permission-denied' });
   });
 
+  it('assigns only to an active staff member of the target organisation and station', async () => {
+    const records = new Map<string, Record<string, unknown>>([
+      ['incidents/inc-assign', { organizationId: 'org-1', stationId: 'station-1', status: 'verified', version: 1, provenance: 'verified-backend' }],
+      ['stations/station-1', { organizationId: 'org-1' }],
+      ['organizations/org-1/staff/responder-1', {
+        uid: 'responder-1', organizationId: 'org-1', role: 'responder',
+        status: 'active', stationIds: ['station-1'],
+      }],
+    ]);
+    const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => 'event-id-000000000001');
+    const result = await service.executeIncidentCommand({
+      actor, incidentId: 'inc-assign', expectedVersion: 1, action: 'assign',
+      reason: 'Assign to verified station responder', targetStationId: 'station-1',
+      assigneeUid: 'responder-1',
+    });
+    expect(result).toMatchObject({ ok: true, version: 2 });
+    expect(records.get('incidents/inc-assign')?.assignedToUid).toBe('responder-1');
+  });
+
+  it('rejects inactive or wrong-station assignment targets', async () => {
+    const records = new Map<string, Record<string, unknown>>([
+      ['incidents/inc-assign', { organizationId: 'org-1', stationId: 'station-1', status: 'verified', version: 1, provenance: 'verified-backend' }],
+      ['stations/station-1', { organizationId: 'org-1' }],
+      ['organizations/org-1/staff/responder-1', {
+        uid: 'responder-1', organizationId: 'org-1', role: 'responder',
+        status: 'suspended', stationIds: ['station-1'],
+      }],
+    ]);
+    const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => 'event-id-000000000001');
+    expect(await service.executeIncidentCommand({
+      actor, incidentId: 'inc-assign', expectedVersion: 1, action: 'assign',
+      reason: 'Assign to verified station responder', targetStationId: 'station-1',
+      assigneeUid: 'responder-1',
+    })).toEqual({ ok: false, code: 'permission-denied' });
+  });
+
   it('enforces dispatch version coupling and idempotent replay', async () => {
     const records = new Map<string, Record<string, unknown>>([
       ['incidents/inc-1', { organizationId: 'org-1', stationId: 'station-1', status: 'verified', version: 3, provenance: 'verified-backend' }],

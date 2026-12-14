@@ -12,22 +12,28 @@ export class FirebaseAdminCommandTransactionRunner implements CommandTransaction
     return this.firestore.runTransaction(async (transaction) => {
       const port: CommandTransaction = {
         get: async (path) => {
-          const [collection, id, extra] = path.split('/');
-          if (!collection || !id || extra) throw new Error('Invalid document path.');
-          const snapshot = await transaction.get(this.firestore.collection(collection).doc(id));
+          const segments = path.split('/');
+          if (segments.length < 2 || segments.length % 2 !== 0 || segments.some((segment) => !segment)) {
+            throw new Error('Invalid document path.');
+          }
+          const snapshot = await transaction.get(this.firestore.doc(path));
           if (!snapshot.exists) return null;
           const data = snapshot.data() as DocumentData | undefined;
           return data && typeof data === 'object' ? data as Record<string, unknown> : null;
         },
         create: (path, value) => {
-          const [collection, id, extra] = path.split('/');
-          if (!collection || !id || extra) throw new Error('Invalid document path.');
-          transaction.create(this.firestore.collection(collection).doc(id), value as DocumentData);
+          const segments = path.split('/');
+          if (segments.length < 2 || segments.length % 2 !== 0 || segments.some((segment) => !segment)) {
+            throw new Error('Invalid document path.');
+          }
+          transaction.create(this.firestore.doc(path), value as DocumentData);
         },
         update: (path, patch) => {
-          const [collection, id, extra] = path.split('/');
-          if (!collection || !id || extra) throw new Error('Invalid document path.');
-          transaction.update(this.firestore.collection(collection).doc(id), patch as DocumentData);
+          const segments = path.split('/');
+          if (segments.length < 2 || segments.length % 2 !== 0 || segments.some((segment) => !segment)) {
+            throw new Error('Invalid document path.');
+          }
+          transaction.update(this.firestore.doc(path), patch as DocumentData);
         },
       };
       return work(port);
