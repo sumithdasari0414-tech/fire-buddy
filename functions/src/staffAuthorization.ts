@@ -37,7 +37,8 @@ export interface CanonicalStaffMembership {
   role: BackendStaffRole;
   status: 'active' | 'suspended' | 'revoked';
   stationIds: readonly string[];
-  capabilities: readonly DepartmentCapabilityGrant[];
+  /** Parsed legacy-compatible membership always normalizes this to []; optional for typed legacy fixtures. */
+  capabilities?: readonly DepartmentCapabilityGrant[];
 }
 
 export interface OperationalResourceScope {
