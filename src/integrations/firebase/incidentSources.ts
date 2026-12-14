@@ -34,6 +34,7 @@ export async function getAuthorizedIncidentSources(
     const callable = httpsCallable<{ incidentId: string }, unknown>(
       getFunctions(firebaseApp, 'us-central1'),
       'getAuthorizedIncidentSources',
+      { timeout: 10_000 },
     );
     const response = await callable({ incidentId });
     return parsePublicIncidentSourcesResponse(response.data, incidentId);

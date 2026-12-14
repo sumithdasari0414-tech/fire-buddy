@@ -30,6 +30,7 @@ export async function getAuthorizedStationSummary(stationId: string): Promise<Pu
     const callable = httpsCallable<{ stationId: string }, unknown>(
       getFunctions(firebaseApp, 'us-central1'),
       'getAuthorizedStationSummary',
+      { timeout: 10_000 },
     );
     const response = await callable({ stationId });
     return parsePublicStationSummary(response.data, stationId);

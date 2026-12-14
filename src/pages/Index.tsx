@@ -2,6 +2,7 @@ import { lazy, Suspense, useState, useCallback } from 'react';
 import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar';
 import { CitySelector } from '@/components/dashboard/CitySelector';
 const CommandOverview = lazy(() => import('@/components/dashboard/CommandOverview').then(m => ({ default: m.CommandOverview })));
+const DuplicateReviewPanel = lazy(() => import('@/components/dashboard/DuplicateReviewPanel').then(m => ({ default: m.DuplicateReviewPanel })));
 const BuildingRiskPanel = lazy(() => import('@/components/dashboard/BuildingRiskPanel').then(m => ({ default: m.BuildingRiskPanel })));
 const IncidentPanel = lazy(() => import('@/components/dashboard/IncidentPanel').then(m => ({ default: m.IncidentPanel })));
 const IncidentMap = lazy(() => import('@/components/dashboard/IncidentMap').then(m => ({ default: m.IncidentMap })));
@@ -43,6 +44,7 @@ const Index = () => {
     switch (activeTab) {
       case 'overview': return <CommandOverview key={refreshKey} onSelectIncident={setSelectedIncident} onNavigate={setActiveTab} />;
       case 'building-risk': return <BuildingRiskPanel />;
+      case 'duplicate-review': return <DuplicateReviewPanel />;
       case 'sos': return <SosAlertsPanel />;
       case 'detection': return <FireDetectionPanel demoMode />;
       case 'incidents': return <IncidentPanel key={refreshKey} selectedId={selectedIncident} onSelect={setSelectedIncident} />;

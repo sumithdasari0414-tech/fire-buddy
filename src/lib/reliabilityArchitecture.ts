@@ -52,14 +52,51 @@ export function isDataFresh(
   maxAgeMs = 5 * 60 * 1000,
 ): boolean {
   if (indicator.provenance === "unavailable-or-stale" || !indicator.observedAt) return false;
+  if (!Number.isFinite(now) || !Number.isFinite(maxAgeMs) || maxAgeMs <= 0) return false;
   const observedAt = Date.parse(indicator.observedAt);
-  return Number.isFinite(observedAt) && observedAt <= now && now - observedAt <= maxAgeMs;
+  if (!Number.isFinite(observedAt) || observedAt > now || now - observedAt > maxAgeMs) return false;
+  if (indicator.receivedAt !== undefined) {
+    const receivedAt = Date.parse(indicator.receivedAt);
+    if (!Number.isFinite(receivedAt) || receivedAt > now || receivedAt < observedAt) return false;
+  }
+  return true;
+}
+
+/** Timeout wrapper for an adapter request; aborts cooperative transports and rejects regardless. */
+export class RequestTimeoutError extends Error {
+  readonly code = "TIMEOUT" as const;
+  constructor() {
+    super("The request exceeded its configured time limit.");
+    this.name = "RequestTimeoutError";
+  }
+}
+
+export async function withRequestTimeout<T>(
+  operation: (signal: AbortSignal) => Promise<T>,
+  timeoutMs = 10_000,
+): Promise<T> {
+  if (!Number.isFinite(timeoutMs) || timeoutMs < 1 || timeoutMs > 120_000) {
+    throw new RangeError("timeoutMs must be between 1 and 120000 milliseconds.");
+  }
+  const controller = new AbortController();
+  let timeoutHandle: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timeoutHandle = setTimeout(() => {
+      controller.abort();
+      reject(new RequestTimeoutError());
+    }, timeoutMs);
+  });
+  try {
+    return await Promise.race([operation(controller.signal), timeout]);
+  } finally {
+    if (timeoutHandle !== undefined) clearTimeout(timeoutHandle);
+  }
 }
 
 export const RELIABILITY_CAPABILITIES = Object.freeze({
   standardizedErrorsDefined: true,
   retryPolicyDefined: true,
-  timeoutEnforcementImplemented: false,
+  timeoutEnforcementImplemented: true,
   healthChecksConnected: false,
   backupAndRestoreVerified: false,
   reconciliationWorkerImplemented: false,

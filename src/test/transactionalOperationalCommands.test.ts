@@ -135,6 +135,68 @@ describe('transactional operational command boundary', () => {
     expect(records.get('dispatches/disp-1')?.status).toBe('approved');
   });
 
+  it('creates a scoped duplicate candidate without changing either incident', async () => {
+    const records = new Map<string, Record<string, unknown>>([
+      ['incidents/inc-a', { organizationId: 'org-1', stationId: 'station-1', category: 'smoke', occurredAt: '2026-12-14T10:00:00.000Z', status: 'reported', version: 1, provenance: 'verified-backend' }],
+      ['incidents/inc-b', { organizationId: 'org-1', stationId: 'station-1', category: 'smoke', occurredAt: '2026-12-14T10:10:00.000Z', status: 'reported', version: 1, provenance: 'verified-backend' }],
+    ]);
+    const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => 'event-id-000000000001');
+    const result = await service.createDuplicateCandidate({ actor, firstIncidentId: 'inc-a', secondIncidentId: 'inc-b' });
+    expect(result).toMatchObject({ ok: true, version: 1 });
+    if (!result.ok) throw new Error('expected candidate creation');
+    expect(records.get('incidents/inc-a')?.status).toBe('reported');
+    expect(records.get('incidents/inc-b')?.status).toBe('reported');
+    expect(records.get(`duplicateCandidates/${result.id}`)?.status).toBe('pending-review');
+    expect(await service.createDuplicateCandidate({ actor, firstIncidentId: 'inc-a', secondIncidentId: 'inc-b' }))
+      .toEqual({ ok: false, code: 'conflict' });
+  });
+
+  it('records a dispatcher decision and leaves incident states unchanged', async () => {
+    const candidateId = 'dup-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    const records = new Map<string, Record<string, unknown>>([
+      [`duplicateCandidates/${candidateId}`, { organizationId: 'org-1', stationId: 'station-1', status: 'pending-review' }],
+      ['incidents/inc-a', { status: 'reported', version: 1 }],
+      ['incidents/inc-b', { status: 'reported', version: 1 }],
+    ]);
+    const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => 'event-id-000000000002');
+    const result = await service.reviewDuplicateCandidate({
+      actor, candidateId, decision: 'confirmed-duplicate', reason: 'Reviewed source reports side by side',
+    });
+    expect(result).toMatchObject({ ok: true, version: 2 });
+    expect(records.get(`duplicateCandidates/${candidateId}`)?.status).toBe('confirmed-duplicate');
+    expect(records.get('incidents/inc-a')?.status).toBe('reported');
+    expect(records.get('incidents/inc-b')?.status).toBe('reported');
+    expect([...records.keys()].some((key) => key.startsWith('duplicateReviews/'))).toBe(true);
+  });
+
+
+  it('rejects duplicate review reasons containing contact details or links', async () => {
+    const candidateId = 'dup-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    const records = new Map<string, Record<string, unknown>>([
+      [`duplicateCandidates/${candidateId}`, { organizationId: 'org-1', stationId: 'station-1', status: 'pending-review' }],
+    ]);
+    const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => 'event-id-000000000004');
+    expect(await service.reviewDuplicateCandidate({
+      actor, candidateId, decision: 'deferred', reason: 'Contact person at person@example.org',
+    })).toEqual({ ok: false, code: 'invalid-command' });
+    expect(await service.reviewDuplicateCandidate({
+      actor, candidateId, decision: 'deferred', reason: 'Call +1 555 123 4567 now',
+    })).toEqual({ ok: false, code: 'invalid-command' });
+    expect(await service.reviewDuplicateCandidate({
+      actor, candidateId, decision: 'deferred', reason: 'See https://example.org/report',
+    })).toEqual({ ok: false, code: 'invalid-command' });
+  });
+
+  it('rejects duplicate candidate cross-scope comparisons', async () => {
+    const records = new Map<string, Record<string, unknown>>([
+      ['incidents/inc-a', { organizationId: 'org-1', stationId: 'station-1', category: 'smoke', occurredAt: '2026-12-14T10:00:00.000Z', status: 'reported', version: 1, provenance: 'verified-backend' }],
+      ['incidents/inc-b', { organizationId: 'org-2', stationId: 'station-1', category: 'smoke', occurredAt: '2026-12-14T10:10:00.000Z', status: 'reported', version: 1, provenance: 'verified-backend' }],
+    ]);
+    const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => 'event-id-000000000003');
+    expect(await service.createDuplicateCandidate({ actor, firstIncidentId: 'inc-a', secondIncidentId: 'inc-b' }))
+      .toEqual({ ok: false, code: 'permission-denied' });
+  });
+
   it('never submits to an external provider', async () => {
     const records = new Map<string, Record<string, unknown>>([
       ['incidents/inc-1', { organizationId: 'org-1', stationId: 'station-1', status: 'verified', version: 3, provenance: 'verified-backend' }],

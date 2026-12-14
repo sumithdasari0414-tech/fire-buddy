@@ -29,6 +29,7 @@ export async function getAuthorizedAlertSummary(alertId: string): Promise<Public
     const callable = httpsCallable<{ alertId: string }, unknown>(
       getFunctions(firebaseApp, 'us-central1'),
       'getAuthorizedAlertSummary',
+      { timeout: 10_000 },
     );
     const response = await callable({ alertId });
     return parsePublicAlertSummary(response.data, alertId);

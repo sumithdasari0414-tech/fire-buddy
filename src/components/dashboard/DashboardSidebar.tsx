@@ -12,6 +12,7 @@ const navItems: NavItem[] = [
   { id: 'sos', label: 'SOS Alerts', icon: Siren },
   { id: 'detection', label: 'Fire Detection', icon: Camera },
   { id: 'incidents', label: 'Incidents', icon: ShieldAlert },
+  { id: 'duplicate-review', label: 'Duplicate Review', icon: ClipboardCheck },
   { id: 'location', label: 'Location Intel', icon: Navigation },
   { id: 'map', label: 'Map Preview', icon: MapPin },
   { id: 'stations', label: 'Fire Stations', icon: Building },
@@ -69,7 +70,7 @@ export function DashboardSidebar({ activeTab, onTabChange, citySelector }: {
             className={cn('w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all duration-200',
               activeTab === item.id ? 'bg-primary/15 text-primary font-semibold' : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground')}>
             <item.icon className={cn('w-4 h-4 flex-shrink-0', activeTab === item.id && 'text-primary')} />
-            {!collapsed && <span className="truncate">{['map', 'dispatch', 'vehicles', 'callers', 'tollfree', 'building-risk'].includes(item.id) ? item.label : t(`nav.${item.id}`)}</span>}
+            {!collapsed && <span className="truncate">{['map', 'dispatch', 'vehicles', 'callers', 'tollfree', 'building-risk', 'duplicate-review'].includes(item.id) ? item.label : t(`nav.${item.id}`)}</span>}
             {item.badge && !collapsed && <span className="ml-auto flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">{item.badge}</span>}
           </button>
         ))}

@@ -22,6 +22,12 @@ import { resolveAuthenticatedStaffContext } from './staffContext';
 import { toPublicActiveStaffContext } from './staffContextResponse';
 import { parseCallableResourceId } from './callableInput';
 import { shouldEnforceAppCheck } from './appCheckPolicy';
+import { randomUUID } from 'node:crypto';
+import { FirebaseAdminCommandTransactionRunner } from './firebaseAdminCommandTransactionRunner';
+import { TransactionalOperationalCommands } from './transactionalOperationalCommands';
+import { FirebaseAdminDuplicateCandidateQueue } from './duplicateCandidateQueue';
+import { toDuplicateReviewActor } from './duplicateReviewAuthorization';
+
 
 const app = getApps()[0] ?? initializeApp();
 const auth = new FirebaseAdminStaffAuthAdapter(getAuth(app));
@@ -281,3 +287,143 @@ export const getAuthorizedIncidentSources = onCall(
   },
 );
 
+
+
+// Duplicate review is deliberately disabled by default. It can only be enabled
+// after explicit deployment configuration and a security/operational review.
+// These endpoints do not merge incidents or contact any emergency provider.
+const duplicateReviewEnabled = process.env.FIREBUDDY_DUPLICATE_REVIEW_ENABLED === 'true';
+const commandService = new TransactionalOperationalCommands(
+  new FirebaseAdminCommandTransactionRunner(getFirestore(app)),
+  () => randomUUID(),
+);
+const duplicateQueue = new FirebaseAdminDuplicateCandidateQueue(getFirestore(app));
+
+async function requireDuplicateReviewActor(authorizationHeader: string | undefined) {
+  let context;
+  try {
+    context = await resolveAuthenticatedStaffContext(authorizationHeader, auth, memberships);
+  } catch (error) {
+    if (error instanceof StaffAuthenticationError) {
+      throw new HttpsError('unauthenticated', 'A verified staff sign-in is required.');
+    }
+    throw new HttpsError('permission-denied', 'Canonical staff membership could not be verified.');
+  }
+  const actor = toDuplicateReviewActor(context);
+  if (!actor) throw new HttpsError('permission-denied', 'Active dispatcher or administrator membership is required.');
+  return actor;
+}
+
+function requireDuplicateReviewEnabled() {
+  if (!duplicateReviewEnabled) {
+    throw new HttpsError('failed-precondition', 'Duplicate review is disabled in this environment.');
+  }
+}
+
+function parseDuplicateReviewLimit(data: unknown): number {
+  if (data === undefined || data === null) return 25;
+  if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    throw new HttpsError('invalid-argument', 'Invalid queue request.');
+  }
+  const keys = Object.keys(data as Record<string, unknown>);
+  if (keys.some((key) => key !== 'limit') || keys.length > 1) {
+    throw new HttpsError('invalid-argument', 'Invalid queue request.');
+  }
+  const value = (data as Record<string, unknown>).limit;
+  if (value === undefined) return 25;
+  if (!Number.isSafeInteger(value) || Number(value) < 1 || Number(value) > 50) {
+    throw new HttpsError('invalid-argument', 'Queue limit must be between 1 and 50.');
+  }
+  return Number(value);
+}
+
+/** Lists pending duplicate candidates within canonical organization/station scope. */
+export const listPendingDuplicateCandidates = onCall(
+  {
+    timeoutSeconds: 10,
+    maxInstances: 5,
+    enforceAppCheck: shouldEnforceAppCheck(process.env),
+  },
+  async (request) => {
+    requireDuplicateReviewEnabled();
+    const actor = await requireDuplicateReviewActor(request.rawRequest.headers.authorization);
+    try {
+      return {
+        candidates: await duplicateQueue.listPending({
+          organizationId: actor.organizationId,
+          role: actor.role,
+          stationIds: actor.stationIds,
+        }, parseDuplicateReviewLimit(request.data)),
+      };
+    } catch {
+      throw new HttpsError('permission-denied', 'Duplicate review queue could not be loaded.');
+    }
+  },
+);
+
+/** Creates an advisory candidate only; the two incident records remain unchanged. */
+export const createDuplicateCandidate = onCall(
+  {
+    timeoutSeconds: 10,
+    maxInstances: 5,
+    enforceAppCheck: shouldEnforceAppCheck(process.env),
+  },
+  async (request) => {
+    requireDuplicateReviewEnabled();
+    const data = request.data as Record<string, unknown> | null;
+    if (!data || typeof data !== 'object' || Array.isArray(data) ||
+        Object.keys(data).sort().join(',') !== 'firstIncidentId,secondIncidentId') {
+      throw new HttpsError('invalid-argument', 'Two incident IDs are required.');
+    }
+    const firstIncidentId = parseCallableResourceId({ firstIncidentId: data.firstIncidentId }, 'firstIncidentId');
+    const secondIncidentId = parseCallableResourceId({ secondIncidentId: data.secondIncidentId }, 'secondIncidentId');
+    if (!firstIncidentId || !secondIncidentId) {
+      throw new HttpsError('invalid-argument', 'Valid incident IDs are required.');
+    }
+    const actor = await requireDuplicateReviewActor(request.rawRequest.headers.authorization);
+    const result = await commandService.createDuplicateCandidate({ actor, firstIncidentId, secondIncidentId });
+    if (!result.ok) {
+      const code = result.code === 'not-found' ? 'not-found'
+        : result.code === 'permission-denied' ? 'permission-denied'
+        : result.code === 'conflict' ? 'already-exists'
+        : 'invalid-argument';
+      throw new HttpsError(code, 'Duplicate candidate could not be created.');
+    }
+    return { candidateId: result.id, status: 'pending-review' };
+  },
+);
+
+/** Records a reasoned human review decision; no incident state is modified. */
+export const reviewDuplicateCandidate = onCall(
+  {
+    timeoutSeconds: 10,
+    maxInstances: 5,
+    enforceAppCheck: shouldEnforceAppCheck(process.env),
+  },
+  async (request) => {
+    requireDuplicateReviewEnabled();
+    const data = request.data as Record<string, unknown> | null;
+    if (!data || typeof data !== 'object' || Array.isArray(data) ||
+        Object.keys(data).sort().join(',') !== 'candidateId,decision,reason' ||
+        !['confirmed-duplicate', 'distinct-incidents', 'deferred'].includes(String(data.decision)) ||
+        typeof data.reason !== 'string' || data.reason.trim().length < 8 || data.reason.length > 500) {
+      throw new HttpsError('invalid-argument', 'A candidate, decision and review reason are required.');
+    }
+    const candidateId = parseCallableResourceId({ candidateId: data.candidateId }, 'candidateId');
+    if (!candidateId) throw new HttpsError('invalid-argument', 'A valid candidate ID is required.');
+    const actor = await requireDuplicateReviewActor(request.rawRequest.headers.authorization);
+    const result = await commandService.reviewDuplicateCandidate({
+      actor, candidateId,
+      decision: data.decision as 'confirmed-duplicate' | 'distinct-incidents' | 'deferred',
+      reason: data.reason,
+    });
+    if (!result.ok) {
+      const code = result.code === 'not-found' ? 'not-found'
+        : result.code === 'permission-denied' ? 'permission-denied'
+        : result.code === 'conflict' ? 'aborted'
+        : 'invalid-argument';
+      throw new HttpsError(code, 'Duplicate candidate review could not be recorded.');
+    }
+    return { candidateId: result.id, decision: data.decision, status: 'reviewed' };
+  },
+);

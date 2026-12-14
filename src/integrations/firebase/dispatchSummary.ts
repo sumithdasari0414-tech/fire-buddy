@@ -29,6 +29,7 @@ export async function getAuthorizedDispatchSummary(dispatchId: string): Promise<
     const callable = httpsCallable<{ dispatchId: string }, unknown>(
       getFunctions(firebaseApp, 'us-central1'),
       'getAuthorizedDispatchSummary',
+      { timeout: 10_000 },
     );
     const response = await callable({ dispatchId });
     return parsePublicDispatchSummary(response.data, dispatchId);

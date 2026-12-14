@@ -29,6 +29,7 @@ export async function getAuthorizedVehicleSummary(vehicleId: string): Promise<Pu
     const callable = httpsCallable<{ vehicleId: string }, unknown>(
       getFunctions(firebaseApp, 'us-central1'),
       'getAuthorizedVehicleSummary',
+      { timeout: 10_000 },
     );
     const response = await callable({ vehicleId });
     return parsePublicVehicleSummary(response.data, vehicleId);

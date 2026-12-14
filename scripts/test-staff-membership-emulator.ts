@@ -9,6 +9,9 @@ import { resolveAuthenticatedStaffContext } from '../functions/src/staffContext'
 import { FirebaseAdminStaffMembershipRepository } from '../functions/src/firebaseAdminMembershipRepository';
 import { resolveCanonicalStaffMembership } from '../functions/src/staffMembershipResolver';
 import { commitFirebaseMutationWithAudit } from '../functions/src/firebaseAdminAtomicAudit';
+import { FirebaseAdminCommandTransactionRunner } from '../functions/src/firebaseAdminCommandTransactionRunner';
+import { TransactionalOperationalCommands } from '../functions/src/transactionalOperationalCommands';
+import { FirebaseAdminDuplicateCandidateQueue } from '../functions/src/duplicateCandidateQueue';
 
 async function callStaffContext(idToken: string, data: Record<string, unknown> = {}) {
   return fetch(
@@ -114,6 +117,32 @@ async function callStationSummary(idToken: string, stationId: string) {
   );
 }
 
+
+async function callCreateDuplicateCandidate(idToken: string, firstIncidentId: string, secondIncidentId: string) {
+  return fetch('http://127.0.0.1:5001/demo-firebuddy-rules/us-central1/createDuplicateCandidate', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${idToken}` },
+    body: JSON.stringify({ data: { firstIncidentId, secondIncidentId } }),
+  });
+}
+async function callListDuplicateCandidates(idToken: string) {
+  return fetch('http://127.0.0.1:5001/demo-firebuddy-rules/us-central1/listPendingDuplicateCandidates', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${idToken}` },
+    body: JSON.stringify({ data: { limit: 25 } }),
+  });
+}
+async function callReviewDuplicateCandidate(idToken: string, candidateId: string) {
+  return fetch('http://127.0.0.1:5001/demo-firebuddy-rules/us-central1/reviewDuplicateCandidate', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', authorization: `Bearer ${idToken}` },
+    body: JSON.stringify({ data: {
+      candidateId, decision: 'distinct-incidents',
+      reason: 'Synthetic emulator reports reviewed separately',
+    } }),
+  });
+}
+
 async function main() {
 const projectId = 'demo-firebuddy-rules';
 const app = initializeApp({ projectId }, `staff-membership-emulator-${randomUUID()}`);
@@ -128,6 +157,9 @@ const email = `${randomUUID()}@firebuddy-emulator.test`;
 const password = `Synthetic-${randomUUID()}-Aa1!`;
 let authUid: string | undefined;
 let syntheticIncidentId: string | undefined;
+const commandTestDocumentPaths: string[] = [];
+const commandTestCandidateIds: string[] = [];
+const extraCommandPaths: string[] = [];
 const membership = (organizationId: string) => ({
   uid, organizationId, role: 'dispatcher', status: 'active', stationIds: ['station-test'],
 });
@@ -463,6 +495,159 @@ try {
   const suspendedCallable = await callStaffContext(signInPayload.idToken);
   assert.equal(suspendedCallable.status, 403, 'Callable must deny suspended memberships');
 
+
+  // Exercise the new operational transaction adapter against the real
+  // Firestore emulator. Actor context is freshly derived from canonical
+  // membership; all records and identifiers are synthetic.
+  await db.doc(pathA).set(membership(orgA));
+  const commandContext = await resolveAuthenticatedStaffContext(
+    `Bearer ${signInPayload.idToken}`, authAdapter, repository,
+  );
+  assert.equal(commandContext.membership.found, true);
+  if (!commandContext.membership.found) throw new Error('Expected canonical command membership');
+  const commandActor = {
+    uid: commandContext.identity.uid,
+    role: commandContext.membership.membership.role,
+    organizationId: commandContext.membership.membership.organizationId,
+    stationIds: commandContext.membership.membership.stationIds,
+    membershipActive: true as const,
+  };
+  const commandService = new TransactionalOperationalCommands(
+    new FirebaseAdminCommandTransactionRunner(db),
+    () => randomUUID(),
+  );
+  const commandIncidentA = `synthetic-command-a-${randomUUID()}`;
+  const commandIncidentB = `synthetic-command-b-${randomUUID()}`;
+  const commandIncidentAPath = `incidents/${commandIncidentA}`;
+  const commandIncidentBPath = `incidents/${commandIncidentB}`;
+  commandTestDocumentPaths.push(commandIncidentAPath, commandIncidentBPath);
+  await Promise.all([
+    db.doc(commandIncidentAPath).set({
+      organizationId: orgA, stationId: 'station-test', status: 'reported',
+      category: 'smoke', occurredAt: '2026-12-14T10:00:00.000Z',
+      version: 1, provenance: 'verified-backend',
+    }),
+    db.doc(commandIncidentBPath).set({
+      organizationId: orgA, stationId: 'station-test', status: 'reported',
+      category: 'smoke', occurredAt: '2026-12-14T10:08:00.000Z',
+      version: 1, provenance: 'verified-backend',
+    }),
+  ]);
+  const verifiedCommand = await commandService.executeIncidentCommand({
+    actor: commandActor, incidentId: commandIncidentA, expectedVersion: 1,
+    action: 'verify', reason: 'Emulator reviewer verified synthetic report',
+  });
+  assert.equal(verifiedCommand.ok, true, 'Incident state command should commit through Admin transaction adapter');
+  assert.equal((await db.doc(commandIncidentAPath).get()).get('status'), 'verified');
+  if (!verifiedCommand.ok) throw new Error('Expected incident command success');
+
+  const candidateCommand = await commandService.createDuplicateCandidate({
+    actor: commandActor, firstIncidentId: commandIncidentA, secondIncidentId: commandIncidentB,
+  });
+  assert.equal(candidateCommand.ok, true, 'Scoped duplicate candidate should be created transactionally');
+  if (!candidateCommand.ok) throw new Error('Expected duplicate candidate success');
+  const candidatePath = `duplicateCandidates/${candidateCommand.id}`;
+  commandTestCandidateIds.push(candidateCommand.id);
+  commandTestDocumentPaths.push(candidatePath);
+  const reviewCommand = await commandService.reviewDuplicateCandidate({
+    actor: commandActor, candidateId: candidateCommand.id,
+    decision: 'distinct-incidents', reason: 'Synthetic emulator reports reviewed separately',
+  });
+  assert.equal(reviewCommand.ok, true, 'Human duplicate review should commit transactionally');
+  const [candidateAfterReview, incidentAAfterReview, incidentBAfterReview] = await Promise.all([
+    db.doc(candidatePath).get(), db.doc(commandIncidentAPath).get(), db.doc(commandIncidentBPath).get(),
+  ]);
+  assert.equal(candidateAfterReview.get('status'), 'distinct-incidents');
+  assert.equal(incidentAAfterReview.get('status'), 'verified');
+  assert.equal(incidentBAfterReview.get('status'), 'reported');
+  assert.equal((await db.collection('duplicateReviews').where('candidateId', '==', candidateCommand.id).get()).size, 1);
+  assert.equal((await db.collection('auditLogs').where('resourceId', '==', candidateCommand.id).get()).size >= 2, true);
+
+  const queue = new FirebaseAdminDuplicateCandidateQueue(db);
+  const pendingQueue = await queue.listPending({
+    organizationId: orgA, role: 'dispatcher', stationIds: ['station-test'],
+  }, 25);
+  assert.equal(pendingQueue.some((item) => item.candidateId === candidateCommand.id), false,
+    'Already-reviewed candidate must not appear in pending queue');
+  const otherStationCandidateId = `dup-other-station-${randomUUID()}`;
+  const otherStationCandidatePath = `duplicateCandidates/${otherStationCandidateId}`;
+  extraCommandPaths.push(otherStationCandidatePath);
+  await db.doc(otherStationCandidatePath).set({
+    candidateId: otherStationCandidateId, firstIncidentId: commandIncidentA,
+    secondIncidentId: commandIncidentB, organizationId: orgA, stationId: 'station-other',
+    category: 'smoke', timeDifferenceMinutes: 8, status: 'pending-review',
+    automaticAction: 'none', createdAt: new Date().toISOString(),
+  });
+  const stationScopedQueue = await queue.listPending({
+    organizationId: orgA, role: 'dispatcher', stationIds: ['station-test'],
+  }, 25);
+  assert.equal(stationScopedQueue.some((item) => item.candidateId === otherStationCandidateId), false,
+    'Dispatcher queue must exclude candidates from another station');
+
+  const otherOrgCandidateId = `dup-other-org-${randomUUID()}`;
+  const otherOrgCandidatePath = `duplicateCandidates/${otherOrgCandidateId}`;
+  extraCommandPaths.push(otherOrgCandidatePath);
+  await db.doc(otherOrgCandidatePath).set({
+    candidateId: otherOrgCandidateId, firstIncidentId: commandIncidentA,
+    secondIncidentId: commandIncidentB, organizationId: orgB, stationId: 'station-test',
+    category: 'smoke', timeDifferenceMinutes: 8, status: 'pending-review',
+    automaticAction: 'none', createdAt: new Date().toISOString(),
+  });
+  const adminQueue = await queue.listPending({
+    organizationId: orgA, role: 'admin', stationIds: [],
+  }, 25);
+  assert.equal(adminQueue.some((item) => item.candidateId === otherStationCandidateId), true,
+    'Organization admin queue may include all stations in its own organization');
+  assert.equal(adminQueue.some((item) => item.candidateId === otherOrgCandidateId), false,
+    'Organization admin queue must exclude candidates from another organization');
+
+
+  // Exercise the authenticated callable workflow in the emulator. The review
+  // feature flag is enabled only for this isolated test process by CI.
+  const callableIncidentA = `synthetic-callable-a-${randomUUID()}`;
+  const callableIncidentB = `synthetic-callable-b-${randomUUID()}`;
+  const callableIncidentAPath = `incidents/${callableIncidentA}`;
+  const callableIncidentBPath = `incidents/${callableIncidentB}`;
+  extraCommandPaths.push(callableIncidentAPath, callableIncidentBPath);
+  await Promise.all([
+    db.doc(callableIncidentAPath).set({
+      organizationId: orgA, stationId: 'station-test', status: 'reported',
+      category: 'smoke', occurredAt: '2026-12-14T10:01:00.000Z',
+      version: 1, provenance: 'verified-backend',
+    }),
+    db.doc(callableIncidentBPath).set({
+      organizationId: orgA, stationId: 'station-test', status: 'reported',
+      category: 'smoke', occurredAt: '2026-12-14T10:09:00.000Z',
+      version: 1, provenance: 'verified-backend',
+    }),
+  ]);
+  const createCallable = await callCreateDuplicateCandidate(signInPayload.idToken, callableIncidentA, callableIncidentB);
+  assert.equal(createCallable.status, 200, 'Authenticated dispatcher can create an advisory candidate');
+  const createPayload = await createCallable.json() as { result?: { candidateId?: string; status?: string } };
+  assert.equal(createPayload.result?.status, 'pending-review');
+  assert.ok(createPayload.result?.candidateId);
+  const callableCandidateId = createPayload.result!.candidateId!;
+  commandTestCandidateIds.push(callableCandidateId);
+  extraCommandPaths.push(`duplicateCandidates/${callableCandidateId}`);
+  const queueCallable = await callListDuplicateCandidates(signInPayload.idToken);
+  assert.equal(queueCallable.status, 200, 'Authenticated dispatcher can read scoped pending queue');
+  const queuePayload = await queueCallable.json() as { result?: { candidates?: Array<Record<string, unknown>> } };
+  const publicCandidate = queuePayload.result?.candidates?.find((item) => item.candidateId === callableCandidateId);
+  assert.ok(publicCandidate, 'Queue returns the newly created candidate');
+  assert.equal('reporterPhone' in (publicCandidate ?? {}), false);
+  assert.equal('address' in (publicCandidate ?? {}), false);
+  const reviewCallable = await callReviewDuplicateCandidate(signInPayload.idToken, callableCandidateId);
+  assert.equal(reviewCallable.status, 200, 'Authenticated dispatcher can record a reasoned human review');
+  const reviewedCandidate = await db.doc(`duplicateCandidates/${callableCandidateId}`).get();
+  assert.equal(reviewedCandidate.get('status'), 'distinct-incidents');
+  assert.equal((await db.doc(callableIncidentAPath).get()).get('status'), 'reported');
+  assert.equal((await db.doc(callableIncidentBPath).get()).get('status'), 'reported');
+  const queueAfterReview = await callListDuplicateCandidates(signInPayload.idToken);
+  const queueAfterReviewPayload = await queueAfterReview.json() as { result?: { candidates?: Array<Record<string, unknown>> } };
+  assert.equal(queueAfterReviewPayload.result?.candidates?.some((item) => item.candidateId === callableCandidateId), false,
+    'Reviewed candidate must leave pending queue');
+
+
   // Verify the real Admin SDK transaction adapter: mutation and audit commit
   // together, and an existing audit ID prevents a replayed mutation.
   const auditRequestId = randomUUID();
@@ -540,6 +725,20 @@ try {
   await db.collection('vehicles').doc('vehicle-test').delete().catch(() => undefined);
   await db.collection('alerts').where('title', '==', 'Synthetic weather alert').get().then(snapshot => Promise.all(snapshot.docs.map(doc => doc.ref.delete()))).catch(() => undefined);
   await db.collection('dispatches').where('status', '==', 'assigned').get().then(snapshot => Promise.all(snapshot.docs.filter(doc => String(doc.id).startsWith('synthetic-dispatch-')).map(doc => doc.ref.delete()))).catch(() => undefined);
+  await Promise.all([...commandTestDocumentPaths, ...extraCommandPaths].map((path) => db.doc(path).delete().catch(() => undefined)));
+  for (const candidateId of commandTestCandidateIds) {
+    await db.collection('duplicateReviews').where('candidateId', '==', candidateId).get()
+      .then(snapshot => Promise.all(snapshot.docs.map(document => document.ref.delete()))).catch(() => undefined);
+    await db.collection('auditLogs').where('resourceId', '==', candidateId).get()
+      .then(snapshot => Promise.all(snapshot.docs.map(document => document.ref.delete()))).catch(() => undefined);
+  }
+  for (const path of commandTestDocumentPaths.filter((value) => value.startsWith('incidents/'))) {
+    const incidentId = path.split('/')[1];
+    await db.collection('incidentEvents').where('incidentId', '==', incidentId).get()
+      .then(snapshot => Promise.all(snapshot.docs.map(document => document.ref.delete()))).catch(() => undefined);
+    await db.collection('auditLogs').where('resourceId', '==', incidentId).get()
+      .then(snapshot => Promise.all(snapshot.docs.map(document => document.ref.delete()))).catch(() => undefined);
+  }
   await db.doc(pathA).delete().catch(() => undefined);
   await db.doc(pathB).delete().catch(() => undefined);
   if (authUid) await adminAuth.deleteUser(authUid).catch(() => undefined);
