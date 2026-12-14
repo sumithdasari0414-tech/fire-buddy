@@ -186,3 +186,17 @@ The exact consolidated head must pass its own CI and emulator workflows before a
 ## 2026-12-14 exact-head verification
 
 The current PR #16 head `5029a0d46fe2e02f21925554fe8724422c427c98` passed all six workflow groups. The browser workflow executed the five configured projects (Chromium desktop/mobile, Firefox desktop, WebKit desktop/mobile). This verifies the code and browser matrix on that exact commit only; it does not establish hosted staging, real-device, accessibility audit, backup restoration, monitoring, or independent security acceptance. PR #16 remains draft/open/unmerged/undeployed.
+
+
+## 2026-12-14 exact-head verification addendum
+
+The tracker above records earlier evidence on code head `5029a0d46fe2e02f21925554fe8724422c427c98`. The subsequent documentation/workflow commits were initially awaiting validation. On 2026-12-14, all six GitHub Actions workflow groups completed successfully on the current PR #16 head `3d69813a2aa1c299b1025d959bb789af889475a3`:
+
+- Core CI: success.
+- Firestore rules emulator: success.
+- Cross-browser smoke tests: success.
+- Supabase Edge Function policy tests: success (verification only; no Supabase source edits or hosted calls).
+- Dependency security audit: success.
+- Full Git-history secret scan: success.
+
+This supersedes the earlier statement that the later documentation/workflow commits had not yet been revalidated. It does not close the lifecycle, recovery, accessibility, real-device, hosted staging, App Check, backup/restore, monitoring, privacy/security review or owner sign-off gates. PR #16 remains draft, open, unmerged and undeployed; Firestore browser access remains deny-all and FireBuddy remains non-operational.
