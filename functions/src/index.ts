@@ -707,7 +707,7 @@ export const listAuthorizedIncidentSnapshots = onCall(
       return result;
     } catch (error) {
       logOperationalRead('read.incident_page', error instanceof HttpsError &&
-        error.code === 'permission-denied' ? 'denied' : 'failure', startedAt);
+        ['permission-denied', 'unauthenticated'].includes(error.code) ? 'denied' : 'failure', startedAt);
       mapOperationalReadError(error);
     }
   },
