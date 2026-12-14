@@ -30,6 +30,12 @@ import { toDuplicateReviewActor } from './duplicateReviewAuthorization';
 import { writeOperationalLog } from './structuredOperationalLogger';
 import { FirebaseFunctionsStructuredLogSink } from './firebaseFunctionsLogSink';
 import { IncidentIntakeService } from './incidentIntake';
+import { FirebaseAdminOperationalReadRepository } from './firebaseAdminOperationalReadRepository';
+import {
+  InvalidOperationalReadCursorError,
+  OperationalReadProjectionService,
+  OperationalReadScopeError,
+} from './operationalReadProjection';
 
 
 
@@ -80,6 +86,8 @@ export const getMyStaffContext = onCall(
 
 
 const operationalResources = new FirebaseAdminOperationalResourceRepository(getFirestore(app));
+const operationalReadPages = new FirebaseAdminOperationalReadRepository(getFirestore(app));
+const operationalReadProjection = new OperationalReadProjectionService(operationalReadPages, operationalResources);
 const incidentSources = new FirebaseAdminIncidentSourceRepository(getFirestore(app));
 
 async function requireCallableResource(
@@ -613,5 +621,112 @@ export const executeAuthorizedDispatchCommand = onCall(
     });
     if (!result.ok) commandError(result);
     return { dispatchId: result.id, version: result.version, status: 'committed' };
+  },
+);
+
+
+/**
+ * Bounded, organization/station-scoped operational incident snapshots.
+ * Scope is derived only from verified Firebase identity and canonical staff
+ * membership. Browser-supplied organization/station/role/capability fields
+ * are rejected and never used to construct the Firestore query.
+ */
+async function requireOperationalReadMembership(authorizationHeader: string | undefined) {
+  let context;
+  try {
+    context = await resolveAuthenticatedStaffContext(authorizationHeader, auth, memberships);
+  } catch (error) {
+    if (error instanceof StaffAuthenticationError) {
+      throw new HttpsError('unauthenticated', 'A verified staff sign-in is required.');
+    }
+    throw new HttpsError('permission-denied', 'Canonical staff membership could not be verified.');
+  }
+  if (context.membership.found !== true ||
+      context.membership.membership.status !== 'active' ||
+      !['viewer', 'responder', 'dispatcher', 'admin'].includes(context.membership.membership.role)) {
+    throw new HttpsError('permission-denied', 'Active operational staff membership is required.');
+  }
+  return { identity: context.identity, membership: context.membership.membership };
+}
+
+function parseOperationalReadPageRequest(value: unknown): { pageSize?: unknown; cursor?: unknown } {
+  if (value === undefined || value === null) return {};
+  if (typeof value !== 'object' || Array.isArray(value)) {
+    throw new HttpsError('invalid-argument', 'Invalid operational read page request.');
+  }
+  const data = value as Record<string, unknown>;
+  if (Object.keys(data).some((key) => key !== 'pageSize' && key !== 'cursor')) {
+    throw new HttpsError('invalid-argument', 'Unsupported operational read page parameter.');
+  }
+  return { ...(Object.hasOwn(data, 'pageSize') ? { pageSize: data.pageSize } : {}),
+    ...(Object.hasOwn(data, 'cursor') ? { cursor: data.cursor } : {}) };
+}
+
+function mapOperationalReadError(error: unknown): never {
+  if (error instanceof HttpsError) throw error;
+  if (error instanceof RangeError || error instanceof InvalidOperationalReadCursorError) {
+    throw new HttpsError('invalid-argument', 'The operational read page or cursor is invalid.');
+  }
+  if (error instanceof OperationalReadScopeError) {
+    throw new HttpsError('permission-denied', 'Operational read scope is not authorized.');
+  }
+  throw new HttpsError('permission-denied', 'Operational records could not be authorized.');
+}
+
+function logOperationalRead(
+  action: 'read.incident_page' | 'read.dispatch_page',
+  outcome: 'success' | 'denied' | 'failure',
+  startedAt: number,
+) {
+  try {
+    writeOperationalLog(operationalLogSink, outcome === 'failure' ? 'error' : outcome === 'denied' ? 'warn' : 'info', {
+      eventName: 'operational-read-projection',
+      requestId: randomUUID(),
+      action,
+      resourceType: action === 'read.incident_page' ? 'incident' : 'dispatch',
+      outcome,
+      durationMs: Math.max(0, Date.now() - startedAt),
+      dependency: 'firestore',
+      ...(outcome === 'denied' ? { errorCode: 'ACCESS_DENIED' } : {}),
+      ...(outcome === 'failure' ? { errorCode: 'READ_FAILED' } : {}),
+    });
+  } catch {
+    // Logging never changes the authorization decision or read result.
+  }
+}
+
+export const listAuthorizedIncidentSnapshots = onCall(
+  { timeoutSeconds: 15, maxInstances: 10, enforceAppCheck: shouldEnforceAppCheck(process.env) },
+  async (request) => {
+    const startedAt = Date.now();
+    try {
+      const pageRequest = parseOperationalReadPageRequest(request.data);
+      const context = await requireOperationalReadMembership(request.rawRequest.headers.authorization);
+      const result = await operationalReadProjection.listIncidents({ ...context, ...pageRequest });
+      logOperationalRead('read.incident_page', 'success', startedAt);
+      return result;
+    } catch (error) {
+      logOperationalRead('read.incident_page', error instanceof HttpsError &&
+        error.code === 'permission-denied' ? 'denied' : 'failure', startedAt);
+      mapOperationalReadError(error);
+    }
+  },
+);
+
+export const listAuthorizedDispatchSnapshots = onCall(
+  { timeoutSeconds: 15, maxInstances: 10, enforceAppCheck: shouldEnforceAppCheck(process.env) },
+  async (request) => {
+    const startedAt = Date.now();
+    try {
+      const pageRequest = parseOperationalReadPageRequest(request.data);
+      const context = await requireOperationalReadMembership(request.rawRequest.headers.authorization);
+      const result = await operationalReadProjection.listDispatches({ ...context, ...pageRequest });
+      logOperationalRead('read.dispatch_page', 'success', startedAt);
+      return result;
+    } catch (error) {
+      logOperationalRead('read.dispatch_page', error instanceof HttpsError &&
+        error.code === 'permission-denied' ? 'denied' : 'failure', startedAt);
+      mapOperationalReadError(error);
+    }
   },
 );
