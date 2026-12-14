@@ -52,7 +52,7 @@ describe('transactional operational command boundary', () => {
     const records = new Map<string, Record<string, unknown>>([
       ['incidents/inc-1', { organizationId: 'org-2', stationId: 'station-1', status: 'reported', version: 1 }],
     ]);
-    const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records));
+    const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => 'event-id-000000000001');
     expect(await service.executeIncidentCommand({
       actor, incidentId: 'inc-1', expectedVersion: 1, action: 'verify', reason: 'Reviewed by dispatcher',
     })).toEqual({ ok: false, code: 'permission-denied' });
@@ -63,7 +63,7 @@ describe('transactional operational command boundary', () => {
       ['incidents/inc-1', { organizationId: 'org-1', stationId: 'station-1', status: 'verified', version: 3, provenance: 'verified-backend' }],
       ['dispatches/disp-1', { organizationId: 'org-1', stationId: 'station-1', incidentId: 'inc-1', incidentVersion: 3, status: 'pending-approval', version: 4, provenance: 'verified-backend' }],
     ]);
-    const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records));
+    const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => 'event-id-000000000001');
     const input = {
       actor, dispatchId: 'disp-1', expectedDispatchVersion: 4, expectedIncidentVersion: 3,
       action: 'approve' as const, reason: 'Dispatch approved after review',
@@ -76,10 +76,10 @@ describe('transactional operational command boundary', () => {
 
   it('never submits to an external provider', async () => {
     const records = new Map<string, Record<string, unknown>>([
-      ['incidents/inc-1', { organizationId: 'org-1', stationId: 'station-1', status: 'verified', version: 3 }],
-      ['dispatches/disp-1', { organizationId: 'org-1', stationId: 'station-1', incidentId: 'inc-1', incidentVersion: 3, status: 'pending-approval', version: 4 }],
+      ['incidents/inc-1', { organizationId: 'org-1', stationId: 'station-1', status: 'verified', version: 3, provenance: 'verified-backend' }],
+      ['dispatches/disp-1', { organizationId: 'org-1', stationId: 'station-1', incidentId: 'inc-1', incidentVersion: 3, status: 'pending-approval', version: 4, provenance: 'verified-backend' }],
     ]);
-    const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records));
+    const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => 'event-id-000000000001');
     const result = await service.executeDispatchCommand({
       actor, dispatchId: 'disp-1', expectedDispatchVersion: 4, expectedIncidentVersion: 3,
       action: 'approve', reason: 'Approved after review', idempotencyKey: 'dispatch-request-00000002',
