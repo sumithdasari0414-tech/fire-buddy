@@ -11,7 +11,7 @@ export interface CitizenIncidentDraft {
 }
 
 const CATEGORIES = new Set(['fire', 'smoke', 'medical', 'hazard', 'other']);
-const CONTROL_CHARACTERS = /[\\u0000-\\u001f\\u007f-\\u009f]/;
+const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f]/;
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
