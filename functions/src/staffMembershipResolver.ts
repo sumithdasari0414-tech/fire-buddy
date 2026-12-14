@@ -49,7 +49,7 @@ export async function resolveCanonicalStaffMembership(
   }
   // Reject C0, DEL and C1 controls before the trusted repository query.
   // eslint-disable-next-line no-control-regex
-  if (/[\\u0000-\\u001f\\u007f-\\u009f]/.test(uid)) {
+  if (/[\u0000-\u001f\u007f-\u009f]/.test(uid)) {
     return { found: false, reason: 'identity_uid_invalid' };
   }
 
