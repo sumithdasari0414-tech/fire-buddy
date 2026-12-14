@@ -1,0 +1,14 @@
+rules_version = '2';
+
+// FireBuddy Phase 1 security baseline.
+// Storage is intentionally closed until an authenticated upload workflow,
+// per-user/per-incident ownership model, content validation, and server-side
+// authorization are implemented and tested. Never loosen this to
+// request.auth != null: authentication alone does not establish incident access.
+service firebase.storage {
+  match /b/{bucket}/o {
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
