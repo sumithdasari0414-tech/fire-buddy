@@ -19,6 +19,7 @@ export interface VerifiedCommandActor {
 }
 export interface CommandTransaction {
   get(path: string): Promise<Record<string, unknown> | null>;
+  findStaffMembershipsByUid(uid: string): Promise<readonly { path: string; data: Record<string, unknown> }[]>;
   create(path: string, value: Record<string, unknown>): void;
   update(path: string, patch: Record<string, unknown>): void;
 }
@@ -125,10 +126,14 @@ export class TransactionalOperationalCommands {
         if (!targetStation || targetStation.organizationId !== current.organizationId) {
           return { ok: false, code: 'permission-denied' } as const;
         }
-        const membershipDocument = await tx.get(
-          `organizations/${current.organizationId}/staff/${input.assigneeUid}`,
-        );
-        const membership = parseCanonicalStaffMembership(input.assigneeUid!, membershipDocument);
+        const membershipDocuments = await tx.findStaffMembershipsByUid(input.assigneeUid!);
+        // Match the existing canonical resolver: zero or multiple organization
+        // memberships are ambiguous and must never be selected by convenience.
+        if (membershipDocuments.length !== 1 ||
+            membershipDocuments[0].path !== `organizations/${current.organizationId}/staff/${input.assigneeUid}`) {
+          return { ok: false, code: 'permission-denied' } as const;
+        }
+        const membership = parseCanonicalStaffMembership(input.assigneeUid!, membershipDocuments[0].data);
         if (!membership.valid || membership.membership.organizationId !== current.organizationId ||
             membership.membership.status !== 'active' ||
             !membership.membership.stationIds.includes(input.targetStationId!) ||

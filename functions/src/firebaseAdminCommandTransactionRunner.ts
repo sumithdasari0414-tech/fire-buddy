@@ -21,6 +21,15 @@ export class FirebaseAdminCommandTransactionRunner implements CommandTransaction
           const data = snapshot.data() as DocumentData | undefined;
           return data && typeof data === 'object' ? data as Record<string, unknown> : null;
         },
+        findStaffMembershipsByUid: async (uid) => {
+          const snapshot = await transaction.get(
+            this.firestore.collectionGroup('staff').where('uid', '==', uid).limit(2),
+          );
+          return snapshot.docs.map((document) => ({
+            path: document.ref.path,
+            data: document.data() as Record<string, unknown>,
+          }));
+        },
         create: (path, value) => {
           const segments = path.split('/');
           if (segments.length < 2 || segments.length % 2 !== 0 || segments.some((segment) => !segment)) {

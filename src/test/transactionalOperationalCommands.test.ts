@@ -11,6 +11,10 @@ class MemoryTransactionRunner implements CommandTransactionRunner {
     const staged = new Map(this.records);
     const tx: CommandTransaction = {
       get: async (path) => staged.get(path) ?? null,
+      findStaffMembershipsByUid: async (uid) => [...staged.entries()]
+        .filter(([path, value]) => path.startsWith('organizations/') &&
+          path.endsWith(`/staff/${uid}`) && value.uid === uid)
+        .map(([path, data]) => ({ path, data })),
       create: (path, value) => {
         if (staged.has(path)) throw new Error('already-exists');
         staged.set(path, value);
