@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-
 import { parseCitizenIncidentDraft } from './citizenIncidentDraft';
 import { createIncidentRecord, type IncidentSource } from './incidentRecord';
 import type { CommandTransactionRunner } from './transactionalOperationalCommands';
@@ -40,23 +38,29 @@ function validId(value: unknown): value is string {
   return typeof value === 'string' && SAFE_ID.test(value);
 }
 
-function fingerprint(input: {
+async function fingerprint(input: {
   source: IncidentSource;
   draft: unknown;
   actorUid: string | null;
   sourceEventId: string | null;
-}): string {
-  return createHash('sha256').update(JSON.stringify(input)).digest('hex');
+}): Promise<string> {
+  // Web Crypto is available in the Node 22 Functions runtime and avoids
+  // importing privileged Node typings into the shared Functions typecheck.
+  const bytes = new TextEncoder().encode(JSON.stringify(input));
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(digest)]
+    .map((value) => value.toString(16).padStart(2, '0'))
+    .join('');
 }
 
 /**
  * Server-only incident intake transaction.
  *
- * Creates one unverified incident, an idempotency receipt and an audit event
- * atomically. It assigns no organization/station, performs no geocoding or AI
- * assessment, and sends no notifications or dispatch. It is deliberately not
- * exported as a callable until an isolated staging project and owner approval
- * exist.
+ * Creates, in one transaction, one unverified incident, an idempotency receipt
+ * and an audit event. It assigns no organization/station, performs no geocoding
+ * or AI assessment, and sends no notifications or dispatch. It is deliberately
+ * not exported as a callable until an isolated staging project and owner
+ * approval exist.
  */
 export class IncidentIntakeService {
   constructor(
@@ -82,48 +86,12 @@ export class IncidentIntakeService {
     const actorUid = input.actorUid ?? null;
     const sourceEventId = input.sourceEventId ?? null;
     const reportedAt = this.now();
-    const incidentId = this.createId();
-    const auditEventId = this.createId();
-
-    if (!validId(incidentId) || !validId(auditEventId)) {
-      return { ok: false, code: 'invalid-generated-id' };
-    }
-
-    let incident: ReturnType<typeof createIncidentRecord>;
-    try {
-      incident = createIncidentRecord({
-        id: incidentId,
-        draft,
-        source: input.source,
-        reportedAt,
-        ...(sourceEventId ? { sourceEventId } : {}),
-        ...(actorUid ? { reporterReference: actorUid } : {}),
-      });
-    } catch {
-      return { ok: false, code: 'invalid-request' };
-    }
-
-    const requestFingerprint = fingerprint({
+    const requestFingerprint = await fingerprint({
       source: input.source,
       draft,
       actorUid,
       sourceEventId,
     });
-
-    const storedIncident = {
-      ...incident,
-      // Unrouted reports remain outside station-scoped operational queues until
-      // an authorized review/routing workflow assigns canonical ownership.
-      organizationId: null,
-      stationId: null,
-      routingStatus: 'unassigned',
-      createdByUid: actorUid,
-      createdAt: reportedAt,
-      updatedAt: reportedAt,
-      schemaVersion: 1,
-      // Backend provenance describes the trusted writer, not human verification.
-      provenance: 'verified-backend',
-    };
 
     return this.store.runTransaction(async (tx) => {
       const idempotencyPath = `incidentIntakeRequests/${input.requestId}`;
@@ -148,6 +116,43 @@ export class IncidentIntakeService {
           replayed: true,
         } as const;
       }
+
+      // Generate IDs only after the idempotency lookup. Firestore may retry
+      // this callback; IDs generated in an aborted attempt are never committed.
+      const incidentId = this.createId();
+      const auditEventId = this.createId();
+      if (!validId(incidentId) || !validId(auditEventId)) {
+        return { ok: false, code: 'invalid-generated-id' } as const;
+      }
+
+      let incident: ReturnType<typeof createIncidentRecord>;
+      try {
+        incident = createIncidentRecord({
+          id: incidentId,
+          draft,
+          source: input.source,
+          reportedAt,
+          ...(sourceEventId ? { sourceEventId } : {}),
+          ...(actorUid ? { reporterReference: actorUid } : {}),
+        });
+      } catch {
+        return { ok: false, code: 'invalid-request' } as const;
+      }
+
+      const storedIncident = {
+        ...incident,
+        // Unrouted reports remain outside station-scoped operational queues
+        // until an authorized review/routing workflow assigns ownership.
+        organizationId: null,
+        stationId: null,
+        routingStatus: 'unassigned',
+        createdByUid: actorUid,
+        createdAt: reportedAt,
+        updatedAt: reportedAt,
+        schemaVersion: 1,
+        // Backend provenance describes the trusted writer, not human verification.
+        provenance: 'verified-backend',
+      };
 
       tx.create(`incidents/${incidentId}`, storedIncident);
       tx.create(idempotencyPath, {
