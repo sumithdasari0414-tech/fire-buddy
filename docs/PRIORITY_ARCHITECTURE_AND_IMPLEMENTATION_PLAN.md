@@ -48,7 +48,7 @@ flowchart TB
 ### P3 — Incident lifecycle management
 - Added a versioned incident transition policy and event shape. State and event share a resulting version; stale writes fail.
 - Added conservative duplicate-candidate key generation.
-- Added a server-only transactional coordinator and Firebase Admin transaction adapter. It checks versions/provenance, records severity provenance, supports station reassignment, and appends incident event/audit documents in one transaction. It is not exported as a callable. Duplicate confirmation and target-staff membership assignment remain unimplemented; station assignment checks the target station's organisation.
+- Added a server-only transactional coordinator and Firebase Admin transaction adapter. It checks versions/provenance, records severity provenance, supports station reassignment, and appends incident event/audit documents in one transaction. It is not exported as a callable. Conservative duplicate-candidate creation and dispatcher/admin review are now present as unexported transaction methods; candidate records and review/audit events are written transactionally, and neither incident is automatically merged, closed or suppressed. Target-staff assignment verifies canonical UID, active membership, organisation, role and target station inside the transaction. Both paths remain dormant until a trusted callable constructs the actor from verified identity and canonical membership.
 
 ### P4 — Dispatch consistency
 - Added dispatch state/version checks, incident-version coupling and idempotency-key validation.
