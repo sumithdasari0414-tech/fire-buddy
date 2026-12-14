@@ -35,10 +35,9 @@ export class FirebaseAdminOperationalReadRepository implements OperationalReadPa
       const stationId = data?.stationId;
       const allowed = cursor.exists &&
         data?.organizationId === scope.organizationId &&
-        data?.provenance === 'verified-backend' &&
         typeof stationId === 'string' &&
         (scope.organizationWide || scope.stationIds.includes(stationId)) &&
-        !(data?.source === 'citizen_sos' && data?.routingStatus === 'unassigned');
+        true;
       if (!allowed) throw new InvalidOperationalReadCursorError();
       query = query.startAfter(cursor);
     }
