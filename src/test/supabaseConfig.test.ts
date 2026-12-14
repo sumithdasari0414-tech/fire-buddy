@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { resolveSupabaseRuntimeConfig } from '../integrations/supabase/config';
 
+const projectRef = 'mfjletoyhxipmqltzpwx';
+const projectUrl = `https://${projectRef}.supabase.co`;
+
 describe('resolveSupabaseRuntimeConfig', () => {
   it('uses a loopback-only placeholder when configuration is absent', () => {
     expect(resolveSupabaseRuntimeConfig(undefined, undefined)).toEqual({
@@ -11,24 +14,36 @@ describe('resolveSupabaseRuntimeConfig', () => {
   });
 
   it('fails closed when either value is missing or the URL is invalid', () => {
-    expect(resolveSupabaseRuntimeConfig('https://project.supabase.co', undefined).configured).toBe(false);
-    expect(resolveSupabaseRuntimeConfig(undefined, 'publishable-key').configured).toBe(false);
-    expect(resolveSupabaseRuntimeConfig('javascript:alert(1)', 'publishable-key').configured).toBe(false);
+    expect(resolveSupabaseRuntimeConfig(projectUrl, undefined, true, projectRef).configured).toBe(false);
+    expect(resolveSupabaseRuntimeConfig(undefined, 'publishable-key', true, projectRef).configured).toBe(false);
+    expect(resolveSupabaseRuntimeConfig('javascript:alert(1)', 'publishable-key', true, projectRef).configured).toBe(false);
   });
 
-  it('requires explicit staging opt-in even when valid credentials are present', () => {
-    expect(resolveSupabaseRuntimeConfig('https://project.supabase.co', 'publishable-key').configured).toBe(false);
+  it('requires explicit staging opt-in even when valid credentials and project reference are present', () => {
+    expect(resolveSupabaseRuntimeConfig(projectUrl, 'publishable-key', false, projectRef).configured).toBe(false);
   });
 
-  it('accepts a valid HTTPS project URL and non-empty publishable key in staging', () => {
-    expect(resolveSupabaseRuntimeConfig('https://project.supabase.co', 'publishable-key', true)).toEqual({
-      url: 'https://project.supabase.co',
+  it('requires an explicit project reference for hosted Supabase configuration', () => {
+    expect(resolveSupabaseRuntimeConfig(projectUrl, 'publishable-key', true).configured).toBe(false);
+  });
+
+  it('rejects a project reference that does not match the URL host', () => {
+    expect(resolveSupabaseRuntimeConfig(projectUrl, 'publishable-key', true, 'kamqkdgstmftravigdhn').configured).toBe(false);
+  });
+
+  it('accepts the URL only when its project host matches the explicit reference', () => {
+    expect(resolveSupabaseRuntimeConfig(projectUrl, 'publishable-key', true, projectRef)).toEqual({
+      url: projectUrl,
       publishableKey: 'publishable-key',
       configured: true,
     });
   });
 
-  it('allows local HTTP URLs for local Supabase development', () => {
+  it('allows loopback Supabase development without a hosted project reference', () => {
     expect(resolveSupabaseRuntimeConfig('http://127.0.0.1:54321', 'local-key', true).configured).toBe(true);
+  });
+
+  it('rejects non-loopback HTTP URLs', () => {
+    expect(resolveSupabaseRuntimeConfig('http://project.supabase.co', 'publishable-key', true, projectRef).configured).toBe(false);
   });
 });
