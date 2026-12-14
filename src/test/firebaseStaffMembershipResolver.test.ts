@@ -17,11 +17,11 @@ function repository(documents: Array<{ path: string; data: unknown }> = []): Sta
 }
 
 describe('canonical staff membership resolver', () => {
-  it('resolves exactly one server-selected organization membership', async () => {
+  it('resolves exactly one server-selected organization membership with normalized capabilities', async () => {
     const repo = repository([{ path: 'organizations/org-1/staff/staff-1', data }]);
     await expect(resolveCanonicalStaffMembership(uid, repo)).resolves.toEqual({
       found: true,
-      membership: data,
+      membership: { ...data, capabilities: [] },
       documentPath: 'organizations/org-1/staff/staff-1',
     });
   });

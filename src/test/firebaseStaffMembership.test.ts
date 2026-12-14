@@ -10,10 +10,10 @@ const validMembership = {
 };
 
 describe('canonical staff membership parser', () => {
-  it('parses a valid server-read membership for the authenticated UID', () => {
+  it('parses a valid server-read membership and defaults legacy capabilities to empty', () => {
     expect(parseCanonicalStaffMembership('staff-1', validMembership)).toEqual({
       valid: true,
-      membership: validMembership,
+      membership: { ...validMembership, capabilities: [] },
     });
   });
 
@@ -45,11 +45,9 @@ describe('canonical staff membership parser', () => {
       ...validMembership, organizationId: ' org-1 ', stationIds: [' station-1 ', 'station-1'],
     })).toEqual({
       valid: true,
-      membership: { ...validMembership, stationIds: ['station-1'] },
+      membership: { ...validMembership, organizationId: 'org-1', stationIds: ['station-1'], capabilities: [] },
     });
   });
-
-
 
   it('rejects membership fields inherited from a prototype', () => {
     const inherited = Object.create(validMembership) as object;
@@ -73,7 +71,6 @@ describe('canonical staff membership parser', () => {
       .toEqual({ valid: false, reason: 'membership_fields_invalid' });
   });
 
-
   it('rejects control characters even when whitespace normalization would trim them', () => {
     expect(parseCanonicalStaffMembership('staff-1', {
       ...validMembership, organizationId: 'org-1' + String.fromCharCode(10),
@@ -96,12 +93,13 @@ describe('canonical staff membership parser', () => {
       })).toEqual({ valid: false, reason: 'membership_station_scope_invalid' });
     }
   });
+
   it('permits organization admins with an explicit empty station list', () => {
     expect(parseCanonicalStaffMembership('staff-1', {
       ...validMembership, role: 'admin', stationIds: [],
     })).toEqual({
       valid: true,
-      membership: { ...validMembership, role: 'admin', stationIds: [] },
+      membership: { ...validMembership, role: 'admin', stationIds: [], capabilities: [] },
     });
   });
 });
