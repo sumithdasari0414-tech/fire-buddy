@@ -10,6 +10,21 @@
 export const BACKEND_STAFF_ROLES = ['viewer', 'responder', 'dispatcher', 'admin'] as const;
 export type BackendStaffRole = (typeof BACKEND_STAFF_ROLES)[number];
 
+export const DEPARTMENT_OPERATIONAL_CAPABILITIES = [
+  'citizen_sos_intake_view',
+  'citizen_sos_verify',
+  'citizen_sos_classify',
+  'citizen_sos_assign',
+  'citizen_sos_reassign',
+] as const;
+export type DepartmentOperationalCapability =
+  (typeof DEPARTMENT_OPERATIONAL_CAPABILITIES)[number];
+
+export interface DepartmentCapabilityGrant {
+  capability: DepartmentOperationalCapability;
+  organizationId: string;
+}
+
 export interface VerifiedFirebaseIdentity {
   uid: string;
   emailVerified: boolean;
@@ -22,6 +37,7 @@ export interface CanonicalStaffMembership {
   role: BackendStaffRole;
   status: 'active' | 'suspended' | 'revoked';
   stationIds: readonly string[];
+  capabilities: readonly DepartmentCapabilityGrant[];
 }
 
 export interface OperationalResourceScope {
