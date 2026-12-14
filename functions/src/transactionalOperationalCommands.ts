@@ -7,7 +7,6 @@
  * non-operational pilot. It never contacts an emergency provider.
  */
 
-import { createHash } from 'node:crypto';
 import { parseCanonicalStaffMembership } from './staffMembership';
 
 export type CommandRole = 'viewer' | 'responder' | 'dispatcher' | 'admin';
@@ -33,6 +32,20 @@ export type CommandResult =
 
 const ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const REASON_MIN = 8;
+
+/** Stable non-cryptographic identifier digest; source incident IDs remain stored separately. */
+function stableCandidateDigest(value: string): string {
+  const seeds = [0x811c9dc5, 0x9e3779b9, 0x85ebca6b, 0xc2b2ae35];
+  return seeds.map((seed, index) => {
+    let hash = seed >>> 0;
+    for (let position = 0; position < value.length; position += 1) {
+      hash ^= value.charCodeAt(position) + index * 17;
+      hash = Math.imul(hash, 0x01000193) >>> 0;
+      hash ^= hash >>> 13;
+    }
+    return hash.toString(16).padStart(8, '0');
+  }).join('');
+}
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 const validActor = (actor: VerifiedCommandActor): boolean =>
@@ -234,7 +247,7 @@ export class TransactionalOperationalCommands {
       }
       const ids = [input.firstIncidentId, input.secondIncidentId].sort();
       const pairKey = `${ids[0].length}:${ids[0]}|${ids[1].length}:${ids[1]}`;
-      const candidateId = `dup-${createHash('sha256').update(pairKey).digest('hex')}`;
+      const candidateId = `dup-${stableCandidateDigest(pairKey)}`;
       const candidatePath = `duplicateCandidates/${candidateId}`;
       if (await tx.get(candidatePath)) return { ok: false, code: 'conflict' } as const;
       const eventId = this.createEventId();
