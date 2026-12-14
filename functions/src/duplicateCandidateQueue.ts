@@ -1,4 +1,3 @@
-import type { Firestore } from 'firebase-admin/firestore';
 import type { BackendStaffRole } from './staffAuthorization';
 
 export interface DuplicateCandidateScope {
@@ -51,8 +50,25 @@ export function parsePublicDuplicateCandidate(
   });
 }
 
+interface CandidateDocument {
+  readonly id: string;
+  data(): unknown;
+}
+interface CandidateSnapshot {
+  readonly docs: readonly CandidateDocument[];
+}
+interface CandidateQuery {
+  where(field: string, operator: '==' | 'in', value: unknown): CandidateQuery;
+  orderBy(field: string, direction: 'asc' | 'desc'): CandidateQuery;
+  limit(count: number): CandidateQuery;
+  get(): Promise<CandidateSnapshot>;
+}
+interface DuplicateCandidateFirestore {
+  collection(name: 'duplicateCandidates'): CandidateQuery;
+}
+
 export class FirebaseAdminDuplicateCandidateQueue {
-  constructor(private readonly firestore: Firestore) {}
+  constructor(private readonly firestore: DuplicateCandidateFirestore) {}
 
   async listPending(
     scope: DuplicateCandidateScope,
