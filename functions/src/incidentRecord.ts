@@ -65,6 +65,7 @@ export interface CreateIncidentRecordInput {
   readonly reporterReference?: string;
 }
 
+const INCIDENT_SOURCES: readonly IncidentSource[] = ['citizen_sos', 'manual_report', 'ai_detection', 'external_sensor'];
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
 const SOURCE_EVENT_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/;
 const LOCATION_REVIEW_THRESHOLD_METERS = 100;
@@ -83,10 +84,11 @@ function isCanonicalIsoTimestamp(value: string): boolean {
 export function createIncidentRecord(input: CreateIncidentRecordInput): IncidentRecord {
   if (!input || !SAFE_ID.test(input.id)) throw new Error('invalid-incident-id');
   if (!isCanonicalIsoTimestamp(input.reportedAt)) throw new Error('invalid-reported-at');
-  if (input.sourceEventId !== undefined && !SOURCE_EVENT_ID.test(input.sourceEventId)) {
+  if (!INCIDENT_SOURCES.includes(input.source)) throw new Error('invalid-incident-source');
+  if (input.sourceEventId !== undefined && (typeof input.sourceEventId !== 'string' || !SOURCE_EVENT_ID.test(input.sourceEventId))) {
     throw new Error('invalid-source-event-id');
   }
-  if (input.reporterReference !== undefined && !SAFE_ID.test(input.reporterReference)) {
+  if (input.reporterReference !== undefined && (typeof input.reporterReference !== 'string' || !SAFE_ID.test(input.reporterReference))) {
     throw new Error('invalid-reporter-reference');
   }
   if (!input.draft || input.draft.initialStatus !== 'unverified' || input.draft.operationalSideEffects !== false) {
