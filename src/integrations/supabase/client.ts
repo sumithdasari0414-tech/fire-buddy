@@ -8,6 +8,7 @@ const runtimeConfig = resolveSupabaseRuntimeConfig(
   import.meta.env.VITE_SUPABASE_URL,
   import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
   import.meta.env.VITE_FIREBUDDY_BACKEND_ENV === 'staging',
+  import.meta.env.VITE_SUPABASE_PROJECT_REF,
 );
 
 /** False in local/demo builds without explicit backend configuration. */

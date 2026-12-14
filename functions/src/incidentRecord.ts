@@ -95,9 +95,21 @@ export function createIncidentRecord(input: CreateIncidentRecordInput): Incident
     throw new Error('invalid-incident-draft');
   }
 
-  const coordinates = input.draft.location.kind === 'coordinates';
-  const accuracyMeters = coordinates ? input.draft.location.accuracyMeters : null;
-  const reviewRequired = !coordinates || accuracyMeters === null || accuracyMeters > LOCATION_REVIEW_THRESHOLD_METERS;
+  const location = input.draft.location;
+  let latitude: number | null = null;
+  let longitude: number | null = null;
+  let accuracyMeters: number | null = null;
+  let manualDescription: string | null = null;
+  let reviewRequired = true;
+
+  if (location.kind === 'coordinates') {
+    latitude = location.latitude;
+    longitude = location.longitude;
+    accuracyMeters = location.accuracyMeters;
+    reviewRequired = accuracyMeters > LOCATION_REVIEW_THRESHOLD_METERS;
+  } else {
+    manualDescription = location.description;
+  }
 
   return {
     id: input.id,
@@ -105,10 +117,10 @@ export function createIncidentRecord(input: CreateIncidentRecordInput): Incident
     description: input.draft.description ?? null,
     reporterReference: input.reporterReference ?? null,
     location: {
-      latitude: coordinates ? input.draft.location.latitude : null,
-      longitude: coordinates ? input.draft.location.longitude : null,
+      latitude,
+      longitude,
       accuracyMeters,
-      manualDescription: coordinates ? null : input.draft.location.description,
+      manualDescription,
       address: null,
       reviewRequired,
     },
