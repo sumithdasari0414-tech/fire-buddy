@@ -4,6 +4,7 @@ const healthItems = [
   { label: 'Trusted incident feed', state: 'UNAVAILABLE', detail: 'No approved read adapter is configured.' },
   { label: 'External dispatch', state: 'NOT CONNECTED', detail: 'No provider submission or responder mobilisation is possible.' },
   { label: 'Hosted monitoring', state: 'NOT CONNECTED', detail: 'No verified backend health probe or alert routing is configured.' },
+  { label: 'Duplicate review', state: 'DISABLED BY DEFAULT', detail: 'Human-review callables require an explicit environment feature flag and acceptance review.' },
   { label: 'Backup restoration', state: 'NOT VERIFIED', detail: 'No restoration exercise has been recorded.' },
 ] as const;
 

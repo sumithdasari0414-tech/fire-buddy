@@ -37,7 +37,7 @@ function parseCandidate(value: unknown): DuplicateCandidate {
   if (!safeId(item.candidateId) || !safeId(item.firstIncidentId) ||
       !safeId(item.secondIncidentId) || item.firstIncidentId === item.secondIncidentId ||
       !safeId(item.organizationId) || !safeId(item.stationId) ||
-      typeof item.category !== 'string' || item.category.length < 1 || item.category.length > 80 ||
+      typeof item.category !== 'string' || !/^[a-z0-9][a-z0-9 _-]{0,79}$/.test(item.category) ||
       !Number.isFinite(item.timeDifferenceMinutes) || Number(item.timeDifferenceMinutes) < 0 ||
       Number(item.timeDifferenceMinutes) > 60 || item.status !== 'pending-review' ||
       typeof item.createdAt !== 'string' || !Number.isFinite(Date.parse(item.createdAt))) {

@@ -65,6 +65,16 @@ function hasRole(actor: VerifiedCommandActor, roles: readonly CommandRole[]): bo
 function reasonValid(reason: string): boolean {
   return typeof reason === 'string' && reason.trim().length >= REASON_MIN && reason.length <= 500;
 }
+function safeDuplicateReviewReason(reason: string): boolean {
+  if (!reasonValid(reason)) return false;
+  // Review notes must not become a secondary store for contact details or links.
+  // eslint-disable-next-line no-control-regex
+  if (/[\u0000-\u001f\u007f-\u009f]/.test(reason)) return false;
+  if (/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i.test(reason)) return false;
+  if (/https?:\/\//i.test(reason)) return false;
+  if (/(?:\+?\d[\d ().-]{6,}\d)/.test(reason)) return false;
+  return true;
+}
 function safeId(value: unknown): value is string {
   return typeof value === 'string' && ID.test(value);
 }
@@ -240,7 +250,8 @@ export class TransactionalOperationalCommands {
       const category = first.category.trim().toLowerCase();
       const firstTime = Date.parse(first.occurredAt);
       const secondTime = Date.parse(second.occurredAt);
-      if (!category || category !== second.category.trim().toLowerCase() ||
+      if (!/^[a-z0-9][a-z0-9 _-]{0,79}$/.test(category) ||
+          category !== second.category.trim().toLowerCase() ||
           !Number.isFinite(firstTime) || !Number.isFinite(secondTime) ||
           Math.abs(firstTime - secondTime) > (input.windowMinutes ?? 15) * 60_000) {
         return { ok: false, code: 'invalid-command' } as const;
@@ -281,7 +292,7 @@ export class TransactionalOperationalCommands {
   }): Promise<CommandResult> {
     if (!validActor(input.actor) || !safeId(input.candidateId) ||
         !['confirmed-duplicate', 'distinct-incidents', 'deferred'].includes(input.decision) ||
-        !reasonValid(input.reason)) return { ok: false, code: 'invalid-command' };
+        !safeDuplicateReviewReason(input.reason)) return { ok: false, code: 'invalid-command' };
     if (!hasRole(input.actor, ['dispatcher', 'admin'])) {
       return { ok: false, code: 'permission-denied' };
     }
@@ -405,7 +416,9 @@ export class TransactionalOperationalCommands {
 /** Compile-time capability statement; there is no callable export or provider transport. */
 export const TRANSACTIONAL_COMMANDS_CAPABILITIES = Object.freeze({
   firestoreAdapterConnected: false,
-  callableExported: false,
+  incidentMutationCallableExported: false,
+  dispatchMutationCallableExported: false,
+  duplicateReviewCallablesExported: true,
   productionMutationsEnabled: false,
   externalDispatchEnabled: false,
   eventHistoryAppendedInTransaction: true,

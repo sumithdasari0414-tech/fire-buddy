@@ -47,8 +47,10 @@ flowchart TB
 
 ### P3 — Incident lifecycle management
 - Added a versioned incident transition policy and event shape. State and event share a resulting version; stale writes fail.
-- Added conservative duplicate-candidate key generation.
-- Added a server-only transactional coordinator and Firebase Admin transaction adapter. It checks versions/provenance, records severity provenance, supports station reassignment, and appends incident event/audit documents in one transaction. It is not exported as a callable. Conservative duplicate-candidate creation and dispatcher/admin review are now present as unexported transaction methods; candidate records and review/audit events are written transactionally, and neither incident is automatically merged, closed or suppressed. Target-staff assignment verifies canonical UID, active membership, organisation, role and target station inside the transaction. Both paths remain dormant until a trusted callable constructs the actor from verified identity and canonical membership.
+- Added conservative duplicate-candidate key generation and a server-only transactional candidate/review service.
+- Added gated callable endpoints for candidate creation, pending-queue listing and human review. They verify Firebase token revocation and disabled-user state, resolve the unique canonical membership, enforce dispatcher/admin roles, derive organization/station scope server-side, and require App Check outside the emulator.
+- The duplicate-review endpoints are disabled by default unless `FIREBUDDY_DUPLICATE_REVIEW_ENABLED=true` is explicitly set. Candidate queue responses are allowlisted; dispatcher results are station-scoped and administrator results are organization-scoped. Human review requires a reason and writes candidate/review/audit records transactionally. Neither incident is merged, closed, suppressed or dispatched.
+- Target-staff assignment verifies canonical UID, active membership, organisation, role and target station inside the transaction. Incident and dispatch mutation callables remain unexported.
 
 ### P4 — Dispatch consistency
 - Added dispatch state/version checks, incident-version coupling and idempotency-key validation.
@@ -56,24 +58,26 @@ flowchart TB
 
 ### P5 — Reliability and recovery
 - Added shared error taxonomy, retry classification/backoff policy and data freshness/provenance semantics.
+- Added bounded timeout support to seven existing Firebase read-only callable clients; external provider and Supabase requests remain outside this coverage.
 - Health types distinguish verified backend health from simulated demo status.
-- **Not yet connected:** request timeout enforcement, live health probes, backup/restore, disaster-recovery exercise, offline cache strategy or reconciliation worker.
+- **Not yet connected:** hosted live health probes, backup/restore, disaster-recovery exercise, offline cache strategy or reconciliation worker.
 
 ### P6 — Monitoring and observability
 - Added a typed privacy-minimized structured logging boundary with an explicit field allowlist and tests. It rejects free-text metadata and omits caller contact details, precise locations, credentials, tokens and incident narratives. No hosted monitoring provider, dashboard, alert routing or retention policy is connected by this change.
 - Log request IDs, action/resource type, outcome, duration, dependency and error code. Do not log passwords, tokens, service-account keys, caller contact details, precise personal location or unnecessary incident narratives.
 
 ### P7 — Testing architecture
-- Added policy tests for security scope, incident transitions, dispatch versions/idempotency and reliability/provenance.
-- Release matrix still requires component, authentication, Firestore emulator, backend integration, browser, accessibility, failure/recovery and regression suites at exact commit head.
+- Added policy tests for security scope, incident transitions, dispatch versions/idempotency, reliability/provenance, duplicate candidate projection and review-role derivation.
+- Added dashboard tests for viewer denial, dispatcher queue loading and the default-off backend feature gate.
+- Added Firestore/Auth/Functions emulator integration coverage for scoped queue listing, callable candidate creation and human review, including the invariant that incident records remain unchanged. The feature flag is enabled only in the isolated emulator test process.
+- Release matrix still requires exact-head component, emulator, browser, accessibility, failure/recovery and regression suites.
 
 ### P8 — Accessibility and interface improvements
-- Keep `App.tsx` as a composition shell. Authenticated route guards and permission-aware navigation must consume trusted membership state; hidden buttons are not authorization.
-- Dispatch console must call the dispatch service port. Response planning remains advisory until an authorized command is submitted server-side.
-- Command overview uses aggregated, permission-filtered data. SOS/caller surfaces remain demo-only and privacy-minimized.
-- Fire detection ingestion must be separate from validated incident records. Incident views share one DTO. Mock data is explicitly synthetic.
+- Added a permission-aware Duplicate Review dashboard panel, navigation item and client callable adapters. It obtains canonical staff context, hides review controls from viewer/responder roles, and requires a reason for each review decision.
+- The UI displays only allowlisted candidate metadata and clearly states that candidates are advisory. Backend authorization remains authoritative; hidden controls are not authorization.
+- Full authenticated route guards and other dispatch/SOS/caller service wiring remain outstanding. SOS/caller surfaces remain demo-only and privacy-minimized.
+- Fire detection ingestion must remain separate from validated incident records. Incident views share one DTO. Mock data is explicitly synthetic.
 - Firebase browser access remains restricted. Supabase remains paused/migration-only and is not a second authority.
-- No route or production UI wiring is enabled by this architecture contract.
 
 ### P9 — Documentation and architecture validation
 - This document is the architecture reference and records implementation versus outstanding integration.
@@ -114,7 +118,7 @@ Missing, stale or unverified inputs must be shown as unknown/unavailable, never 
 - Owner, privacy/security reviewer and qualified fire-safety professional approve any proposed pilot.
 
 ## Explicit non-claims
-No live Firebase mutation service, provider integration, external dispatch, SOS operation, hosted monitoring, backup restoration, real-device QA, trained fire prediction model or production emergency acceptance was performed by this change. FireBuddy remains a demo/development project and must not be used for real emergencies.
+No production deployment or feature-flag activation was performed. The duplicate-review callables are source-exported but default-off; incident/dispatch mutation callables remain unexported. No external dispatch, SOS operation, hosted monitoring, backup restoration, real-device QA, trained fire prediction model or production emergency acceptance was performed. FireBuddy remains a demo/development project and must not be used for real emergencies.
 
 
 ## Transactional backend implementation foundation (follow-up)

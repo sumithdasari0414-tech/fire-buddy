@@ -169,6 +169,24 @@ describe('transactional operational command boundary', () => {
     expect([...records.keys()].some((key) => key.startsWith('duplicateReviews/'))).toBe(true);
   });
 
+
+  it('rejects duplicate review reasons containing contact details or links', async () => {
+    const candidateId = 'dup-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    const records = new Map<string, Record<string, unknown>>([
+      [`duplicateCandidates/${candidateId}`, { organizationId: 'org-1', stationId: 'station-1', status: 'pending-review' }],
+    ]);
+    const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => 'event-id-000000000004');
+    expect(await service.reviewDuplicateCandidate({
+      actor, candidateId, decision: 'deferred', reason: 'Contact person at person@example.org',
+    })).toEqual({ ok: false, code: 'invalid-command' });
+    expect(await service.reviewDuplicateCandidate({
+      actor, candidateId, decision: 'deferred', reason: 'Call +1 555 123 4567 now',
+    })).toEqual({ ok: false, code: 'invalid-command' });
+    expect(await service.reviewDuplicateCandidate({
+      actor, candidateId, decision: 'deferred', reason: 'See https://example.org/report',
+    })).toEqual({ ok: false, code: 'invalid-command' });
+  });
+
   it('rejects duplicate candidate cross-scope comparisons', async () => {
     const records = new Map<string, Record<string, unknown>>([
       ['incidents/inc-a', { organizationId: 'org-1', stationId: 'station-1', category: 'smoke', occurredAt: '2026-12-14T10:00:00.000Z', status: 'reported', version: 1, provenance: 'verified-backend' }],

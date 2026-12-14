@@ -31,7 +31,7 @@ export function parsePublicDuplicateCandidate(
       data.firstIncidentId === data.secondIncidentId ||
       typeof data.organizationId !== 'string' || !SAFE_ID.test(data.organizationId) ||
       typeof data.stationId !== 'string' || !SAFE_ID.test(data.stationId) ||
-      typeof data.category !== 'string' || data.category.length < 1 || data.category.length > 80 ||
+      typeof data.category !== 'string' || !/^[a-z0-9][a-z0-9 _-]{0,79}$/.test(data.category) ||
       !Number.isFinite(data.timeDifferenceMinutes) ||
       Number(data.timeDifferenceMinutes) < 0 || Number(data.timeDifferenceMinutes) > 60 ||
       typeof data.createdAt !== 'string' || !Number.isFinite(Date.parse(data.createdAt))) return null;
