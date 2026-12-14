@@ -142,15 +142,20 @@ describe('Firebase Admin staff authentication boundary', () => {
     );
   });
 
-  it('rejects a token with an unexpected sign-in provider without accepting the identity', async () => {
-    const admin = adapter({
-      verifyIdToken: vi.fn(async () => ({
-        ...decoded,
-        firebase: { sign_in_provider: 'custom-provider-not-configured' },
-      })),
-    });
-    const result = await authenticateFirebaseStaffRequest('Bearer synthetic-token', admin);
-    expect(result.identity.signInProvider).toBe('custom-provider-not-configured');
+  it('rejects sign-in providers that are not enabled in the approved project configuration', async () => {
+    for (const signInProvider of ['custom-provider-not-configured', 'google.com', 'phone']) {
+      const admin = adapter({
+        verifyIdToken: vi.fn(async () => ({
+          ...decoded,
+          firebase: { sign_in_provider: signInProvider },
+        })),
+      });
+      await expectAuthError(
+        authenticateFirebaseStaffRequest('Bearer synthetic-token', admin),
+        'sign_in_provider_invalid',
+      );
+      expect(admin.getUser).toHaveBeenCalledWith('staff-1');
+    }
   });
 
 });
