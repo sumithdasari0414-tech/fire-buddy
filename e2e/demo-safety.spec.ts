@@ -36,7 +36,7 @@ test('home page identifies FireBuddy as a non-operational demo', async ({ page }
   await expect(page.getByText('Live GPS Units')).toHaveCount(0);
   await expect(page.getByText('Verified Demo Markers')).toBeVisible();
   await expect(page.getByText(/HYDERABAD LIVE MAP/)).toHaveCount(0);
-  await expect(page.getByText(/FIREBASE NOT CONFIGURED — no backend connection is attempted/i)).toBeVisible();
+  await expect(page.getByText(/INCIDENT FEED UNAVAILABLE — no trusted read adapter is configured; no incident request is sent/i)).toBeVisible();
   await expect(page.getByTestId('connection-status-banner').getByRole('button')).toHaveCount(0);
 });
 
