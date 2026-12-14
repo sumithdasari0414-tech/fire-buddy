@@ -34,6 +34,16 @@ describe('canonical staff membership resolver', () => {
     expect(repo.findMembershipDocumentsByUid).not.toHaveBeenCalled();
   });
 
+  it('rejects malformed, overlong and control-character UIDs before querying the repository', async () => {
+    const repo = repository();
+    for (const invalidUid of ['staff/1', ' staff-1', 'x'.repeat(129), 'staff' + String.fromCharCode(0x85) + '1']) {
+      await expect(resolveCanonicalStaffMembership(invalidUid, repo)).resolves.toEqual({
+        found: false, reason: 'identity_uid_invalid',
+      });
+    }
+    expect(repo.findMembershipDocumentsByUid).not.toHaveBeenCalled();
+  });
+
   it('fails closed when no membership exists', async () => {
     await expect(resolveCanonicalStaffMembership(uid, repository())).resolves.toEqual({
       found: false, reason: 'membership_missing',
