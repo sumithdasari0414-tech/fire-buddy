@@ -27,6 +27,8 @@ import { FirebaseAdminCommandTransactionRunner } from './firebaseAdminCommandTra
 import { TransactionalOperationalCommands } from './transactionalOperationalCommands';
 import { FirebaseAdminDuplicateCandidateQueue } from './duplicateCandidateQueue';
 import { toDuplicateReviewActor } from './duplicateReviewAuthorization';
+import { writeOperationalLog } from './structuredOperationalLogger';
+import { FirebaseFunctionsStructuredLogSink } from './firebaseFunctionsLogSink';
 
 
 const app = getApps()[0] ?? initializeApp();
@@ -298,6 +300,33 @@ const commandService = new TransactionalOperationalCommands(
   () => randomUUID(),
 );
 const duplicateQueue = new FirebaseAdminDuplicateCandidateQueue(getFirestore(app));
+const operationalLogSink = new FirebaseFunctionsStructuredLogSink();
+
+function logDuplicateReview(
+  action: string,
+  outcome: 'success' | 'denied' | 'failure',
+  startedAt: number,
+  errorCode?: string,
+) {
+  try {
+    writeOperationalLog(
+      operationalLogSink,
+      outcome === 'failure' ? 'error' : outcome === 'denied' ? 'warn' : 'info',
+      {
+        eventName: 'duplicate-review',
+        requestId: randomUUID(),
+        action,
+        resourceType: 'incident',
+        outcome,
+        durationMs: Math.max(0, Date.now() - startedAt),
+        dependency: 'firestore',
+        ...(errorCode ? { errorCode } : {}),
+      },
+    );
+  } catch {
+    // Observability must never change an authorization or domain decision.
+  }
+}
 
 async function requireDuplicateReviewActor(authorizationHeader: string | undefined) {
   let context;
@@ -314,8 +343,9 @@ async function requireDuplicateReviewActor(authorizationHeader: string | undefin
   return actor;
 }
 
-function requireDuplicateReviewEnabled() {
+function requireDuplicateReviewEnabled(action: string) {
   if (!duplicateReviewEnabled) {
+    logDuplicateReview(action, 'denied', Date.now(), 'FEATURE_DISABLED');
     throw new HttpsError('failed-precondition', 'Duplicate review is disabled in this environment.');
   }
 }
@@ -345,17 +375,20 @@ export const listPendingDuplicateCandidates = onCall(
     enforceAppCheck: shouldEnforceAppCheck(process.env),
   },
   async (request) => {
-    requireDuplicateReviewEnabled();
+    const startedAt = Date.now();
+    requireDuplicateReviewEnabled('queue.list');
     const actor = await requireDuplicateReviewActor(request.rawRequest.headers.authorization);
+    const limit = parseDuplicateReviewLimit(request.data);
     try {
-      return {
-        candidates: await duplicateQueue.listPending({
-          organizationId: actor.organizationId,
-          role: actor.role,
-          stationIds: actor.stationIds,
-        }, parseDuplicateReviewLimit(request.data)),
-      };
+      const candidates = await duplicateQueue.listPending({
+        organizationId: actor.organizationId,
+        role: actor.role,
+        stationIds: actor.stationIds,
+      }, limit);
+      logDuplicateReview('queue.list', 'success', startedAt);
+      return { candidates };
     } catch {
+      logDuplicateReview('queue.list', 'failure', startedAt, 'QUEUE_UNAVAILABLE');
       throw new HttpsError('permission-denied', 'Duplicate review queue could not be loaded.');
     }
   },
@@ -369,7 +402,8 @@ export const createDuplicateCandidate = onCall(
     enforceAppCheck: shouldEnforceAppCheck(process.env),
   },
   async (request) => {
-    requireDuplicateReviewEnabled();
+    const startedAt = Date.now();
+    requireDuplicateReviewEnabled('candidate.create');
     const data = request.data as Record<string, unknown> | null;
     if (!data || typeof data !== 'object' || Array.isArray(data) ||
         Object.keys(data).sort().join(',') !== 'firstIncidentId,secondIncidentId') {
@@ -383,12 +417,14 @@ export const createDuplicateCandidate = onCall(
     const actor = await requireDuplicateReviewActor(request.rawRequest.headers.authorization);
     const result = await commandService.createDuplicateCandidate({ actor, firstIncidentId, secondIncidentId });
     if (!result.ok) {
+      logDuplicateReview('candidate.create', 'denied', startedAt, 'COMMAND_REJECTED');
       const code = result.code === 'not-found' ? 'not-found'
         : result.code === 'permission-denied' ? 'permission-denied'
         : result.code === 'conflict' ? 'already-exists'
         : 'invalid-argument';
       throw new HttpsError(code, 'Duplicate candidate could not be created.');
     }
+    logDuplicateReview('candidate.create', 'success', startedAt);
     return { candidateId: result.id, status: 'pending-review' };
   },
 );
@@ -401,7 +437,8 @@ export const reviewDuplicateCandidate = onCall(
     enforceAppCheck: shouldEnforceAppCheck(process.env),
   },
   async (request) => {
-    requireDuplicateReviewEnabled();
+    const startedAt = Date.now();
+    requireDuplicateReviewEnabled('candidate.review');
     const data = request.data as Record<string, unknown> | null;
     if (!data || typeof data !== 'object' || Array.isArray(data) ||
         Object.keys(data).sort().join(',') !== 'candidateId,decision,reason' ||
@@ -418,12 +455,14 @@ export const reviewDuplicateCandidate = onCall(
       reason: data.reason,
     });
     if (!result.ok) {
+      logDuplicateReview('candidate.review', 'denied', startedAt, 'COMMAND_REJECTED');
       const code = result.code === 'not-found' ? 'not-found'
         : result.code === 'permission-denied' ? 'permission-denied'
         : result.code === 'conflict' ? 'aborted'
         : 'invalid-argument';
       throw new HttpsError(code, 'Duplicate candidate review could not be recorded.');
     }
+    logDuplicateReview('candidate.review', 'success', startedAt);
     return { candidateId: result.id, decision: data.decision, status: 'reviewed' };
   },
 );

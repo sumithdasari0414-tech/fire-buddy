@@ -63,7 +63,7 @@ flowchart TB
 - **Not yet connected:** hosted live health probes, backup/restore, disaster-recovery exercise, offline cache strategy or reconciliation worker.
 
 ### P6 — Monitoring and observability
-- Added a typed privacy-minimized structured logging boundary with an explicit field allowlist and tests. It rejects free-text metadata and omits caller contact details, precise locations, credentials, tokens and incident narratives. No hosted monitoring provider, dashboard, alert routing or retention policy is connected by this change.
+- Added a typed privacy-minimized structured logging boundary and Firebase Functions logger sink. Duplicate-review queue/create/review events emit allowlisted request ID, action, outcome, duration, dependency and normalized error code only; log failure cannot change command outcomes. No Cloud Logging dashboard, log-based metrics, alert routing or retention policy is configured.
 - Log request IDs, action/resource type, outcome, duration, dependency and error code. Do not log passwords, tokens, service-account keys, caller contact details, precise personal location or unnecessary incident narratives.
 
 ### P7 — Testing architecture
