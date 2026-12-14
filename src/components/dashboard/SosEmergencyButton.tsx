@@ -16,4 +16,39 @@ export function SosEmergencyButton() {
       SOS ACTIVATION DISABLED IN DEMO
     </div>
   );
-}
+}  // CONFIRM SOS — only show success after the trusted backend confirms persistence.
+  const handleConfirm = useCallback(async () => {
+    if (submitting) return;
+    clearTimer();
+    setSubmitting(true);
+    setStatus('submitting');
+    const requestId = requestIdRef.current ?? crypto.randomUUID();
+    requestIdRef.current = requestId;
+    try {
+      const result = await submitCitizenSos({
+        requestId,
+        category,
+        description: description.trim() || undefined,
+      });
+      requestIdRef.current = null;
+      setStatus('confirmed');
+      setDialogOpen(false);
+      toast.success(result.replayed ? 'SOS already received.' : 'SOS incident saved.', {
+        description: `Incident ID: ${result.incidentId}. Command centre persistence confirmed.`,
+      });
+      window.setTimeout(() => {
+        setStatus('idle');
+        setCountdown(COUNTDOWN_FROM);
+        setDescription('');
+      }, 3000);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : 'SOS could not be saved.';
+      setStatus('idle');
+      setDialogOpen(false);
+      toast.error('SOS was not confirmed.', { description: message });
+    } finally {
+      setSubmitting(false);
+    }
+  }, [clearTimer, submitting, category, description]);
+
+
