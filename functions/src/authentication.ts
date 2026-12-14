@@ -30,6 +30,7 @@ export type AuthenticationFailureCode =
   | 'auth_user_unavailable'
   | 'auth_user_disabled'
   | 'anonymous_identity'
+  | 'sign_in_provider_invalid'
   | 'email_unverified';
 
 export class StaffAuthenticationError extends Error {
@@ -95,6 +96,11 @@ export async function authenticateFirebaseStaffRequest(
   const signInProvider = decoded.firebase?.sign_in_provider;
   if (!signInProvider || signInProvider === 'anonymous') {
     throw new StaffAuthenticationError('anonymous_identity');
+  }
+  // The currently approved Firebase project enables email/password sign-in only.
+  // Reject unexpected providers until a provider-specific review adds them.
+  if (signInProvider !== 'password') {
+    throw new StaffAuthenticationError('sign_in_provider_invalid');
   }
   if (decoded.email_verified !== true || user.emailVerified !== true) {
     throw new StaffAuthenticationError('email_unverified');
