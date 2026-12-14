@@ -36,7 +36,7 @@ const actor = {
 describe('transactional operational command boundary', () => {
   it('updates incident and appends event plus audit atomically', async () => {
     const records = new Map<string, Record<string, unknown>>([
-      ['incidents/inc-1', { organizationId: 'org-1', stationId: 'station-1', status: 'reported', version: 1 }],
+      ['incidents/inc-1', { organizationId: 'org-1', stationId: 'station-1', status: 'reported', version: 1, provenance: 'verified-backend' }],
     ]);
     const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records));
     const result = await service.executeIncidentCommand({
@@ -60,8 +60,8 @@ describe('transactional operational command boundary', () => {
 
   it('enforces dispatch version coupling and idempotent replay', async () => {
     const records = new Map<string, Record<string, unknown>>([
-      ['incidents/inc-1', { organizationId: 'org-1', stationId: 'station-1', status: 'verified', version: 3 }],
-      ['dispatches/disp-1', { organizationId: 'org-1', stationId: 'station-1', incidentId: 'inc-1', incidentVersion: 3, status: 'pending-approval', version: 4 }],
+      ['incidents/inc-1', { organizationId: 'org-1', stationId: 'station-1', status: 'verified', version: 3, provenance: 'verified-backend' }],
+      ['dispatches/disp-1', { organizationId: 'org-1', stationId: 'station-1', incidentId: 'inc-1', incidentVersion: 3, status: 'pending-approval', version: 4, provenance: 'verified-backend' }],
     ]);
     const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records));
     const input = {

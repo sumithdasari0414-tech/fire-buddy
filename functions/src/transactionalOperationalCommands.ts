@@ -107,8 +107,16 @@ export class TransactionalOperationalCommands {
       const current = await tx.get(path);
       if (!current) return { ok: false, code: 'not-found' } as const;
       if (!canAccess(input.actor, current)) return { ok: false, code: 'permission-denied' } as const;
+      if (current.provenance !== 'verified-backend') return { ok: false, code: 'invalid-command' } as const;
       if (current.version !== input.expectedVersion || !Number.isSafeInteger(current.version)) {
         return { ok: false, code: 'conflict' } as const;
+      }
+
+      if (input.action === 'assign') {
+        const targetStation = await tx.get(`stations/${input.targetStationId}`);
+        if (!targetStation || targetStation.organizationId !== current.organizationId) {
+          return { ok: false, code: 'permission-denied' } as const;
+        }
       }
 
       const eventId = randomUUID();
@@ -178,6 +186,7 @@ export class TransactionalOperationalCommands {
       const dispatch = await tx.get(dispatchPath);
       if (!dispatch) return { ok: false, code: 'not-found' } as const;
       if (!canAccess(input.actor, dispatch)) return { ok: false, code: 'permission-denied' } as const;
+      if (dispatch.provenance !== 'verified-backend') return { ok: false, code: 'invalid-command' } as const;
 
       const idempotencyPath = `dispatchIdempotency/${input.idempotencyKey}`;
       const replay = await tx.get(idempotencyPath);
@@ -193,6 +202,9 @@ export class TransactionalOperationalCommands {
       const incident = await tx.get(`incidents/${incidentId}`);
       if (!incident) return { ok: false, code: 'not-found' } as const;
       if (!canAccess(input.actor, incident)) return { ok: false, code: 'permission-denied' } as const;
+      if (incident.provenance !== 'verified-backend' || incident.organizationId !== dispatch.organizationId) {
+        return { ok: false, code: 'invalid-command' } as const;
+      }
       if (incident.version !== input.expectedIncidentVersion ||
           dispatch.incidentVersion !== input.expectedIncidentVersion ||
           dispatch.version !== input.expectedDispatchVersion) {
