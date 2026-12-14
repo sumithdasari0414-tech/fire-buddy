@@ -8,6 +8,7 @@ FireBuddy is a web application prototype for fire-incident information and relat
 
 - Consolidation work is maintained in [PR #9](https://github.com/sumithdasari0414-tech/fire-buddy/pull/9), which intentionally remains a draft.
 - The trusted Firebase backend security foundation is maintained in [PR #16](https://github.com/sumithdasari0414-tech/fire-buddy/pull/16), also draft/open: authenticated, App-Check-protected read-only summaries and server-derived organization/station authorization are implemented; no operational mutation callable is exposed.
+- The architecture review and prioritized gap register are in [docs/ARCHITECTURE_REVIEW_AND_GAP_REGISTER.md](docs/ARCHITECTURE_REVIEW_AND_GAP_REGISTER.md). It distinguishes implemented controls from integration gaps and owner-controlled release blockers.
 - Caller tracking, dispatch actions, fleet/GPS tracking, emergency-response recommendations, personal contact collection and staff administration are disabled in the public demo.
 - Firebase and Supabase backends are disabled unless an owner-controlled staging build explicitly opts in.
 - Client-side writes for incident lifecycle, dispatch, responder telemetry, station alerts, nearby-facility caching and personal emergency contacts are hard-disabled in this prototype, even when Firebase is configured. The incident lifecycle is read-only.
