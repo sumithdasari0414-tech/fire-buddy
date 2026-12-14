@@ -52,6 +52,26 @@ describe('transactional operational command boundary', () => {
     expect([...records.keys()].some((key) => key.startsWith('auditLogs/'))).toBe(true);
   });
 
+
+  it('updates canonical responseStatus records without creating a duplicate legacy status field', async () => {
+    const records = new Map<string, Record<string, unknown>>([
+      ['incidents/inc-canonical', {
+        organizationId: 'org-1', stationId: 'station-1',
+        responseStatus: 'reported', version: 1, provenance: 'verified-backend',
+      }],
+    ]);
+    const service = new TransactionalOperationalCommands(
+      new MemoryTransactionRunner(records), () => 'event-canonical-00000001',
+    );
+    const result = await service.executeIncidentCommand({
+      actor, incidentId: 'inc-canonical', expectedVersion: 1,
+      action: 'verify', reason: 'Reviewed canonical intake record',
+    });
+    expect(result).toMatchObject({ ok: true, version: 2 });
+    expect(records.get('incidents/inc-canonical')?.responseStatus).toBe('verified');
+    expect(records.get('incidents/inc-canonical')).not.toHaveProperty('status');
+  });
+
   it('rejects cross-organisation, stale-version and invalid transitions', async () => {
     const records = new Map<string, Record<string, unknown>>([
       ['incidents/inc-1', { organizationId: 'org-2', stationId: 'station-1', status: 'reported', version: 1 }],
