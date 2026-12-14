@@ -109,13 +109,13 @@ export function DuplicateReviewPanel() {
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <p>Review metadata is limited to incident IDs, category and time difference. Do not treat a candidate as proof that two reports describe the same event.</p>
         </div>
-        <section className="rounded-lg border border-border bg-card p-4">
+        <section aria-busy={loading} className="rounded-lg border border-border bg-card p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <h2 className="flex items-center gap-2 text-sm font-semibold"><ShieldCheck className="h-4 w-4" /> Authorised queue</h2>
             <button type="button" onClick={() => void refresh()} disabled={loading || !canReview} className="inline-flex items-center gap-2 rounded border border-border px-3 py-2 text-xs disabled:opacity-50"><RefreshCw className="h-3 w-3" /> Refresh</button>
           </div>
           {staff && <p className="mt-2 text-[10px] text-muted-foreground">Signed-in role: {staff.role}. Organisation and station scope are resolved by the trusted backend.</p>}
-          {message && <p role="status" className="mt-3 text-xs text-muted-foreground">{message}</p>}
+          {message && <p role="status" aria-live="polite" className="mt-3 text-xs text-muted-foreground">{message}</p>}
           {error && <p role="alert" className="mt-3 text-xs text-destructive">{error}</p>}
           {canReview && candidates.map((candidate) => (
             <article key={candidate.candidateId} className="mt-3 rounded-md border border-border p-3">

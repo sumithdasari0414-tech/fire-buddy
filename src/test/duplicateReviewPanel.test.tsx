@@ -40,6 +40,7 @@ describe('DuplicateReviewPanel', () => {
     render(<DuplicateReviewPanel />);
     await waitFor(() => expect(mocks.listPendingDuplicateCandidates).toHaveBeenCalledWith(25));
     expect(screen.getByText('Create a review candidate')).toBeTruthy();
+    expect(screen.getByRole('status').getAttribute('aria-live')).toBe('polite');
   });
 
   it('surfaces the backend feature flag as disabled without showing live records', async () => {
