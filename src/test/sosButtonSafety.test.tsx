@@ -1,13 +1,25 @@
 import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { SosEmergencyButton } from '@/components/dashboard/SosEmergencyButton';
 
-describe('SOS activation safety boundary', () => {
-  it('renders only a disabled notice and exposes no activation control', () => {
+describe('citizen SOS intake safety boundary', () => {
+  it('shows an explicit report form and does not claim dispatch or broadcast', () => {
     render(<SosEmergencyButton />);
 
-    expect(screen.getByRole('note', { name: 'SOS activation unavailable' })).toBeTruthy();
-    expect(screen.getByText('SOS ACTIVATION DISABLED IN DEMO')).toBeTruthy();
-    expect(screen.queryByRole('button')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'SOS' }));
+
+    expect(screen.getByRole('dialog')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Confirm emergency report' })).toBeTruthy();
+    expect(screen.getByText(/No emergency dispatch or public broadcast is triggered/)).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Confirm SOS' })).toBeTruthy();
+  });
+
+  it('does not submit until the citizen explicitly confirms', () => {
+    render(<SosEmergencyButton />);
+
+    fireEvent.click(screen.getByRole('button', { name: 'SOS' }));
+
+    expect(screen.getByRole('button', { name: 'Confirm SOS' })).toBeTruthy();
+    expect(screen.queryByText(/Backend persistence confirmed/)).toBeNull();
   });
 });
