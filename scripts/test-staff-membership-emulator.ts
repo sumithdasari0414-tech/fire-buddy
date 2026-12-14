@@ -584,6 +584,24 @@ try {
   assert.equal(stationScopedQueue.some((item) => item.candidateId === otherStationCandidateId), false,
     'Dispatcher queue must exclude candidates from another station');
 
+  const otherOrgCandidateId = `dup-other-org-${randomUUID()}`;
+  const otherOrgCandidatePath = `duplicateCandidates/${otherOrgCandidateId}`;
+  extraCommandPaths.push(otherOrgCandidatePath);
+  await db.doc(otherOrgCandidatePath).set({
+    candidateId: otherOrgCandidateId, firstIncidentId: commandIncidentA,
+    secondIncidentId: commandIncidentB, organizationId: orgB, stationId: 'station-test',
+    category: 'smoke', timeDifferenceMinutes: 8, status: 'pending-review',
+    automaticAction: 'none', createdAt: new Date().toISOString(),
+  });
+  const adminQueue = await queue.listPending({
+    organizationId: orgA, role: 'admin', stationIds: [],
+  }, 25);
+  assert.equal(adminQueue.some((item) => item.candidateId === otherStationCandidateId), true,
+    'Organization admin queue may include all stations in its own organization');
+  assert.equal(adminQueue.some((item) => item.candidateId === otherOrgCandidateId), false,
+    'Organization admin queue must exclude candidates from another organization');
+
+
   // Exercise the authenticated callable workflow in the emulator. The review
   // feature flag is enabled only for this isolated test process by CI.
   const callableIncidentA = `synthetic-callable-a-${randomUUID()}`;
