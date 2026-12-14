@@ -13,7 +13,8 @@ export const OPERATIONAL_READ_PAGE_MAX = 50;
 
 const ROLES: readonly BackendStaffRole[] = ['viewer', 'responder', 'dispatcher', 'admin'];
 const INCIDENT_STATUSES = new Set([
-  'reported', 'verified', 'assigned', 'responders_notified', 'en_route',
+  'unverified', 'reported', 'acknowledged', 'verified', 'assigned',
+  'responders_notified', 'dispatch_ready', 'dispatched', 'en_route',
   'arrived', 'contained', 'resolved', 'closed',
 ]);
 const DISPATCH_STATUSES = new Set(['draft', 'pending-approval', 'approved', 'cancelled']);
