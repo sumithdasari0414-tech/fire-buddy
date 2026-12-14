@@ -55,7 +55,7 @@ export function isDataFresh(
   if (!Number.isFinite(now) || !Number.isFinite(maxAgeMs) || maxAgeMs <= 0) return false;
   const observedAt = Date.parse(indicator.observedAt);
   if (!Number.isFinite(observedAt) || observedAt > now || now - observedAt > maxAgeMs) return false;
-  if (indicator.receivedAt) {
+  if (indicator.receivedAt !== undefined) {
     const receivedAt = Date.parse(indicator.receivedAt);
     if (!Number.isFinite(receivedAt) || receivedAt > now || receivedAt < observedAt) return false;
   }
