@@ -1,6 +1,6 @@
 # FireBuddy architecture review and gap register
 
-**Reviewed PR head:** `375342ba65138bcadb1efe6a5783f05894080a29`  
+**Reviewed application-code head:** `04f7eae48463225566684db9fac2a144b8930c03`  
 **Review date:** 2026-12-14  
 **Scope:** repository architecture and code evidence only. No hosted resources were changed.  
 **Operating mode:** non-operational prototype; synthetic data only.
@@ -177,3 +177,15 @@ This verifies the current repository head against those automated checks. It doe
 ## 11. Release boundary
 
 This document is an architecture review and implementation plan, not permission to enable live emergency operations. Keep PR #16 draft, open, unmerged and undeployed until the documented owner-controlled acceptance gates are independently completed. No hosted Firebase/Supabase settings, credentials, billing, production data or deployments were changed during this review.
+
+
+### Follow-up repository-boundary implementation
+
+After the six successful workflow groups on `375342ba65138bcadb1efe6a5783f05894080a29`, the incident feed was refactored:
+- Added `src/repositories/incidentRepository.ts` with a typed, bounded list contract and a fail-closed `not_configured` adapter.
+- Reworked `src/hooks/useIncidents.ts` to use that interface, share a bounded request, preserve freshness status, and sanitize errors.
+- Removed the browser Firestore `onSnapshot` subscription from the shared incident hook. No browser fallback is retained.
+- Replaced the previous direct-Firestore hook tests with repository-boundary, unavailable-state, freshness, privacy and reload tests.
+- Updated the README and this gap register to reflect the new boundary.
+
+The latest application-code head for this refactor is `04f7eae48463225566684db9fac2a144b8930c03`. Its six workflow groups were launched; at the time of this documentation update, the full-history secret scan had passed and the remaining five groups were still running. Do not treat the refactor as fully verified until all applicable checks finish successfully. A subsequent README-only commit does not change application code.
