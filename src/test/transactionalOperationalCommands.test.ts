@@ -197,6 +197,31 @@ describe('transactional operational command boundary', () => {
       .toEqual({ ok: false, code: 'permission-denied' });
   });
 
+  it('rolls back the staged incident update when event append fails', async () => {
+    const eventId = 'event-id-000000000099';
+    const original = {
+      organizationId: 'org-1', stationId: 'station-1', status: 'reported',
+      version: 1, provenance: 'verified-backend',
+    };
+    const records = new Map<string, Record<string, unknown>>([
+      ['incidents/inc-rollback', { ...original }],
+      [`incidentEvents/${eventId}`, { eventId, immutable: true }],
+    ]);
+    const service = new TransactionalOperationalCommands(
+      new MemoryTransactionRunner(records),
+      () => eventId,
+    );
+
+    await expect(service.executeIncidentCommand({
+      actor, incidentId: 'inc-rollback', expectedVersion: 1,
+      action: 'verify', reason: 'Reviewed by dispatcher',
+    })).rejects.toThrow('already-exists');
+
+    expect(records.get('incidents/inc-rollback')).toEqual(original);
+    expect(records.get(`incidentEvents/${eventId}`)).toEqual({ eventId, immutable: true });
+    expect([...records.keys()].some((key) => key.startsWith('auditLogs/'))).toBe(false);
+  });
+
   it('never submits to an external provider', async () => {
     const records = new Map<string, Record<string, unknown>>([
       ['incidents/inc-1', { organizationId: 'org-1', stationId: 'station-1', status: 'verified', version: 3, provenance: 'verified-backend' }],
