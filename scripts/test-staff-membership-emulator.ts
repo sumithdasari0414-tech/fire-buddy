@@ -131,6 +131,7 @@ const password = `Synthetic-${randomUUID()}-Aa1!`;
 let authUid: string | undefined;
 let syntheticIncidentId: string | undefined;
 const commandTestDocumentPaths: string[] = [];
+const commandTestCandidateIds: string[] = [];
 const membership = (organizationId: string) => ({
   uid, organizationId, role: 'dispatcher', status: 'active', stationIds: ['station-test'],
 });
@@ -518,6 +519,7 @@ try {
   assert.equal(candidateCommand.ok, true, 'Scoped duplicate candidate should be created transactionally');
   if (!candidateCommand.ok) throw new Error('Expected duplicate candidate success');
   const candidatePath = `duplicateCandidates/${candidateCommand.id}`;
+  commandTestCandidateIds.push(candidateCommand.id);
   commandTestDocumentPaths.push(candidatePath);
   const reviewCommand = await commandService.reviewDuplicateCandidate({
     actor: commandActor, candidateId: candidateCommand.id,
@@ -611,6 +613,19 @@ try {
   await db.collection('alerts').where('title', '==', 'Synthetic weather alert').get().then(snapshot => Promise.all(snapshot.docs.map(doc => doc.ref.delete()))).catch(() => undefined);
   await db.collection('dispatches').where('status', '==', 'assigned').get().then(snapshot => Promise.all(snapshot.docs.filter(doc => String(doc.id).startsWith('synthetic-dispatch-')).map(doc => doc.ref.delete()))).catch(() => undefined);
   await Promise.all(commandTestDocumentPaths.map((path) => db.doc(path).delete().catch(() => undefined)));
+  for (const candidateId of commandTestCandidateIds) {
+    await db.collection('duplicateReviews').where('candidateId', '==', candidateId).get()
+      .then(snapshot => Promise.all(snapshot.docs.map(document => document.ref.delete()))).catch(() => undefined);
+    await db.collection('auditLogs').where('resourceId', '==', candidateId).get()
+      .then(snapshot => Promise.all(snapshot.docs.map(document => document.ref.delete()))).catch(() => undefined);
+  }
+  for (const path of commandTestDocumentPaths.filter((value) => value.startsWith('incidents/'))) {
+    const incidentId = path.split('/')[1];
+    await db.collection('incidentEvents').where('incidentId', '==', incidentId).get()
+      .then(snapshot => Promise.all(snapshot.docs.map(document => document.ref.delete()))).catch(() => undefined);
+    await db.collection('auditLogs').where('resourceId', '==', incidentId).get()
+      .then(snapshot => Promise.all(snapshot.docs.map(document => document.ref.delete()))).catch(() => undefined);
+  }
   await db.doc(pathA).delete().catch(() => undefined);
   await db.doc(pathB).delete().catch(() => undefined);
   if (authUid) await adminAuth.deleteUser(authUid).catch(() => undefined);
