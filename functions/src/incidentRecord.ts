@@ -70,7 +70,7 @@ const SOURCE_EVENT_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,159}$/;
 const LOCATION_REVIEW_THRESHOLD_METERS = 100;
 
 function isCanonicalIsoTimestamp(value: string): boolean {
-  if (!/^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}\\.\\d{3}Z$/.test(value)) return false;
+  if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/.test(value)) return false;
   const parsed = new Date(value);
   return Number.isFinite(parsed.getTime()) && parsed.toISOString() === new Date(parsed).toISOString();
 }
