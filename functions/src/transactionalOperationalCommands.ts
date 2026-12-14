@@ -370,7 +370,7 @@ export class TransactionalOperationalCommands {
       if (replay) {
         if (replay.dispatchId === input.dispatchId && replay.action === input.action &&
             replay.actorUid === input.actor.uid &&
-            replay.requestFingerprint === dispatchRequestFingerprint(input) &&
+            replay.requestFingerprint === dispatchRequestFingerprint({ ...input, actorUid: input.actor.uid }) &&
             Number.isSafeInteger(replay.resultingVersion)) {
           return { ok: true, id: input.dispatchId, version: Number(replay.resultingVersion), idempotentReplay: true } as const;
         }
@@ -420,7 +420,7 @@ export class TransactionalOperationalCommands {
       });
       tx.create(idempotencyPath, {
         dispatchId: input.dispatchId, action: input.action,
-        requestFingerprint: dispatchRequestFingerprint(input),
+        requestFingerprint: dispatchRequestFingerprint({ ...input, actorUid: input.actor.uid }),
         resultingVersion, actorUid: input.actor.uid, createdAt: now,
       });
       tx.create(`auditLogs/${eventId}`, {
