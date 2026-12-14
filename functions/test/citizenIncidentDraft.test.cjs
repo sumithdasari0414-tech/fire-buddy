@@ -48,7 +48,7 @@ test('rejects invalid coordinates and accuracy bounds', () => {
 });
 
 test('rejects malformed or oversized descriptions', () => {
-  for (const description of ['', '  padded  ', 'x'.repeat(501), 'line\\nbreak']) {
+  for (const description of ['', '  padded  ', 'x'.repeat(501), 'line\nbreak']) {
     assert.equal(parseCitizenIncidentDraft({
       category: 'other',
       location: { description: 'Lobby' },
