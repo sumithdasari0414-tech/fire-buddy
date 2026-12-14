@@ -4,6 +4,7 @@ import type { Incident } from '@/data/mockData';
 import { useIncidents } from '@/hooks/useIncidents';
 import { fetchSourcesForIncident, type IncidentSource } from '@/integrations/firebase/sources';
 import { StatusBadge } from './StatusBadge';
+import { hasVerifiedCoordinates } from '@/lib/locationVerification';
 import { IncidentsLoading, IncidentsError, IncidentsEmpty } from './IncidentsDataState';
 import { LifecycleControls } from './LifecycleControls';
 import { MapPin, Clock, Building, Maximize2, AlertTriangle, Link2, ExternalLink, Loader2 } from 'lucide-react';
@@ -22,8 +23,8 @@ export function IncidentPanel({ selectedId, onSelect }: {
   return (
     <div className="flex flex-col h-full">
       <div className="flex items-center justify-between p-4 border-b border-border">
-        <h2 className="text-sm font-bold tracking-tight">ACTIVE INCIDENTS</h2>
-        <StatusBadge variant="critical" pulse>{incidents.filter(i => i.status !== 'resolved').length} ACTIVE</StatusBadge>
+        <h2 className="text-sm font-bold tracking-tight">SAMPLE INCIDENTS</h2>
+        <StatusBadge variant="info">{incidents.length} SAMPLE</StatusBadge>
       </div>
 
       <div className="flex-1 overflow-y-auto">
@@ -40,11 +41,11 @@ export function IncidentPanel({ selectedId, onSelect }: {
               >
                 <div className="flex items-start justify-between mb-1.5">
                   <span className="font-mono text-xs font-bold">{inc.id}</span>
-                  <StatusBadge variant={inc.severity} pulse={inc.severity === 'critical'}>
-                    {inc.severity}
+                  <StatusBadge variant={inc.severityVerified === false ? 'warning' : inc.severity} pulse={inc.severityVerified !== false && inc.severity === 'critical'}>
+                    {inc.severityVerified === false ? 'severity unverified' : inc.severity}
                   </StatusBadge>
                 </div>
-                <p className="text-sm text-foreground font-medium">{inc.location.street}</p>
+                <p className="text-sm text-foreground font-medium">{hasVerifiedCoordinates(inc) ? inc.location.street : 'Location unverified'}</p>
                 <div className="flex items-center gap-3 mt-2 text-[11px] text-muted-foreground">
                   <span className="flex items-center gap-1"><Clock className="w-3 h-3" />{inc.reportedAt}</span>
                   <span className="flex items-center gap-1"><Building className="w-3 h-3" />{inc.buildingType}</span>
@@ -78,18 +79,18 @@ function IncidentDetail({ incident, onBack }: { incident: Incident; onBack: () =
       <div>
         <div className="flex items-center justify-between mb-2">
           <span className="font-mono text-lg font-bold">{incident.id}</span>
-          <StatusBadge variant={incident.severity} pulse={incident.severity === 'critical'}>
-            {incident.severity}
+          <StatusBadge variant={incident.severityVerified === false ? 'warning' : incident.severity} pulse={incident.severityVerified !== false && incident.severity === 'critical'}>
+            {incident.severityVerified === false ? 'severity unverified' : incident.severity}
           </StatusBadge>
         </div>
         <p className="text-sm text-muted-foreground">{incident.description}</p>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <InfoCard label="Location" value={incident.location.street} sub={`${incident.location.city} - ${incident.location.pincode}`} />
-        <InfoCard label="Coordinates" value={incident.locationVerified === false ? 'Not available' : `${incident.location.lat.toFixed(4)}°`} sub={incident.locationVerified === false ? 'No verified GPS coordinate' : `${incident.location.lng.toFixed(4)}°`} />
+        <InfoCard label="Location" value={hasVerifiedCoordinates(incident) ? incident.location.street : 'Location unverified'} sub={hasVerifiedCoordinates(incident) ? `${incident.location.city} - ${incident.location.pincode}` : "Precise location withheld"} />
+        <InfoCard label="Coordinates" value={hasVerifiedCoordinates(incident) ? `${incident.location.lat.toFixed(4)}°` : "Not verified"} sub={hasVerifiedCoordinates(incident) ? `${incident.location.lng.toFixed(4)}°` : "Not verified"} />
         <InfoCard label="Building" value={incident.buildingType} sub={`Area: ${incident.affectedArea}`} />
-        <InfoCard label="Reported" value={incident.reportedAt} sub={`Status: ${incident.status}`} />
+        <InfoCard label="Reported" value={incident.reportedAt} sub={`Status: ${incident.statusVerified !== true ? 'unverified' : incident.status}`} />
       </div>
 
       <div className="bg-secondary rounded-lg p-3">
@@ -138,7 +139,7 @@ function IncidentDetail({ incident, onBack }: { incident: Incident; onBack: () =
         )}
       </div>
 
-      <LifecycleControls incidentId={incident.id} status={incident.status} />
+      <LifecycleControls incidentId={incident.id} status={incident.status} statusVerified={incident.statusVerified === true} />
 
       <IncidentSources incidentId={incident.id} />
     </motion.div>

@@ -16,6 +16,7 @@ import {
   collection,
   doc,
   getDoc,
+  limit,
   onSnapshot,
   orderBy,
   query,
@@ -54,6 +55,10 @@ export interface DispatchRecord {
   vehicleId: string | null;
   vehicleCallsign: string | null;
   status: DispatchStatus;
+  /** True only when the source status is a recognized dispatch state. */
+  statusVerified?: boolean;
+  /** True only when required ownership references are present and well-formed. */
+  referencesVerified?: boolean;
   dispatcherAction: DispatcherAction | null;
   dispatcherId: string | null;
   requestedBy: string;
@@ -70,15 +75,34 @@ function pick(data: Record<string, unknown>, ...keys: string[]): unknown {
   return undefined;
 }
 
-function asDispatchStatus(raw: unknown): DispatchStatus {
+const DISPATCH_STATUSES: readonly DispatchStatus[] = [
+  'pending_approval', 'approved', 'rejected', 'cancelled', 'completed',
+];
+
+function asDispatchStatus(raw: unknown): { status: DispatchStatus; verified: boolean } {
   const v = typeof raw === 'string' ? raw.trim().toLowerCase().replace(/[\s-]+/g, '_') : '';
-  return v === 'approved' || v === 'rejected' || v === 'cancelled' || v === 'completed'
-    ? v
-    : 'pending_approval';
+  const verified = DISPATCH_STATUSES.includes(v as DispatchStatus);
+  return { status: verified ? v as DispatchStatus : 'pending_approval', verified };
+}
+
+function asNonEmptyString(raw: unknown): string | null {
+  return typeof raw === 'string' && raw.trim().length > 0 ? raw.trim() : null;
+}
+
+function asDispatcherAction(raw: unknown): DispatcherAction | null {
+  return raw === 'requested' || raw === 'approved' || raw === 'rejected'
+    || raw === 'cancelled' || raw === 'completed' ? raw : null;
 }
 
 function asDate(raw: unknown): Date | null {
-  return raw instanceof Timestamp ? raw.toDate() : raw instanceof Date ? raw : null;
+  let date: Date | null = null;
+  try {
+    if (raw instanceof Timestamp) date = raw.toDate();
+    else if (raw instanceof Date) date = raw;
+  } catch {
+    return null;
+  }
+  return date instanceof Date && Number.isFinite(date.getTime()) ? date : null;
 }
 
 function asHistory(raw: unknown): DispatchHistoryEntry[] {
@@ -95,22 +119,33 @@ function asHistory(raw: unknown): DispatchHistoryEntry[] {
 
 export function mapDispatch(id: string, data: Record<string, unknown>): DispatchRecord {
   const geo = pick(data, 'incident location', 'location');
+  const status = asDispatchStatus(pick(data, 'status'));
+  const incidentId = asNonEmptyString(pick(data, 'incident id', 'incidentId'));
+  const stationId = asNonEmptyString(pick(data, 'station id', 'stationId'));
+  const vehicleId = asNonEmptyString(pick(data, 'vehicle id', 'vehicleId'));
+  const geoPoint = geo instanceof GeoPoint
+    && Number.isFinite(geo.latitude) && geo.latitude >= -90 && geo.latitude <= 90
+    && Number.isFinite(geo.longitude) && geo.longitude >= -180 && geo.longitude <= 180
+    && !(geo.latitude === 0 && geo.longitude === 0)
+    ? { lat: geo.latitude, lng: geo.longitude } : null;
   return {
     id,
-    incidentId: (pick(data, 'incident id', 'incidentId') as string) || '',
-    incidentLocation: geo instanceof GeoPoint ? { lat: geo.latitude, lng: geo.longitude } : null,
-    stationId: (pick(data, 'station id', 'stationId') as string) || '',
-    stationName: (pick(data, 'station name', 'stationName') as string) || '',
-    vehicleId: (pick(data, 'vehicle id', 'vehicleId') as string) ?? null,
-    vehicleCallsign: (pick(data, 'vehicle callsign', 'vehicleCallsign') as string) ?? null,
-    status: asDispatchStatus(pick(data, 'status')),
-    dispatcherAction: (pick(data, 'dispatcher action', 'dispatcherAction') as DispatcherAction) ?? null,
-    dispatcherId: (pick(data, 'dispatcher id', 'dispatcherId') as string) ?? null,
-    requestedBy: (pick(data, 'requested by', 'requestedBy') as string) || 'unknown',
+    incidentId: incidentId ?? '',
+    incidentLocation: geoPoint,
+    stationId: stationId ?? '',
+    stationName: asNonEmptyString(pick(data, 'station name', 'stationName')) ?? '',
+    vehicleId,
+    vehicleCallsign: asNonEmptyString(pick(data, 'vehicle callsign', 'vehicleCallsign')),
+    status: status.status,
+    statusVerified: status.verified,
+    referencesVerified: Boolean(incidentId && stationId),
+    dispatcherAction: asDispatcherAction(pick(data, 'dispatcher action', 'dispatcherAction')),
+    dispatcherId: asNonEmptyString(pick(data, 'dispatcher id', 'dispatcherId')),
+    requestedBy: asNonEmptyString(pick(data, 'requested by', 'requestedBy')) ?? 'unknown',
     requestedAt: asDate(pick(data, 'requested at', 'requestedAt', 'created at')),
     decidedAt: asDate(pick(data, 'decided at', 'decidedAt')),
-    decisionNote: (pick(data, 'decision note', 'decisionNote') as string) ?? null,
-    externalReference: (pick(data, 'external reference', 'externalReference') as string) ?? null,
+    decisionNote: asNonEmptyString(pick(data, 'decision note', 'decisionNote')),
+    externalReference: asNonEmptyString(pick(data, 'external reference', 'externalReference')),
     history: asHistory(pick(data, 'history')),
   };
 }
@@ -126,7 +161,7 @@ export function subscribeDispatches(
   }
   try {
     return onSnapshot(
-      query(collection(db, COLLECTIONS.dispatches), orderBy('requested at', 'desc')),
+      query(collection(db, COLLECTIONS.dispatches), orderBy('requested at', 'desc'), limit(100)),
       (snap) => onData(snap.docs.map((d) => mapDispatch(d.id, d.data()))),
       () => onError('Dispatch feed unavailable'),
     );

@@ -4,6 +4,8 @@ export interface Incident {
   id: string;
   type: 'fire' | 'medical' | 'hazmat';
   severity: 'low' | 'medium' | 'high' | 'critical';
+  /** False when the source severity is missing or outside the recognized scale. */
+  severityVerified?: boolean;
   /** False when the source did not supply a verified coordinate. */
   locationVerified?: boolean;
   location: {
@@ -16,13 +18,16 @@ export interface Incident {
   reportedAt: string;
   timestamp: string;
   status: LifecycleStatus;
+  /** False when the source lifecycle value is missing or unrecognized. */
+  statusVerified?: boolean;
   description: string;
   falseAlarmScore: number | null;
   spreadPrediction: 'contained' | 'slow' | 'moderate' | 'rapid' | 'unknown';
   affectedArea: string;
   buildingType: string;
   detectionSource: 'camera' | 'sensor' | 'manual' | 'phone';
-  humansDetected: number;
+  /** Null when injury/death counts are absent or incomplete in the source. */
+  humansDetected: number | null;
   aiRecommendation: string;
 }
 

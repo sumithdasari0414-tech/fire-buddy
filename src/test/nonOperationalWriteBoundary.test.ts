@@ -1,21 +1,26 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const firebaseMutationMocks = vi.hoisted(() => ({
+  addDoc: vi.fn(), collection: vi.fn(() => ({})), deleteDoc: vi.fn(), doc: vi.fn(() => ({})), getDoc: vi.fn(),
+  serverTimestamp: vi.fn(), setDoc: vi.fn(), updateDoc: vi.fn(),
+}));
 
 vi.mock('@/integrations/firebase/client', () => ({ db: {}, firebaseApp: {}, isFirebaseConfigured: true }));
 vi.mock('firebase/firestore', () => ({
   GeoPoint: class GeoPoint {},
   Timestamp: { now: vi.fn(), fromDate: vi.fn() },
-  addDoc: vi.fn(),
+  addDoc: firebaseMutationMocks.addDoc,
   arrayUnion: vi.fn(),
-  collection: vi.fn(() => ({})),
-  deleteDoc: vi.fn(),
-  doc: vi.fn(() => ({})),
-  getDoc: vi.fn(),
+  collection: firebaseMutationMocks.collection,
+  deleteDoc: firebaseMutationMocks.deleteDoc,
+  doc: firebaseMutationMocks.doc,
+  getDoc: firebaseMutationMocks.getDoc,
   onSnapshot: vi.fn(),
   orderBy: vi.fn(),
   query: vi.fn(() => ({})),
-  serverTimestamp: vi.fn(),
-  setDoc: vi.fn(),
-  updateDoc: vi.fn(),
+  serverTimestamp: firebaseMutationMocks.serverTimestamp,
+  setDoc: firebaseMutationMocks.setDoc,
+  updateDoc: firebaseMutationMocks.updateDoc,
 }));
 vi.mock('firebase/auth', () => ({
   getAuth: vi.fn(() => ({})),
@@ -24,6 +29,7 @@ vi.mock('firebase/auth', () => ({
 }));
 
 import { setIncidentStatus } from '@/integrations/firebase/lifecycle';
+import { ingestFirmsDetections, storeDetections } from '@/integrations/firebase/firms';
 import {
   approveDispatch,
   attachExternalReference,
@@ -36,6 +42,20 @@ import { reportVehicleLocation, setVehicleStatus } from '@/integrations/firebase
 import { addContact, removeContact, updateContact } from '@/integrations/firebase/contacts';
 import { saveEmergencyServices } from '@/integrations/firebase/emergencyServices';
 import { createStationAlert, type VerifiedStation } from '@/integrations/firebase/stations';
+
+beforeEach(() => vi.clearAllMocks());
+
+afterEach(() => {
+  expect(firebaseMutationMocks.collection).not.toHaveBeenCalled();
+  expect(firebaseMutationMocks.addDoc).not.toHaveBeenCalled();
+  expect(firebaseMutationMocks.deleteDoc).not.toHaveBeenCalled();
+  expect(firebaseMutationMocks.doc).not.toHaveBeenCalled();
+  expect(firebaseMutationMocks.getDoc).not.toHaveBeenCalled();
+  expect(firebaseMutationMocks.serverTimestamp).not.toHaveBeenCalled();
+  expect(firebaseMutationMocks.setDoc).not.toHaveBeenCalled();
+  expect(firebaseMutationMocks.updateDoc).not.toHaveBeenCalled();
+  vi.clearAllMocks();
+});
 
 const blockedMessage =
   'Operational incident, dispatch, and responder updates are disabled in this non-operational demonstration.';
@@ -60,6 +80,12 @@ const syntheticDispatch = {
 } as DispatchRecord;
 
 describe('non-operational demo write boundary', () => {
+
+  it('blocks NASA FIRMS persistence and ingestion before any provider or Firestore work', async () => {
+    await expect(storeDetections([])).rejects.toThrow(blockedMessage);
+    await expect(ingestFirmsDetections()).rejects.toThrow(blockedMessage);
+  });
+
   it('blocks incident lifecycle writes even when Firebase is configured', async () => {
     await expect(setIncidentStatus('synthetic-incident-001', 'acknowledged'))
       .rejects.toThrow(blockedMessage);

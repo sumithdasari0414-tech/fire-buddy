@@ -1,11 +1,42 @@
 # FireBuddy — Phases A–E Engineering Completion Tracker
 
-**Last updated:** 2026-12-04  
-**Working branch:** `chatgpt/phases-a-e-consolidation`  
-**Consolidation PR:** https://github.com/sumithdasari0414-tech/fire-buddy/pull/9  
+**Last updated:** 2026-12-13  
+**Working branch:** `chatgpt/phase1-security-foundation`  
+**Security foundation PR:** https://github.com/sumithdasari0414-tech/fire-buddy/pull/16  
 **Release verdict:** NOT READY for production or real emergency operations.
 
-This tracker is the source of truth for engineering completion. A task is complete only when its implementation, automated evidence, and required environment verification are all recorded. A source file or a passing isolated test is not sufficient proof of operational readiness.
+This tracker is the source of truth for engineering completion. A task is complete only when its implementation, automated evidence, and required environment verification are recorded. A source file or a passing isolated test is not sufficient proof of operational readiness.
+
+## 2026-12-13 Phase 1 continuation
+
+**Working branch:** `chatgpt/phase1-security-foundation`
+**Verified code head:** `5029a0d46fe2e02f21925554fe8724422c427c98`
+**PR state:** draft, open, unmerged, undeployed.
+
+### Additional repository-side hardening
+
+- Public incident, station, vehicle and alert summary projections strip C0/C1 control characters from bounded display labels.
+- Trusted callable resource IDs, organization/station scope identifiers, audit actor/entity IDs and audit details reject C0/C1 control characters.
+- Incident-source labels strip C0/C1 controls; source IDs and URL destinations reject them.
+- Browser-side Firestore document ID validation matches the trusted callable's C0/C1 rejection policy.
+- Client response contracts now reject C0/C1 controls in incident, station, vehicle, alert, dispatch and staff-context identifiers/labels; incident-source response identity, source IDs, names and URLs receive equivalent validation.
+- Added synthetic regression coverage for the new validation boundaries across server projections, client response parsers, membership and authorization scope, callable input, audit construction and incident-source metadata.
+- All six workflow groups passed on exact head `5029a0d46fe2e02f21925554fe8724422c427c98`: Core CI (all eight jobs, including unit tests, TypeScript build/typecheck, ESLint, trusted backend typecheck, Firebase Functions runtime build, production dependency audit and bundle budget), Firestore rules emulator tests, cross-browser smoke tests (Chromium desktop/mobile, Firefox desktop, WebKit desktop/mobile), Supabase Edge Function policy tests (verification only; no Supabase source edits), dependency security audit and full Git-history secret scan. Browser run: `49127691734`; CI: `49127691745`; Firestore emulator: `49127691866`; Supabase policy: `49127691758`; dependency audit: `49127691704`; history secret scan: `49127691862`.
+
+### Remaining acceptance gates
+
+- Re-run all six workflow groups after any subsequent code or documentation change that creates a new commit.
+- Complete Phase B role-specific lifecycle integration tests using synthetic data.
+- Complete Phase C idempotency, retry/backoff, dead-letter/outbox reconciliation, circuit-breaker and offline/reconnect acceptance.
+- Complete Phase D accessibility, additional browser-engine and real-device QA.
+- Owner-controlled App Check registration and staging configuration.
+- Resolve staff multi-organization and station-assignment policy before operational UI integration.
+- Verify staging data model and access paths.
+- Complete backup/restore rehearsal, monitoring and alert routing.
+- Independent privacy/security review and owner operational sign-off.
+- PR #9 consolidation remains open/draft and must be reviewed separately. GitHub previously reported its branch diverged from `main`; re-check and resolve base-branch integration before merging. PR #16 remains stacked on the consolidation branch.
+
+**Safety boundary:** No hosted Firebase/Supabase settings, credentials, billing, production data, deployments or live emergency workflows were changed. Firestore browser access remains deny-all. FireBuddy is not approved for real emergency operations.
 
 ## 2026-12-04 repository-side additions
 
@@ -88,7 +119,7 @@ No recovery capability is complete merely because a retry helper exists; demonst
 
 ## Phase D — Frontend, accessibility and mobile QA
 
-Demo-safety changes are included in the consolidation branch. Caller tracking, dispatch actions, fleet/GPS tracking, live emergency-response recommendations, personal contact collection and staff administration are now disabled in the public demo. Browser smoke tests cover these boundaries in desktop and mobile viewport emulation; full UI acceptance remains outstanding.
+Demo-safety changes are included in the consolidation branch. Caller tracking, dispatch actions, fleet/GPS tracking, live emergency-response recommendations, personal contact collection and staff administration are now disabled in the public demo. Browser smoke tests cover these boundaries in Chromium desktop/mobile, Firefox desktop and WebKit desktop/mobile emulation; full UI acceptance remains outstanding.
 
 - Test responsive layouts at narrow phone, large phone, tablet and desktop breakpoints.
 - Verify navigation, forms, dialogs, maps, tables and status panels at touch-sized controls.
@@ -150,3 +181,22 @@ Until the above criteria are met, FireBuddy must remain a clearly labelled, non-
 
 ## Validation note
 The exact consolidated head must pass its own CI and emulator workflows before any merge decision. Historical green runs from component branches are supporting evidence only.
+
+
+## 2026-12-14 exact-head verification
+
+The current PR #16 head `5029a0d46fe2e02f21925554fe8724422c427c98` passed all six workflow groups. The browser workflow executed the five configured projects (Chromium desktop/mobile, Firefox desktop, WebKit desktop/mobile). This verifies the code and browser matrix on that exact commit only; it does not establish hosted staging, real-device, accessibility audit, backup restoration, monitoring, or independent security acceptance. PR #16 remains draft/open/unmerged/undeployed.
+
+
+## 2026-12-14 exact-head verification addendum
+
+The tracker above records earlier evidence on code head `5029a0d46fe2e02f21925554fe8724422c427c98`. The subsequent documentation/workflow commits were initially awaiting validation. On 2026-12-14, all six GitHub Actions workflow groups completed successfully on the current PR #16 head `3d69813a2aa1c299b1025d959bb789af889475a3`:
+
+- Core CI: success.
+- Firestore rules emulator: success.
+- Cross-browser smoke tests: success.
+- Supabase Edge Function policy tests: success (verification only; no Supabase source edits or hosted calls).
+- Dependency security audit: success.
+- Full Git-history secret scan: success.
+
+This supersedes the earlier statement that the later documentation/workflow commits had not yet been revalidated. It does not close the lifecycle, recovery, accessibility, real-device, hosted staging, App Check, backup/restore, monitoring, privacy/security review or owner sign-off gates. PR #16 remains draft, open, unmerged and undeployed; Firestore browser access remains deny-all and FireBuddy remains non-operational.

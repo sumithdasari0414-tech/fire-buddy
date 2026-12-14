@@ -6,7 +6,7 @@
  * security, privacy and operational approval; do not make it configurable
  * through a public client-side environment variable.
  */
-export function assertOperationalWritesUnavailable(): never {
+export function assertOperationalWritesUnavailable(): void {
   throw new Error(
     'Operational incident, dispatch, and responder updates are disabled in this non-operational demonstration.',
   );

@@ -72,6 +72,21 @@ async function callRoles(body: Record<string, unknown>) {
 export interface StaffUserRow { uid: string; email: string | null; emailVerified: boolean; role: StaffRole | null; vehicleId: string | null; disabled: boolean }
 
 export const listStaff = (): Promise<{ users: StaffUserRow[] }> => callRoles({ action: 'list' });
-export const setStaffRole = (email: string, role: StaffRole | null, vehicleId?: string | null) =>
-  callRoles({ action: 'setRole', email: email.trim(), role, vehicleId: vehicleId || null });
+// Generate once when a role-change operation is created, then reuse the same
+// ID for any transport retry. A new ID must not be issued to bypass a locked
+// request that requires operator reconciliation.
+export const createRoleChangeRequestId = () => crypto.randomUUID();
+
+export const setStaffRole = (
+  email: string,
+  role: StaffRole | null,
+  requestId: string,
+  vehicleId?: string | null,
+) => callRoles({
+  action: 'setRole',
+  email: email.trim(),
+  role,
+  requestId,
+  vehicleId: vehicleId || null,
+});
 export const bootstrapAdmin = () => callRoles({ action: 'bootstrap' });

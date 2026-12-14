@@ -1,11 +1,11 @@
-// Incident history built from the real Firestore incident feed (NASA FIRMS
-// VIIRS detections and their lifecycle status). No mock logs are used — if the
-// feed is empty the panel shows an honest empty state.
+// Incident history preview uses only records available to the non-operational demo.
+// Location details are withheld unless coordinates have explicit verified provenance.
 import { motion } from 'framer-motion';
 import { FileText, Download, Clock, MapPin } from 'lucide-react';
 import { StatusBadge } from './StatusBadge';
 import { useIncidents } from '@/hooks/useIncidents';
 import { IncidentsLoading, IncidentsError, IncidentsEmpty } from './IncidentsDataState';
+import { hasVerifiedCoordinates } from '@/lib/locationVerification';
 
 const statusVariant: Record<string, 'critical' | 'warning' | 'info' | 'success'> = {
   unverified: 'warning',
@@ -24,25 +24,25 @@ export function IncidentHistoryPanel() {
   if (error) return <IncidentsError error={error} onRetry={reload} />;
   if (incidents.length === 0) return <IncidentsEmpty />;
 
-  // Newest first, based on the real detection timestamp.
+  // Newest first, based on the record timestamp.
   const history = [...incidents].sort((a, b) => (a.timestamp < b.timestamp ? 1 : -1));
 
   const generateReport = () => {
     const report = history
       .map(
         (inc) =>
-          `[${inc.timestamp}] ${inc.id} | ${inc.severity.toUpperCase()} | ${inc.status} | ${inc.location.street}, ${inc.location.city}\n  ${inc.description}`,
+          `[${inc.timestamp}] ${inc.id} | ${inc.severityVerified === false ? 'SEVERITY UNVERIFIED' : inc.severity.toUpperCase()} | ${inc.statusVerified !== true ? 'STATUS UNVERIFIED' : inc.status} | ${hasVerifiedCoordinates(inc) ? `${inc.location.street}, ${inc.location.city}` : 'Location unverified'}\n  ${inc.description}`,
       )
       .join('\n\n');
 
     const blob = new Blob(
-      [`FIREWATCH INCIDENT REPORT\nGenerated: ${new Date().toISOString()}\n${'='.repeat(60)}\n\n${report}`],
+      [`FIREBUDDY DEMO SAMPLE REPORT\nGenerated: ${new Date().toISOString()}\n${'='.repeat(60)}\n\n${report}`],
       { type: 'text/plain' },
     );
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `firewatch-report-${new Date().toISOString().slice(0, 10)}.txt`;
+    a.download = `firebuddy-demo-sample-report-${new Date().toISOString().slice(0, 10)}.txt`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -52,14 +52,14 @@ export function IncidentHistoryPanel() {
       <div className="flex items-center justify-between p-4 border-b border-border">
         <div className="flex items-center gap-2">
           <FileText className="w-4 h-4 text-info" />
-          <h2 className="text-sm font-bold tracking-tight">INCIDENT HISTORY</h2>
-          <span className="text-[10px] font-mono text-muted-foreground">{history.length} RECORDS</span>
+          <h2 className="text-sm font-bold tracking-tight">SAMPLE INCIDENT HISTORY</h2>
+          <span className="text-[10px] font-mono text-muted-foreground">{history.length} SAMPLE RECORDS</span>
         </div>
         <button
           onClick={generateReport}
           className="flex items-center gap-1.5 px-3 py-1.5 bg-secondary border border-border rounded-lg text-xs font-mono hover:bg-muted transition-colors"
         >
-          <Download className="w-3 h-3" /> EXPORT REPORT
+          <Download className="w-3 h-3" /> EXPORT SAMPLE REPORT
         </button>
       </div>
 
@@ -77,10 +77,10 @@ export function IncidentHistoryPanel() {
             >
               <div
                 className={`absolute -left-2 top-2 w-3 h-3 rounded-full border-2 border-background ${
-                  inc.status === 'resolved'
-                    ? 'bg-success'
-                    : inc.status === 'unverified'
-                      ? 'bg-warning'
+                  inc.statusVerified !== true || inc.status === 'unverified'
+                    ? 'bg-warning'
+                    : inc.status === 'resolved'
+                      ? 'bg-success'
                       : inc.status === 'dispatched' || inc.status === 'en_route' || inc.status === 'acknowledged'
                         ? 'bg-info'
                         : 'bg-critical'
@@ -96,15 +96,15 @@ export function IncidentHistoryPanel() {
                         <Clock className="w-2.5 h-2.5" /> {inc.timestamp}
                       </span>
                       <span className="flex items-center gap-1 text-[10px] text-muted-foreground">
-                        <MapPin className="w-2.5 h-2.5" /> {inc.location.street}
+                        <MapPin className="w-2.5 h-2.5" /> {hasVerifiedCoordinates(inc) ? inc.location.street : 'Location unverified'}
                       </span>
                       <span className="text-[10px] font-mono text-muted-foreground">{inc.id}</span>
                     </div>
                   </div>
                   <div className="flex gap-1.5 flex-shrink-0">
-                    <StatusBadge variant={inc.severity}>{inc.severity}</StatusBadge>
-                    <StatusBadge variant={statusVariant[inc.status] ?? 'info'}>
-                      {inc.status.replace('_', ' ')}
+                    <StatusBadge variant={inc.severityVerified === false ? 'warning' : inc.severity}>{inc.severityVerified === false ? 'unverified severity' : inc.severity}</StatusBadge>
+                    <StatusBadge variant={inc.statusVerified !== true ? 'warning' : statusVariant[inc.status] ?? 'info'}>
+                      {inc.statusVerified !== true ? 'unverified status' : inc.status.replace('_', ' ')}
                     </StatusBadge>
                   </div>
                 </div>
