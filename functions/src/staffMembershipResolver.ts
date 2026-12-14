@@ -43,7 +43,15 @@ export async function resolveCanonicalStaffMembership(
   uid: string,
   repository: StaffMembershipRepository,
 ): Promise<StaffMembershipResolution> {
-  if (!uid.trim()) return { found: false, reason: 'identity_uid_invalid' };
+  if (typeof uid !== 'string' || uid.length === 0 || uid.length > 128
+    || uid.trim() !== uid || uid.includes('/')) {
+    return { found: false, reason: 'identity_uid_invalid' };
+  }
+  // Reject C0, DEL and C1 controls before the trusted repository query.
+  // eslint-disable-next-line no-control-regex
+  if (/[\\u0000-\\u001f\\u007f-\\u009f]/.test(uid)) {
+    return { found: false, reason: 'identity_uid_invalid' };
+  }
 
   let documents: readonly StaffMembershipDocument[];
   try {
