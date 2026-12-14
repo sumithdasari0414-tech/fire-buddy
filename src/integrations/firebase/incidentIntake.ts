@@ -20,6 +20,8 @@ export class CitizenSosError extends Error {
   }
 }
 
+const pendingDrafts = new Map<string, Record<string, unknown>>();
+
 function getCurrentPosition(): Promise<GeolocationPosition> {
   if (typeof navigator === 'undefined' || !navigator.geolocation) {
     return Promise.reject(new CitizenSosError('Location is not available on this device.', 'location-unavailable'));
@@ -53,26 +55,31 @@ export async function submitCitizenSos(input: {
   if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(input.requestId)) {
     throw new CitizenSosError('The SOS request could not be identified safely.', 'server');
   }
-  const position = await getCurrentPosition();
-  const description = input.description?.trim();
-  const draft = {
-    category: input.category,
-    location: {
-      latitude: position.coords.latitude,
-      longitude: position.coords.longitude,
-      accuracyMeters: position.coords.accuracy,
-    },
-    ...(description ? { description } : {}),
-  };
+  let draft = pendingDrafts.get(input.requestId);
+  if (!draft) {
+    const position = await getCurrentPosition();
+    const description = input.description?.trim();
+    draft = {
+      category: input.category,
+      location: {
+        latitude: position.coords.latitude,
+        longitude: position.coords.longitude,
+        accuracyMeters: position.coords.accuracy,
+      },
+      ...(description ? { description } : {}),
+    };
+    pendingDrafts.set(input.requestId, draft);
+  }
   try {
     const callable = httpsCallable<
-      { requestId: string; draft: typeof draft },
+      { requestId: string; draft: Record<string, unknown> },
       CitizenSosResult
     >(getFunctions(firebaseApp), 'submitCitizenSos');
     const response = await callable({ requestId: input.requestId, draft });
     if (!response.data?.incidentId || response.data.status !== 'persisted') {
       throw new CitizenSosError('The server did not confirm incident persistence.', 'server');
     }
+    pendingDrafts.delete(input.requestId);
     return response.data;
   } catch (error) {
     if (error instanceof CitizenSosError) throw error;
