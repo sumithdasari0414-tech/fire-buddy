@@ -10,7 +10,7 @@ This tracker is the source of truth for engineering completion. A task is comple
 ## 2026-12-13 Phase 1 continuation
 
 **Working branch:** `chatgpt/phase1-security-foundation`
-**Verified code head:** `8c8dfcc439d8afbf96e986f70de08d1e65b96e30`
+**Verified code head:** `5029a0d46fe2e02f21925554fe8724422c427c98`
 **PR state:** draft, open, unmerged, undeployed.
 
 ### Additional repository-side hardening
@@ -21,7 +21,7 @@ This tracker is the source of truth for engineering completion. A task is comple
 - Browser-side Firestore document ID validation matches the trusted callable's C0/C1 rejection policy.
 - Client response contracts now reject C0/C1 controls in incident, station, vehicle, alert, dispatch and staff-context identifiers/labels; incident-source response identity, source IDs, names and URLs receive equivalent validation.
 - Added synthetic regression coverage for the new validation boundaries across server projections, client response parsers, membership and authorization scope, callable input, audit construction and incident-source metadata.
-- All six workflow groups passed on exact head `8c8dfcc439d8afbf96e986f70de08d1e65b96e30`: Core CI (unit tests, TypeScript build/typecheck, ESLint, trusted backend typecheck, Firebase Functions runtime build, production dependency audit and bundle budget), Firestore rules emulator tests, Chromium browser smoke tests, Supabase Edge Function policy tests (verification only; no Supabase source edits), dependency security audit and full Git-history secret scan.
+- All six workflow groups passed on exact head `5029a0d46fe2e02f21925554fe8724422c427c98`: Core CI (all eight jobs, including unit tests, TypeScript build/typecheck, ESLint, trusted backend typecheck, Firebase Functions runtime build, production dependency audit and bundle budget), Firestore rules emulator tests, cross-browser smoke tests (Chromium desktop/mobile, Firefox desktop, WebKit desktop/mobile), Supabase Edge Function policy tests (verification only; no Supabase source edits), dependency security audit and full Git-history secret scan. Browser run: `49127691734`; CI: `49127691745`; Firestore emulator: `49127691866`; Supabase policy: `49127691758`; dependency audit: `49127691704`; history secret scan: `49127691862`.
 
 ### Remaining acceptance gates
 
@@ -119,7 +119,7 @@ No recovery capability is complete merely because a retry helper exists; demonst
 
 ## Phase D — Frontend, accessibility and mobile QA
 
-Demo-safety changes are included in the consolidation branch. Caller tracking, dispatch actions, fleet/GPS tracking, live emergency-response recommendations, personal contact collection and staff administration are now disabled in the public demo. Browser smoke tests cover these boundaries in desktop and mobile viewport emulation; full UI acceptance remains outstanding.
+Demo-safety changes are included in the consolidation branch. Caller tracking, dispatch actions, fleet/GPS tracking, live emergency-response recommendations, personal contact collection and staff administration are now disabled in the public demo. Browser smoke tests cover these boundaries in Chromium desktop/mobile, Firefox desktop and WebKit desktop/mobile emulation; full UI acceptance remains outstanding.
 
 - Test responsive layouts at narrow phone, large phone, tablet and desktop breakpoints.
 - Verify navigation, forms, dialogs, maps, tables and status panels at touch-sized controls.
@@ -181,3 +181,8 @@ Until the above criteria are met, FireBuddy must remain a clearly labelled, non-
 
 ## Validation note
 The exact consolidated head must pass its own CI and emulator workflows before any merge decision. Historical green runs from component branches are supporting evidence only.
+
+
+## 2026-12-14 exact-head verification
+
+The current PR #16 head `5029a0d46fe2e02f21925554fe8724422c427c98` passed all six workflow groups. The browser workflow executed the five configured projects (Chromium desktop/mobile, Firefox desktop, WebKit desktop/mobile). This verifies the code and browser matrix on that exact commit only; it does not establish hosted staging, real-device, accessibility audit, backup restoration, monitoring, or independent security acceptance. PR #16 remains draft/open/unmerged/undeployed.
