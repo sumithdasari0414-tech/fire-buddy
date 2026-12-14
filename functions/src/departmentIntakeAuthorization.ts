@@ -7,18 +7,16 @@
  * Until membership schema and jurisdiction ownership are formally approved,
  * callers must not grant the capability and unassigned reports stay hidden.
  */
-export type DepartmentIntakeCapability =
-  | 'central_intake:view'
-  | 'central_intake:verify'
-  | 'central_intake:classify'
-  | 'incident:assign'
-  | 'dispatch:approve';
+import type { DepartmentCapabilityGrant } from './staffAuthorization';
+import type { DepartmentOperationalCapability } from './staffAuthorization';
+
+export type DepartmentIntakeCapability = DepartmentOperationalCapability;
 
 export interface DepartmentIntakeMembership {
   uid: string;
   organizationId: string;
   status: 'active' | 'suspended' | 'revoked';
-  capabilities: readonly string[];
+  capabilities: readonly DepartmentCapabilityGrant[];
 }
 
 export interface DepartmentIntakeIncident {
@@ -48,6 +46,7 @@ export function authorizeDepartmentCentralIntakeRead(input: {
   authenticatedUid: string;
   membership: DepartmentIntakeMembership | null;
   incident: DepartmentIntakeIncident;
+  requiredCapability?: DepartmentIntakeCapability;
 }): DepartmentIntakeDecision {
   const membership = input.membership;
   if (!membership || typeof input.authenticatedUid !== 'string' ||
@@ -59,10 +58,13 @@ export function authorizeDepartmentCentralIntakeRead(input: {
   }
   if (!validId(membership.uid) || !validId(membership.organizationId) ||
       !Array.isArray(membership.capabilities) ||
-      membership.capabilities.some((capability) => typeof capability !== 'string')) {
+      membership.capabilities.some((grant) => !grant || typeof grant !== 'object')) {
     return { allowed: false, reason: 'membership_invalid' };
   }
-  if (!membership.capabilities.includes('central_intake:view')) {
+  const requiredCapability = input.requiredCapability ?? 'citizen_sos_intake_view';
+  if (!membership.capabilities.some((grant) =>
+    grant.capability === requiredCapability &&
+    grant.organizationId === membership.organizationId)) {
     return { allowed: false, reason: 'capability_missing' };
   }
   if (input.incident.organizationId !== membership.organizationId) {
