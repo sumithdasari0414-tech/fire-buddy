@@ -98,6 +98,27 @@ describe('transactional operational command boundary', () => {
     })).toEqual({ ok: false, code: 'permission-denied' });
   });
 
+  it('rejects ambiguous assignee memberships across organisations', async () => {
+    const records = new Map<string, Record<string, unknown>>([
+      ['incidents/inc-assign', { organizationId: 'org-1', stationId: 'station-1', status: 'verified', version: 1, provenance: 'verified-backend' }],
+      ['stations/station-1', { organizationId: 'org-1' }],
+      ['organizations/org-1/staff/responder-1', {
+        uid: 'responder-1', organizationId: 'org-1', role: 'responder',
+        status: 'active', stationIds: ['station-1'],
+      }],
+      ['organizations/org-2/staff/responder-1', {
+        uid: 'responder-1', organizationId: 'org-2', role: 'responder',
+        status: 'active', stationIds: ['station-1'],
+      }],
+    ]);
+    const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => 'event-id-000000000001');
+    expect(await service.executeIncidentCommand({
+      actor, incidentId: 'inc-assign', expectedVersion: 1, action: 'assign',
+      reason: 'Assign to verified station responder', targetStationId: 'station-1',
+      assigneeUid: 'responder-1',
+    })).toEqual({ ok: false, code: 'permission-denied' });
+  });
+
   it('enforces dispatch version coupling and idempotent replay', async () => {
     const records = new Map<string, Record<string, unknown>>([
       ['incidents/inc-1', { organizationId: 'org-1', stationId: 'station-1', status: 'verified', version: 3, provenance: 'verified-backend' }],
