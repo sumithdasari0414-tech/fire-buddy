@@ -127,10 +127,12 @@ export function validateBuildingObservation(
   const ageMs = now - observed;
   if (ageMs > MAX_OBSERVATION_AGE_MS) return { accepted: false, reason: "observation-stale" };
 
-  const numeric = typeof observation.value === "number" && Number.isFinite(observation.value);
+  const numericValue = typeof observation.value === "number" && Number.isFinite(observation.value)
+    ? observation.value
+    : null;
   const unitMatches =
-    (observation.kind === "ambient-temperature" && observation.unit === "celsius" && numeric && observation.value >= -80 && observation.value <= 100) ||
-    (observation.kind === "relative-humidity" && observation.unit === "percent" && numeric && observation.value >= 0 && observation.value <= 100) ||
+    (observation.kind === "ambient-temperature" && observation.unit === "celsius" && numericValue !== null && numericValue >= -80 && numericValue <= 100) ||
+    (observation.kind === "relative-humidity" && observation.unit === "percent" && numericValue !== null && numericValue >= 0 && numericValue <= 100) ||
     ((observation.kind === "detector-health" || observation.kind === "inspection-status") &&
       observation.unit === "state" && typeof observation.value === "string" && observation.value.length <= 64) ||
     (observation.kind === "panel-fault" && observation.unit === "boolean" && typeof observation.value === "boolean");

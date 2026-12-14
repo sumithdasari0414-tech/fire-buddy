@@ -12,7 +12,7 @@ describe('ConnectionStatusBanner', () => {
     useIncidentsMock.mockReturnValue({
       status: 'error',
       stale: false,
-      error: 'Incident feed unavailable',
+      error: 'Network unavailable',
       reload,
     });
 
@@ -23,16 +23,16 @@ describe('ConnectionStatusBanner', () => {
     expect(reload).toHaveBeenCalledTimes(1);
   });
 
-  it('does not offer retry when Firebase is not configured', () => {
+  it('does not offer retry when the trusted incident adapter is unavailable', () => {
     useIncidentsMock.mockReturnValue({
       status: 'error',
       stale: false,
-      error: 'Firebase is not configured',
+      error: 'Incident feed unavailable',
       reload: vi.fn(),
     });
 
     render(<ConnectionStatusBanner />);
     expect(screen.queryByRole('button', { name: 'Retry data connection' })).not.toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveTextContent('no backend connection is attempted');
+    expect(screen.getByRole('status')).toHaveTextContent('no incident request is sent');
   });
 });
