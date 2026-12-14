@@ -32,8 +32,11 @@ const REASON_MIN = 8;
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   value !== null && typeof value === 'object' && !Array.isArray(value);
 const validActor = (actor: VerifiedCommandActor): boolean =>
-  ID.test(actor.uid) && ID.test(actor.organizationId) && actor.membershipActive === true &&
-  Array.isArray(actor.stationIds) && actor.stationIds.every((id) => ID.test(id));
+  !!actor && typeof actor === 'object' &&
+  safeId(actor.uid) && safeId(actor.organizationId) &&
+  ['viewer', 'responder', 'dispatcher', 'admin'].includes(actor.role) &&
+  actor.membershipActive === true &&
+  Array.isArray(actor.stationIds) && actor.stationIds.every((id) => safeId(id));
 
 function canAccess(actor: VerifiedCommandActor, record: Record<string, unknown>): boolean {
   if (record.organizationId !== actor.organizationId || typeof record.stationId !== 'string') return false;
@@ -122,6 +125,7 @@ export class TransactionalOperationalCommands {
       }
 
       const eventId = this.createEventId();
+      if (!safeId(eventId)) return { ok: false, code: 'invalid-command' } as const;
       const now = new Date().toISOString();
       const patch: Record<string, unknown> = {
         version: input.expectedVersion + 1,
@@ -193,7 +197,8 @@ export class TransactionalOperationalCommands {
       const idempotencyPath = `dispatchIdempotency/${input.idempotencyKey}`;
       const replay = await tx.get(idempotencyPath);
       if (replay) {
-        if (replay.dispatchId === input.dispatchId && replay.action === input.action) {
+        if (replay.dispatchId === input.dispatchId && replay.action === input.action &&
+            Number.isSafeInteger(replay.resultingVersion)) {
           return { ok: true, id: input.dispatchId, version: Number(replay.resultingVersion), idempotentReplay: true } as const;
         }
         return { ok: false, code: 'conflict' } as const;
@@ -226,6 +231,7 @@ export class TransactionalOperationalCommands {
 
       const now = new Date().toISOString();
       const eventId = this.createEventId();
+      if (!safeId(eventId)) return { ok: false, code: 'invalid-command' } as const;
       const resultingVersion = input.expectedDispatchVersion + 1;
       tx.update(dispatchPath, {
         status: nextState, version: resultingVersion,
