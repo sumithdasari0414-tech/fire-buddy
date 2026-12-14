@@ -225,7 +225,7 @@ export class TransactionalOperationalCommands {
       if (!nextState) return { ok: false, code: 'invalid-transition' } as const;
 
       const now = new Date().toISOString();
-      const eventId = randomUUID();
+      const eventId = this.createEventId();
       const resultingVersion = input.expectedDispatchVersion + 1;
       tx.update(dispatchPath, {
         status: nextState, version: resultingVersion,
