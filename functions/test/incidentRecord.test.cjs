@@ -115,4 +115,10 @@ test('rejects malformed identifiers and timestamps', () => {
     source: 'citizen_sos',
     reportedAt: 'not-a-time',
   }), /invalid-reported-at/);
+  assert.throws(() => createIncidentRecord({
+    id: 'demo-inc-008',
+    draft: citizenDraft(),
+    source: 'unknown',
+    reportedAt,
+  }), /invalid-incident-source/);
 });
