@@ -6,21 +6,21 @@ export function ConnectionStatusBanner() {
   const { status, stale, error, reload } = useIncidents();
 
   if (status === 'live' || status === 'loading') return null;
-  const backendNotConfigured = error === 'Firebase is not configured';
+  const incidentFeedUnavailable = error === 'Incident feed unavailable';
 
   return (
     <div role="status" aria-live="polite" data-testid="connection-status-banner" className="flex items-center justify-between gap-3 px-4 py-1.5 bg-warning/10 border-b border-warning/30">
       <div className="flex items-center gap-2 min-w-0">
         <WifiOff className="w-3.5 h-3.5 text-warning flex-shrink-0" aria-hidden="true" />
         <p className="text-[11px] font-mono text-warning truncate">
-          {backendNotConfigured
-            ? 'FIREBASE NOT CONFIGURED — no backend connection is attempted in this demo.'
+          {incidentFeedUnavailable
+            ? 'INCIDENT FEED UNAVAILABLE — no trusted read adapter is configured; no incident request is sent.'
             : stale
               ? 'DATA CONNECTION UNREACHABLE — showing cached or demo content. Manual retry available.'
               : `DATA SOURCE OFFLINE — ${error ?? 'no cached data available'}. Manual retry available.`}
         </p>
       </div>
-      {!backendNotConfigured && (
+      {!incidentFeedUnavailable && (
         <button
           type="button"
           aria-label="Retry data connection"
