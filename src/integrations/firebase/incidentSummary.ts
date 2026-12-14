@@ -30,6 +30,7 @@ export async function getAuthorizedIncidentSummary(incidentId: string): Promise<
     const callable = httpsCallable<{ incidentId: string }, unknown>(
       getFunctions(firebaseApp, 'us-central1'),
       'getAuthorizedIncidentSummary',
+      { timeout: 10_000 },
     );
     const response = await callable({ incidentId });
     return parsePublicIncidentSummary(response.data, incidentId);

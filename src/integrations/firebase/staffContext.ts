@@ -35,6 +35,7 @@ export async function getMyStaffContext(): Promise<PublicStaffContext> {
     const callable = httpsCallable<void, unknown>(
       getFunctions(firebaseApp, 'us-central1'),
       'getMyStaffContext',
+      { timeout: 10_000 },
     );
     const response = await callable();
     const context = parsePublicStaffContext(response.data);
