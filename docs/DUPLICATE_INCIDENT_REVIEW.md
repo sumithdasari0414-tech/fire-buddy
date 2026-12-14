@@ -25,10 +25,10 @@ A reviewer UID, role, timestamp and reason are required. The review record is a 
 - A confirmed duplicate is a human review label only; a separately approved lifecycle workflow would be needed to link records while preserving both histories.
 - No dispatch, notification, SOS, evacuation or responder action is triggered.
 - Cross-organisation and cross-station comparisons fail closed.
-- The current implementation is a pure policy module with unit tests; it is not connected to Firestore, a dashboard queue or live operations.
+- The current implementation includes a pure policy module and an unexported server-side transaction foundation for creating candidate records and recording human review with audit events. It is not exposed as a callable, connected to a dashboard queue or live operations. The trusted caller must construct the actor from verified identity and canonical membership before invoking it.
 
 ## Next integration gates
-1. Add a server-side, organisation/station-scoped candidate query.
+1. Add a server-side, organisation/station-scoped candidate query to populate the review queue.
 2. Persist candidate and review records transactionally with immutable audit events.
 3. Enforce reviewer membership from the canonical trusted resolver inside the backend.
 4. Add emulator tests for cross-tenant access, concurrent review and idempotent review submission.

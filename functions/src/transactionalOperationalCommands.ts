@@ -190,6 +190,111 @@ export class TransactionalOperationalCommands {
     });
   }
 
+
+  /**
+   * Create a scoped duplicate candidate from two trusted incident records.
+   * Candidate generation is advisory and never changes either incident.
+   */
+  async createDuplicateCandidate(input: {
+    actor: VerifiedCommandActor;
+    firstIncidentId: string;
+    secondIncidentId: string;
+    windowMinutes?: number;
+  }): Promise<CommandResult> {
+    if (!validActor(input.actor) || !safeId(input.firstIncidentId) ||
+        !safeId(input.secondIncidentId) || input.firstIncidentId === input.secondIncidentId ||
+        !Number.isFinite(input.windowMinutes ?? 15) ||
+        (input.windowMinutes ?? 15) < 1 || (input.windowMinutes ?? 15) > 60) {
+      return { ok: false, code: 'invalid-command' };
+    }
+    if (!hasRole(input.actor, ['dispatcher', 'admin'])) {
+      return { ok: false, code: 'permission-denied' };
+    }
+    return this.store.runTransaction(async (tx) => {
+      const first = await tx.get(`incidents/${input.firstIncidentId}`);
+      const second = await tx.get(`incidents/${input.secondIncidentId}`);
+      if (!first || !second) return { ok: false, code: 'not-found' } as const;
+      if (!canAccess(input.actor, first) || !canAccess(input.actor, second) ||
+          first.organizationId !== second.organizationId || first.stationId !== second.stationId) {
+        return { ok: false, code: 'permission-denied' } as const;
+      }
+      if (first.provenance !== 'verified-backend' || second.provenance !== 'verified-backend' ||
+          typeof first.category !== 'string' || typeof second.category !== 'string' ||
+          typeof first.occurredAt !== 'string' || typeof second.occurredAt !== 'string') {
+        return { ok: false, code: 'invalid-command' } as const;
+      }
+      const category = first.category.trim().toLowerCase();
+      const firstTime = Date.parse(first.occurredAt);
+      const secondTime = Date.parse(second.occurredAt);
+      if (!category || category !== second.category.trim().toLowerCase() ||
+          !Number.isFinite(firstTime) || !Number.isFinite(secondTime) ||
+          Math.abs(firstTime - secondTime) > (input.windowMinutes ?? 15) * 60_000) {
+        return { ok: false, code: 'invalid-command' } as const;
+      }
+      const ids = [input.firstIncidentId, input.secondIncidentId].sort();
+      const candidateId = `dup-${ids[0]}-${ids[1]}`;
+      const candidatePath = `duplicateCandidates/${candidateId}`;
+      if (await tx.get(candidatePath)) return { ok: false, code: 'conflict' } as const;
+      const eventId = this.createEventId();
+      if (!safeId(eventId)) return { ok: false, code: 'invalid-command' } as const;
+      const now = new Date().toISOString();
+      const difference = Math.round(Math.abs(firstTime - secondTime) / 600);
+      tx.create(candidatePath, {
+        candidateId, firstIncidentId: ids[0], secondIncidentId: ids[1],
+        organizationId: first.organizationId, stationId: first.stationId,
+        category, timeDifferenceMinutes: difference,
+        reasons: ['same organisation', 'same station', 'same category', 'within review window'],
+        status: 'pending-review', automaticAction: 'none',
+        createdBy: input.actor.uid, createdAt: now,
+      });
+      tx.create(`auditLogs/${eventId}`, {
+        eventId, action: 'incident.duplicate-candidate-created',
+        resourceType: 'duplicate-candidate', resourceId: candidateId,
+        actorUid: input.actor.uid, organizationId: first.organizationId,
+        stationId: first.stationId, outcome: 'allowed', occurredAt: now, requestId: eventId,
+      });
+      return { ok: true, id: candidateId, version: 1 } as const;
+    });
+  }
+
+  /** Record a reasoned human decision; the two incident records remain untouched. */
+  async reviewDuplicateCandidate(input: {
+    actor: VerifiedCommandActor;
+    candidateId: string;
+    decision: 'confirmed-duplicate' | 'distinct-incidents' | 'deferred';
+    reason: string;
+  }): Promise<CommandResult> {
+    if (!validActor(input.actor) || !safeId(input.candidateId) ||
+        !['confirmed-duplicate', 'distinct-incidents', 'deferred'].includes(input.decision) ||
+        !reasonValid(input.reason)) return { ok: false, code: 'invalid-command' };
+    if (!hasRole(input.actor, ['dispatcher', 'admin'])) {
+      return { ok: false, code: 'permission-denied' };
+    }
+    return this.store.runTransaction(async (tx) => {
+      const path = `duplicateCandidates/${input.candidateId}`;
+      const candidate = await tx.get(path);
+      if (!candidate) return { ok: false, code: 'not-found' } as const;
+      if (!canAccess(input.actor, candidate)) return { ok: false, code: 'permission-denied' } as const;
+      if (candidate.status !== 'pending-review') return { ok: false, code: 'conflict' } as const;
+      const eventId = this.createEventId();
+      if (!safeId(eventId)) return { ok: false, code: 'invalid-command' } as const;
+      const now = new Date().toISOString();
+      tx.update(path, { status: input.decision, reviewedBy: input.actor.uid, reviewedAt: now, reviewReason: input.reason.trim() });
+      tx.create(`duplicateReviews/${eventId}`, {
+        eventId, candidateId: input.candidateId, decision: input.decision,
+        reviewerUid: input.actor.uid, organizationId: candidate.organizationId,
+        stationId: candidate.stationId, reason: input.reason.trim(), reviewedAt: now,
+      });
+      tx.create(`auditLogs/${eventId}`, {
+        eventId, action: 'incident.duplicate-candidate-reviewed',
+        resourceType: 'duplicate-candidate', resourceId: input.candidateId,
+        actorUid: input.actor.uid, organizationId: candidate.organizationId,
+        stationId: candidate.stationId, outcome: 'allowed', occurredAt: now, requestId: eventId,
+      });
+      return { ok: true, id: input.candidateId, version: 2 } as const;
+    });
+  }
+
   async executeDispatchCommand(input: {
     actor: VerifiedCommandActor;
     dispatchId: string;
