@@ -3,24 +3,8 @@ import type { OperationalResourceCollection } from './operationalResource';
 import {
   InvalidOperationalReadCursorError,
   type OperationalReadScope,
+  type OperationalReadPageRepository,
 } from './operationalReadProjection';
-
-export interface OperationalReadPageDocument {
-  readonly id: string;
-  readonly data: unknown;
-}
-export interface OperationalReadPageRepository {
-  readPage(
-    collection: Extract<OperationalResourceCollection, 'incidents' | 'dispatches'>,
-    scope: OperationalReadScope,
-    pageSize: number,
-    cursorId?: string,
-  ): Promise<{
-    readonly documents: readonly OperationalReadPageDocument[];
-    readonly hasMore: boolean;
-    readonly nextCursor: string | null;
-  }>;
-}
 
 /** Admin SDK only. Every query is scoped from the authenticated membership, never request-body scope. */
 export class FirebaseAdminOperationalReadRepository implements OperationalReadPageRepository {
