@@ -187,6 +187,9 @@ async function main() {
       uid, organizationId: orgB, role: 'dispatcher', status: 'active', stationIds: [stationA],
     });
     await expectDenied(await call('listAuthorizedIncidentSnapshots', token, {}), 'ambiguous memberships');
+    await db.doc(secondMembershipPath).delete();
+    await membershipRef.update({ organizationId: orgB });
+    await expectDenied(await call('listAuthorizedIncidentSnapshots', token, {}), 'membership document/path organization mismatch');
 
     console.log('Operational read projection emulator integration: PASS');
     console.log('Covered: authenticated membership, station/org isolation, unassigned SOS exclusion, bounded pages, cursor validation, snapshot-command compatibility, stale versions, and existing audit writes.');
