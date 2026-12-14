@@ -6,7 +6,7 @@
 
 ## Status rules
 
-- **Authored — CI pending:** source/test changes exist, but exact-head CI has not yet passed.
+- **Authored — exact-head CI rerun pending:** source/test changes exist, but exact-head CI has not yet passed.
 - **Design complete:** acceptance criteria are documented; no live configuration or exercise is implied.
 - **Owner action required:** requires authorized staging project access, owner approval, or a named external reviewer.
 - **Not started:** no implementation/evidence is available.
@@ -15,26 +15,26 @@
 
 | ID | Task | Status | Evidence |
 |---|---|---|---|
-| 01 | Verify retryable timeout classification | Authored — CI pending | `reliabilityArchitecture.test.ts` |
-| 02 | Verify dependency-unavailable retry classification | Authored — CI pending | `reliabilityArchitecture.test.ts` |
-| 03 | Verify validation/authentication/authorization/conflict/internal failures are not retried | Authored — CI pending | `reliabilityArchitecture.test.ts` |
-| 04 | Verify exponential retry delay boundaries | Authored — CI pending | `reliabilityArchitecture.test.ts` |
-| 05 | Verify maximum retry-delay cap | Authored — CI pending | `reliabilityArchitecture.test.ts` |
-| 06 | Verify invalid retry parameters fail closed | Authored — CI pending | `reliabilityArchitecture.test.ts` |
-| 07 | Verify stale, future and malformed observations are rejected | Authored — CI pending | `reliabilityArchitecture.test.ts` |
-| 08 | Verify receive-time ordering and provenance rules | Authored — CI pending | `reliabilityArchitecture.test.ts` |
-| 09 | Verify adapter timeout abort signal and error mapping | Authored — CI pending | `reliabilityArchitecture.test.ts` |
-| 10 | Verify invalid timeout values and adapter error propagation | Authored — CI pending | `reliabilityArchitecture.test.ts` |
+| 01 | Verify retryable timeout classification | Authored — exact-head CI rerun pending | `reliabilityArchitecture.test.ts` |
+| 02 | Verify dependency-unavailable retry classification | Authored — exact-head CI rerun pending | `reliabilityArchitecture.test.ts` |
+| 03 | Verify validation/authentication/authorization/conflict/internal failures are not retried | Authored — exact-head CI rerun pending | `reliabilityArchitecture.test.ts` |
+| 04 | Verify exponential retry delay boundaries | Authored — exact-head CI rerun pending | `reliabilityArchitecture.test.ts` |
+| 05 | Verify maximum retry-delay cap | Authored — exact-head CI rerun pending | `reliabilityArchitecture.test.ts` |
+| 06 | Verify invalid retry parameters fail closed | Authored — exact-head CI rerun pending | `reliabilityArchitecture.test.ts` |
+| 07 | Verify stale, future and malformed observations are rejected | Authored — exact-head CI rerun pending | `reliabilityArchitecture.test.ts` |
+| 08 | Verify receive-time ordering and provenance rules | Authored — exact-head CI rerun pending | `reliabilityArchitecture.test.ts` |
+| 09 | Verify adapter timeout abort signal and error mapping | Authored — exact-head CI rerun pending | `reliabilityArchitecture.test.ts` |
+| 10 | Verify invalid timeout values and adapter error propagation | Authored — exact-head CI rerun pending | `reliabilityArchitecture.test.ts` |
 
 ## Batch B — reconciliation and transactional integrity (11–20)
 
 | ID | Task | Status | Acceptance evidence |
 |---|---|---|---|
 | 11 | Define canonical source-of-truth matrix for incident, candidate, review and audit records | Design complete | Architecture and duplicate-review contracts |
-| 12 | Define duplicate-event/idempotency replay behavior for each command type | Not started | Transaction tests and documented replay contract |
-| 13 | Verify failed event append rolls back staged incident/audit writes | Authored — CI pending | `transactionalOperationalCommands.test.ts`; collision injection checks unchanged state |
-| 14 | Verify stale-version conflicts preserve original state | Not started | Negative transaction test |
-| 15 | Verify failed audit append rolls back related mutation | Not started | Atomic rollback test |
+| 12 | Define dispatch idempotency replay identity (actor and request fingerprint) | Authored — exact-head CI rerun pending | `transactionalOperationalCommands.ts`; replay rejects actor/request mismatch |
+| 13 | Verify failed event append rolls back staged incident/audit writes | Authored — exact-head CI rerun pending | `transactionalOperationalCommands.test.ts`; collision injection checks unchanged state |
+| 14 | Verify stale-version conflicts preserve original state | Authored — exact-head CI rerun pending | `transactionalOperationalCommands.test.ts`; no event/audit append |
+| 15 | Verify failed audit append rolls back related mutation | Authored — exact-head CI rerun pending | `transactionalOperationalCommands.test.ts`; incident and event writes roll back |
 | 16 | Verify missing or ambiguous staff membership denies access | Not started | Authorization transaction test |
 | 17 | Verify cross-organization and cross-station access denial | Not started | Emulator integration tests |
 | 18 | Verify assignment target membership and station constraints | Not started | Emulator negative tests |
@@ -91,7 +91,7 @@
 - PR #22 exact head `eca48964b425fe7511fafa9e278d2718f2906247`: 5/5 workflow runs succeeded; CI 8/8 jobs.
 - PR #23 exact head `57e2b6e855bb1f7d1945e7ca1bb0277ef1d5c6a6`: 5/5 workflow runs succeeded; CI 8/8 jobs.
 - PR #24 exact head `cd9a902c9cfd64cc3a400f42a38fab363841ebf4`: 4/4 reported workflow runs succeeded; CI 8/8 jobs, browser smoke, dependency audit and full-history secret scan. No separate Firestore rules emulator workflow was reported for this PR.
-- The expanded reliability test file and event-append rollback test are authored on this branch but await exact-head CI.
+- Reliability tests (01–10), dispatch idempotency replay hardening (12), event-append rollback (13), stale-version preservation (14), and audit-append rollback (15) are authored on this branch. The current branch head requires a fresh exact-head CI run before any of these are marked verified.
 - No staging backup schedule, export, restore, RPO/RTO exercise, Cloud Logging dashboard, alert policy, notification channel, or hosted probe is configured or verified by these repository checks.
 
 ## Non-operational boundary
