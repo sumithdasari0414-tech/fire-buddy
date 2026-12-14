@@ -78,6 +78,24 @@ function safeDuplicateReviewReason(reason: string): boolean {
 function safeId(value: unknown): value is string {
   return typeof value === 'string' && ID.test(value);
 }
+
+function dispatchRequestFingerprint(input: {
+  dispatchId: string;
+  actorUid: string;
+  expectedDispatchVersion: number;
+  expectedIncidentVersion: number;
+  action: 'request-approval' | 'approve' | 'cancel';
+  reason: string;
+}): string {
+  return stableCandidateDigest(JSON.stringify({
+    dispatchId: input.dispatchId,
+    actorUid: input.actorUid,
+    expectedDispatchVersion: input.expectedDispatchVersion,
+    expectedIncidentVersion: input.expectedIncidentVersion,
+    action: input.action,
+    reason: input.reason.trim(),
+  }));
+}
 function nextIncidentStatus(
   status: unknown,
   action: 'verify' | 'assign' | 'contain' | 'close' | 'reopen',
@@ -351,6 +369,8 @@ export class TransactionalOperationalCommands {
       const replay = await tx.get(idempotencyPath);
       if (replay) {
         if (replay.dispatchId === input.dispatchId && replay.action === input.action &&
+            replay.actorUid === input.actor.uid &&
+            replay.requestFingerprint === dispatchRequestFingerprint({ ...input, actorUid: input.actor.uid }) &&
             Number.isSafeInteger(replay.resultingVersion)) {
           return { ok: true, id: input.dispatchId, version: Number(replay.resultingVersion), idempotentReplay: true } as const;
         }
@@ -400,6 +420,7 @@ export class TransactionalOperationalCommands {
       });
       tx.create(idempotencyPath, {
         dispatchId: input.dispatchId, action: input.action,
+        requestFingerprint: dispatchRequestFingerprint({ ...input, actorUid: input.actor.uid }),
         resultingVersion, actorUid: input.actor.uid, createdAt: now,
       });
       tx.create(`auditLogs/${eventId}`, {
