@@ -31,6 +31,8 @@ jobs:
             command: bunx tsc -p tsconfig.functions.json --noEmit
           - check: Firebase Functions runtime build
             command: npm ci --prefix functions --ignore-scripts --no-audit --no-fund && npm --prefix functions run build
+          - check: Firebase Functions unit tests
+            command: npm ci --prefix functions --ignore-scripts --no-audit --no-fund && npm --prefix functions test
           - check: Firebase Functions production dependency audit
             command: npm ci --prefix functions --ignore-scripts --no-audit --no-fund && npm audit --prefix functions --omit=dev
           - check: Unit tests
