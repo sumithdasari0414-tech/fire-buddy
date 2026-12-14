@@ -11,6 +11,7 @@ export interface CitizenIncidentDraft {
 }
 
 const CATEGORIES = new Set(['fire', 'smoke', 'medical', 'hazard', 'other']);
+// eslint-disable-next-line no-control-regex
 const CONTROL_CHARACTERS = /[\u0000-\u001f\u007f-\u009f]/;
 
 function isPlainRecord(value: unknown): value is Record<string, unknown> {
