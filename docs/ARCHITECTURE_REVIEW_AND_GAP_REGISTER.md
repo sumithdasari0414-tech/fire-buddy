@@ -9,7 +9,7 @@
 
 The repository has a substantial frontend, a fail-closed Firestore browser boundary, Firebase Admin authentication and membership resolution, App-Check-protected read-only callable projections, audit primitives, and automated security/build checks.
 
-The architecture is not yet a production operational system. In particular, the dashboard's legacy browser data paths and the newer trusted backend projections are not yet a single coherent data-access architecture. The backend does not expose a complete, paginated incident-feed query contract, and the browser incident hook still attempts a direct Firestore subscription when Firebase is configured. Because the active Firestore rules deny all browser reads, that subscription cannot provide operational data under the current security posture. This is a known integration gap, not a reason to weaken the rules.
+The architecture is not yet a production operational system. In particular, the dashboard's legacy data paths and the newer trusted backend projections are not yet a single coherent data-access architecture. The backend does not expose a complete, paginated incident-feed query contract. The incident hook has now been moved behind a typed repository interface whose active adapter fails closed; it no longer attempts a direct browser Firestore subscription. This removes the incompatible browser read path, but it also means the incident feed remains unavailable until a tested demo adapter or trusted backend adapter is supplied. This is a known integration gap, not a reason to weaken the rules.
 
 The correct next step is to converge the UI on explicit repository/service interfaces and trusted backend read contracts, while keeping all state-changing emergency operations disabled.
 
@@ -19,7 +19,7 @@ The correct next step is to converge the UI on explicit repository/service inter
 - React/Vite dashboard and operational panels.
 - Firebase client initialization is environment-gated; hosted Firebase requires an explicit staging opt-in.
 - The public demo is expected to use synthetic/demo data and unavailable-state messaging rather than imply live emergency readiness.
-- The shared incident hook bounds its query, shares one listener across subscribers, clears the legacy persistent incident cache, labels cached snapshots stale, and retries transient failures with bounded backoff.
+- The shared incident hook now reads through a typed application repository interface, shares one bounded request across subscribers, clears the legacy persistent incident cache, preserves stale/live provenance, and sanitizes errors. The active adapter is intentionally unavailable until a trusted list endpoint or reviewed demo adapter exists.
 
 ### Trusted Firebase backend
 - Firebase Admin authentication verifies token revocation, re-reads the Auth user, rejects disabled/anonymous/unverified identities, and currently permits only the reviewed email/password provider.
@@ -34,7 +34,7 @@ The correct next step is to converge the UI on explicit repository/service inter
 - Firestore browser rules deny all reads and writes, including unknown collections.
 - Server-side Admin SDK access bypasses Firestore rules and therefore must enforce authorization in each trusted handler.
 - Audit construction and atomic Firestore mutation/audit adapters exist, but no operational mutation callable is exposed.
-- The incident list hook still uses the browser Firestore SDK directly; this is incompatible with the deny-all browser rules for hosted staging reads.
+- The incident list hook no longer uses the browser Firestore SDK. It calls a typed repository interface; the only active adapter currently fails closed with `not_configured`, so no staging incident feed is available yet.
 - The current incident summary callable accepts one incident ID; it is not a paginated, filtered incident-feed endpoint.
 - Dispatch submission has an intentionally unconfigured provider and fails rather than simulating acceptance.
 - Supabase Edge Function policy code and tests exist in the repository, but hosted Supabase configuration and endpoint behavior are not verified here. Supabase remains outside this architecture-change scope.
@@ -45,9 +45,8 @@ The correct next step is to converge the UI on explicit repository/service inter
 flowchart TB
   U[Operator / staff user] --> UI[React dashboard and panels]
   UI --> DEMO[Demo data and unavailable states]
-  UI --> FBCLIENT[Firebase Web SDK]
-  FBCLIENT -. direct incident subscription .-> RULES[Firestore Security Rules]
-  RULES -. deny all browser reads/writes .-> FS[(Firestore)]
+  UI --> REPO[Typed incident repository]
+  REPO --> UNAVAILABLE[Fail-closed adapter: no trusted list API yet]
 
   UI --> CALL[Callable client boundary]
   CALL --> APP[Firebase callable functions]
@@ -99,7 +98,7 @@ The demo repository and trusted backend repository must implement the same typed
 
 | ID | Gap | Evidence / impact | Required change | Priority |
 |---|---|---|---|---|
-| A-01 | Direct browser incident subscription conflicts with deny-all rules | `src/hooks/useIncidents.ts` uses `onSnapshot(collection(db, "incidents"))`; active rules deny browser reads | Route through an application repository interface; use demo adapter by default and a future bounded trusted read endpoint only in owner-approved staging | Critical |
+| A-01 | Incident repository has no usable adapter yet | `src/hooks/useIncidents.ts` now depends on `src/repositories/incidentRepository.ts`; the active adapter returns `not_configured` and no direct browser Firestore read remains | Add a clearly labelled demo adapter with reviewed synthetic fixtures, then a separately tested bounded trusted read adapter for owner-approved staging | Critical |
 | A-02 | No collection-level incident feed contract | Current callable reads one incident by ID | Design a cursor-paginated, bounded, filter-allowlisted incident-list projection with server-side authorization and privacy minimization; add contract and emulator tests before wiring UI | Critical |
 | A-03 | UI components may depend on provider-specific data access | Legacy Firebase hooks and newer callable contracts coexist | Centralize access behind typed domain repositories; prohibit direct SDK access from presentation components | High |
 | A-04 | Multi-organization membership policy unresolved | Resolver fails closed if a UID has multiple memberships | Owner must decide organization selection and station assignment semantics; do not choose the first membership | Critical |
