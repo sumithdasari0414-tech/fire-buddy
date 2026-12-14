@@ -8,7 +8,7 @@ describe('SystemHealthPanel', () => {
     expect(screen.getByRole('region', { name: 'System health' })).toBeInTheDocument();
     expect(screen.getByText('DEMO INDICATORS — NOT LIVE HEALTH PROBES')).toBeInTheDocument();
     expect(screen.getByText('SYNTHETIC / UNVERIFIED')).toBeInTheDocument();
-    expect(screen.getByText('NOT CONNECTED')).toBeInTheDocument();
+    expect(screen.getAllByText('NOT CONNECTED')).toHaveLength(2);
     expect(screen.getByText('NOT VERIFIED')).toBeInTheDocument();
   });
 });
