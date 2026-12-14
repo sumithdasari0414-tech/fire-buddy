@@ -24,7 +24,7 @@ import { parseCallableResourceId } from './callableInput';
 import { shouldEnforceAppCheck } from './appCheckPolicy';
 import { randomUUID } from 'node:crypto';
 import { FirebaseAdminCommandTransactionRunner } from './firebaseAdminCommandTransactionRunner';
-import { TransactionalOperationalCommands } from './transactionalOperationalCommands';
+import { TransactionalOperationalCommands, type VerifiedCommandActor } from './transactionalOperationalCommands';
 import { FirebaseAdminDuplicateCandidateQueue } from './duplicateCandidateQueue';
 import { toDuplicateReviewActor } from './duplicateReviewAuthorization';
 import { writeOperationalLog } from './structuredOperationalLogger';
@@ -519,5 +519,98 @@ export const submitCitizenSos = onCall(
       status: 'persisted',
       replayed: result.replayed,
     };
+  },
+);
+
+
+/** Resolve an operational actor exclusively from the verified token and canonical membership. */
+async function requireOperationalCommandActor(authorizationHeader: string | undefined): Promise<VerifiedCommandActor> {
+  let context;
+  try {
+    context = await resolveAuthenticatedStaffContext(authorizationHeader, auth, memberships);
+  } catch (error) {
+    if (error instanceof StaffAuthenticationError) {
+      throw new HttpsError('unauthenticated', 'A verified staff sign-in is required.');
+    }
+    throw new HttpsError('permission-denied', 'Canonical staff membership could not be verified.');
+  }
+  const membership = context.membership;
+  if (!context.identity?.uid || membership.found !== true ||
+      membership.membership.status !== 'active' ||
+      context.identity.uid !== membership.membership.uid ||
+      !['responder', 'dispatcher', 'admin'].includes(membership.membership.role) ||
+      !Array.isArray(membership.membership.stationIds) ||
+      membership.membership.stationIds.length > 30 ||
+      (membership.membership.role !== 'admin' && membership.membership.stationIds.length === 0)) {
+    throw new HttpsError('permission-denied', 'Active operational staff membership is required.');
+  }
+  return Object.freeze({
+    uid: membership.membership.uid,
+    role: membership.membership.role,
+    organizationId: membership.membership.organizationId,
+    stationIds: Object.freeze([...membership.membership.stationIds]),
+    membershipActive: true,
+  });
+}
+
+function commandError(result: { ok: false; code: string }): never {
+  const code = result.code === 'not-found' ? 'not-found'
+    : result.code === 'permission-denied' ? 'permission-denied'
+    : result.code === 'conflict' ? 'aborted'
+    : result.code === 'invalid-transition' ? 'failed-precondition'
+    : 'invalid-argument';
+  throw new HttpsError(code, 'The requested operational command was rejected.');
+}
+
+/** All incident verification, assignment and lifecycle writes pass this server authorization boundary. */
+export const executeAuthorizedIncidentCommand = onCall(
+  { timeoutSeconds: 15, maxInstances: 10, enforceAppCheck: shouldEnforceAppCheck(process.env) },
+  async (request) => {
+    const data = request.data as Record<string, unknown> | null;
+    const allowed = ['action', 'assigneeUid', 'evidenceReference', 'expectedVersion', 'incidentId', 'reason', 'severity', 'severityProvenance', 'targetStationId'];
+    if (!data || typeof data !== 'object' || Array.isArray(data) ||
+        Object.keys(data).some((key) => !allowed.includes(key))) {
+      throw new HttpsError('invalid-argument', 'Invalid incident command.');
+    }
+    const actor = await requireOperationalCommandActor(request.rawRequest.headers.authorization);
+    const result = await commandService.executeIncidentCommand({
+      actor,
+      incidentId: String(data.incidentId ?? ''),
+      expectedVersion: Number(data.expectedVersion),
+      action: data.action as 'verify' | 'assign' | 'contain' | 'close' | 'reopen' | 'classify',
+      reason: String(data.reason ?? ''),
+      ...(typeof data.targetStationId === 'string' ? { targetStationId: data.targetStationId } : {}),
+      ...(typeof data.assigneeUid === 'string' ? { assigneeUid: data.assigneeUid } : {}),
+      ...(typeof data.severity === 'string' ? { severity: data.severity as 'low' | 'medium' | 'high' | 'critical' } : {}),
+      ...(typeof data.severityProvenance === 'string' ? { severityProvenance: data.severityProvenance as 'qualified-review' | 'external-provider' | 'unverified-report' } : {}),
+      ...(typeof data.evidenceReference === 'string' ? { evidenceReference: data.evidenceReference } : {}),
+    });
+    if (!result.ok) commandError(result);
+    return { incidentId: result.id, version: result.version, status: 'committed' };
+  },
+);
+
+/** Dispatch state changes require verified dispatcher/admin membership and remain provider-side-effect free. */
+export const executeAuthorizedDispatchCommand = onCall(
+  { timeoutSeconds: 15, maxInstances: 10, enforceAppCheck: shouldEnforceAppCheck(process.env) },
+  async (request) => {
+    const data = request.data as Record<string, unknown> | null;
+    const allowed = ['action', 'dispatchId', 'expectedDispatchVersion', 'expectedIncidentVersion', 'idempotencyKey', 'reason'];
+    if (!data || typeof data !== 'object' || Array.isArray(data) ||
+        Object.keys(data).some((key) => !allowed.includes(key))) {
+      throw new HttpsError('invalid-argument', 'Invalid dispatch command.');
+    }
+    const actor = await requireOperationalCommandActor(request.rawRequest.headers.authorization);
+    const result = await commandService.executeDispatchCommand({
+      actor,
+      dispatchId: String(data.dispatchId ?? ''),
+      expectedDispatchVersion: Number(data.expectedDispatchVersion),
+      expectedIncidentVersion: Number(data.expectedIncidentVersion),
+      action: data.action as 'request-approval' | 'approve' | 'cancel',
+      reason: String(data.reason ?? ''),
+      idempotencyKey: String(data.idempotencyKey ?? ''),
+    });
+    if (!result.ok) commandError(result);
+    return { dispatchId: result.id, version: result.version, status: 'committed' };
   },
 );
