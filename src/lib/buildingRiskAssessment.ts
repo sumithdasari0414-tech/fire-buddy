@@ -40,8 +40,12 @@ export function assessBuildingRisk(input: BuildingRiskInput, now = Date.now()): 
   const requiredMissing = input.temperatureC === null || input.humidityPct === null ||
     input.occupancyRange === null || input.detectorStatus === "unknown" ||
     input.inspectionDaysOverdue === null;
+  const outOfRange = (input.temperatureC !== null && (!Number.isFinite(input.temperatureC) || input.temperatureC < -80 || input.temperatureC > 80)) ||
+    (input.humidityPct !== null && (!Number.isFinite(input.humidityPct) || input.humidityPct < 0 || input.humidityPct > 100)) ||
+    (input.inspectionDaysOverdue !== null && (!Number.isInteger(input.inspectionDaysOverdue) || input.inspectionDaysOverdue < 0));
 
-  if (requiredMissing || dataWarnings.length > 0) {
+  if (outOfRange) dataWarnings.push("One or more numeric inputs are outside accepted demo ranges.");
+  if (requiredMissing || outOfRange || dataWarnings.length > 0) {
     return {
       band: "unknown",
       factors: [],
