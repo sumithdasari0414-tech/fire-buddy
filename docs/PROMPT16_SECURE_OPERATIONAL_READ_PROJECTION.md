@@ -83,7 +83,7 @@ A dispatch is returned only when its linked incident exists and has matching org
 - Queries are constrained by organization and, for non-admin roles, `stationId in canonicalMembership.stationIds` (maximum 30).
 - The server reads at most pageSize + 1 documents per page.
 - `nextCursor` is the last scanned document ID in the returned window, not a caller-selected Firestore path.
-- On the next request, the server re-reads the cursor document and verifies its organization, station scope and trusted provenance before using its snapshot with `startAfter`.
+- On the next request, the server re-reads the cursor document and verifies its organization and station scope before using its snapshot with `startAfter`. Cursor records are used only as ordering anchors and are never returned as data.
 - Missing, deleted, malformed, cross-organization, cross-station and unassigned-SOS cursors are rejected.
 - A cursor cannot expand query scope: every subsequent query is reconstructed from the newly authenticated canonical membership.
 - The query does not use client-supplied filters or unrestricted collection scans.
