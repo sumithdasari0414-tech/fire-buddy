@@ -135,6 +135,28 @@ describe('transactional operational command boundary', () => {
     expect(records.get('dispatches/disp-1')?.status).toBe('approved');
   });
 
+  it('rejects reuse of an idempotency key for a different request or actor', async () => {
+    const records = new Map<string, Record<string, unknown>>([
+      ['incidents/inc-1', { organizationId: 'org-1', stationId: 'station-1', status: 'verified', version: 3, provenance: 'verified-backend' }],
+      ['dispatches/disp-1', { organizationId: 'org-1', stationId: 'station-1', incidentId: 'inc-1', incidentVersion: 3, status: 'pending-approval', version: 4, provenance: 'verified-backend' }],
+    ]);
+    const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => 'event-id-000000000011');
+    const original = {
+      actor, dispatchId: 'disp-1', expectedDispatchVersion: 4, expectedIncidentVersion: 3,
+      action: 'approve' as const, reason: 'Dispatch approved after review',
+      idempotencyKey: 'dispatch-request-00000011',
+    };
+    expect(await service.executeDispatchCommand(original)).toMatchObject({ ok: true, version: 5 });
+    expect(await service.executeDispatchCommand({
+      ...original, reason: 'A materially different approval reason',
+    })).toEqual({ ok: false, code: 'conflict' });
+    expect(await service.executeDispatchCommand({
+      ...original, actor: { ...actor, uid: 'staff-2' },
+    })).toEqual({ ok: false, code: 'conflict' });
+    expect(records.get('dispatches/disp-1')?.version).toBe(5);
+    expect([...records.keys()].filter((key) => key.startsWith('dispatchEvents/'))).toHaveLength(1);
+  });
+
   it('creates a scoped duplicate candidate without changing either incident', async () => {
     const records = new Map<string, Record<string, unknown>>([
       ['incidents/inc-a', { organizationId: 'org-1', stationId: 'station-1', category: 'smoke', occurredAt: '2026-12-14T10:00:00.000Z', status: 'reported', version: 1, provenance: 'verified-backend' }],
@@ -195,6 +217,45 @@ describe('transactional operational command boundary', () => {
     const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => 'event-id-000000000003');
     expect(await service.createDuplicateCandidate({ actor, firstIncidentId: 'inc-a', secondIncidentId: 'inc-b' }))
       .toEqual({ ok: false, code: 'permission-denied' });
+  });
+
+  it('preserves incident state when an expected-version check fails', async () => {
+    const original = {
+      organizationId: 'org-1', stationId: 'station-1', status: 'reported',
+      version: 2, provenance: 'verified-backend',
+    };
+    const records = new Map<string, Record<string, unknown>>([
+      ['incidents/inc-stale', { ...original }],
+    ]);
+    const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => 'event-id-000000000012');
+    expect(await service.executeIncidentCommand({
+      actor, incidentId: 'inc-stale', expectedVersion: 1,
+      action: 'verify', reason: 'Reviewed by dispatcher',
+    })).toEqual({ ok: false, code: 'conflict' });
+    expect(records.get('incidents/inc-stale')).toEqual(original);
+    expect([...records.keys()].some((key) => key.startsWith('incidentEvents/'))).toBe(false);
+    expect([...records.keys()].some((key) => key.startsWith('auditLogs/'))).toBe(false);
+  });
+
+  it('rolls back incident and event writes when audit append fails', async () => {
+    const eventId = 'event-id-000000000013';
+    const original = {
+      organizationId: 'org-1', stationId: 'station-1', status: 'reported',
+      version: 1, provenance: 'verified-backend',
+    };
+    const existingAudit = { eventId, immutable: true };
+    const records = new Map<string, Record<string, unknown>>([
+      ['incidents/inc-audit-rollback', { ...original }],
+      [`auditLogs/${eventId}`, existingAudit],
+    ]);
+    const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => eventId);
+    await expect(service.executeIncidentCommand({
+      actor, incidentId: 'inc-audit-rollback', expectedVersion: 1,
+      action: 'verify', reason: 'Reviewed by dispatcher',
+    })).rejects.toThrow('already-exists');
+    expect(records.get('incidents/inc-audit-rollback')).toEqual(original);
+    expect(records.has(`incidentEvents/${eventId}`)).toBe(false);
+    expect(records.get(`auditLogs/${eventId}`)).toEqual(existingAudit);
   });
 
   it('rolls back the staged incident update when event append fails', async () => {
