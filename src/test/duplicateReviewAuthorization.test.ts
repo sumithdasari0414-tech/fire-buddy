@@ -18,6 +18,27 @@ describe('duplicate review actor derivation', () => {
         stationIds: ['station-a'], membershipActive: true,
       });
   });
+  it('allows organization administrators without station-list query limits', () => {
+    const manyStations = Array.from({ length: 40 }, (_, index) => `station-${index}`);
+    const adminMembership = {
+      found: true as const,
+      documentPath: 'organizations/org-a/staff/admin-a',
+      membership: {
+        uid: 'admin-a', organizationId: 'org-a', role: 'admin' as const,
+        status: 'active' as const, stationIds: manyStations,
+      },
+    };
+    expect(toDuplicateReviewActor({ identity: { uid: 'admin-a' }, membership: adminMembership })?.stationIds)
+      .toHaveLength(40);
+  });
+  it('rejects dispatchers with no bounded station scope', () => {
+    const noStations = {
+      found: true as const,
+      documentPath: 'organizations/org-a/staff/staff-a',
+      membership: { ...membership.membership, stationIds: [] },
+    };
+    expect(toDuplicateReviewActor({ identity: { uid: 'staff-a' }, membership: noStations })).toBeNull();
+  });
   it('rejects missing, mismatched, inactive and underprivileged memberships', () => {
     expect(toDuplicateReviewActor({ identity: { uid: 'staff-a' }, membership: { found: false, reason: 'membership_missing' } })).toBeNull();
     expect(toDuplicateReviewActor({ identity: { uid: 'other' }, membership })).toBeNull();

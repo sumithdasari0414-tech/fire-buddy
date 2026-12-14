@@ -17,7 +17,8 @@ export function toDuplicateReviewActor(
       !['dispatcher', 'admin'].includes(membership.role) ||
       context.identity.uid !== membership.uid ||
       !Array.isArray(membership.stationIds) ||
-      membership.stationIds.length > 30) return null;
+      (membership.role === 'dispatcher' &&
+        (membership.stationIds.length === 0 || membership.stationIds.length > 30))) return null;
   return Object.freeze({
     uid: membership.uid,
     role: membership.role,
