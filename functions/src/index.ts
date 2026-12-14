@@ -29,6 +29,8 @@ import { FirebaseAdminDuplicateCandidateQueue } from './duplicateCandidateQueue'
 import { toDuplicateReviewActor } from './duplicateReviewAuthorization';
 import { writeOperationalLog } from './structuredOperationalLogger';
 import { FirebaseFunctionsStructuredLogSink } from './firebaseFunctionsLogSink';
+import { IncidentIntakeService } from './incidentIntake';
+
 
 
 const app = getApps()[0] ?? initializeApp();
@@ -464,5 +466,58 @@ export const reviewDuplicateCandidate = onCall(
     }
     logDuplicateReview('candidate.review', 'success', startedAt);
     return { candidateId: result.id, decision: data.decision, status: 'reviewed' };
+  },
+);
+
+
+/**
+ * Public citizen SOS intake. The caller may be anonymous Firebase Auth,
+ * but identity is always derived from callable auth context. The source is
+ * fixed server-side; clients cannot select a trusted detection source.
+ * Writes incident, idempotency receipt and audit record atomically.
+ */
+const citizenIncidentIntake = new IncidentIntakeService(
+  new FirebaseAdminCommandTransactionRunner(getFirestore(app)),
+  () => randomUUID(),
+);
+
+export const submitCitizenSos = onCall(
+  {
+    timeoutSeconds: 15,
+    maxInstances: 10,
+    enforceAppCheck: shouldEnforceAppCheck(process.env),
+  },
+  async (request) => {
+    if (!request.auth?.uid) {
+      throw new HttpsError('unauthenticated', 'A signed-in citizen session is required.');
+    }
+    const data = request.data as Record<string, unknown> | null;
+    if (!data || typeof data !== 'object' || Array.isArray(data) ||
+        Object.keys(data).sort().join(',') !== 'draft,requestId' ||
+        typeof data.requestId !== 'string') {
+      throw new HttpsError('invalid-argument', 'Invalid SOS request.');
+    }
+    const result = await citizenIncidentIntake.submit({
+      requestId: data.requestId,
+      source: 'citizen_sos',
+      actorUid: request.auth.uid,
+      draft: data.draft,
+    });
+    if (!result.ok) {
+      if (result.code === 'invalid-draft' || result.code === 'invalid-request' ||
+          result.code === 'invalid-generated-id') {
+        throw new HttpsError('invalid-argument', 'The SOS report is incomplete or invalid.');
+      }
+      if (result.code === 'idempotency-conflict' ||
+          result.code === 'idempotency-record-inconsistent') {
+        throw new HttpsError('aborted', 'This SOS request conflicts with an earlier submission.');
+      }
+      throw new HttpsError('internal', 'SOS intake could not be completed.');
+    }
+    return {
+      incidentId: result.incidentId,
+      status: 'persisted',
+      replayed: result.replayed,
+    };
   },
 );
