@@ -8,6 +8,7 @@ type NavItem = { id: string; label: string; icon: React.ElementType; badge?: num
 
 const navItems: NavItem[] = [
   { id: 'overview', label: 'Command Center', icon: LayoutDashboard },
+  { id: 'building-risk', label: 'Building Risk Intelligence', icon: Building },
   { id: 'sos', label: 'SOS Alerts', icon: Siren },
   { id: 'detection', label: 'Fire Detection', icon: Camera },
   { id: 'incidents', label: 'Incidents', icon: ShieldAlert },
@@ -51,7 +52,6 @@ export function DashboardSidebar({ activeTab, onTabChange, citySelector }: {
           </div>
         )}
       </div>
-
       {!collapsed && (
         <div className="px-3 py-2 border-b border-sidebar-border">
           <Link to="/" className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground">
@@ -59,52 +59,29 @@ export function DashboardSidebar({ activeTab, onTabChange, citySelector }: {
           </Link>
         </div>
       )}
-
       {!collapsed && citySelector && (
-        <div className="px-3 py-2 border-b border-sidebar-border">
-          {citySelector}
-        </div>
+        <div className="px-3 py-2 border-b border-sidebar-border">{citySelector}</div>
       )}
-
       <nav className="flex-1 p-2 space-y-0.5 mt-2 overflow-y-auto">
         {navItems.map(item => (
-          <button
-            key={item.id}
-            onClick={() => onTabChange(item.id)}
-            aria-label={item.label}
+          <button key={item.id} onClick={() => onTabChange(item.id)} aria-label={item.label}
             aria-current={activeTab === item.id ? 'page' : undefined}
-            className={cn(
-              'w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all duration-200',
-              activeTab === item.id
-                ? 'bg-primary/15 text-primary font-semibold'
-                : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground'
-            )}
-          >
+            className={cn('w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all duration-200',
+              activeTab === item.id ? 'bg-primary/15 text-primary font-semibold' : 'text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground')}>
             <item.icon className={cn('w-4 h-4 flex-shrink-0', activeTab === item.id && 'text-primary')} />
-            {!collapsed && <span className="truncate">{['map', 'dispatch', 'vehicles', 'callers', 'tollfree'].includes(item.id) ? item.label : t(`nav.${item.id}`)}</span>}
-            {item.badge && !collapsed && (
-              <span className="ml-auto flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">{item.badge}</span>
-            )}
+            {!collapsed && <span className="truncate">{['map', 'dispatch', 'vehicles', 'callers', 'tollfree', 'building-risk'].includes(item.id) ? item.label : t(`nav.${item.id}`)}</span>}
+            {item.badge && !collapsed && <span className="ml-auto flex h-5 w-5 items-center justify-center rounded-full bg-primary text-[10px] font-bold text-primary-foreground">{item.badge}</span>}
           </button>
         ))}
       </nav>
-
       <div className="p-2 border-t border-sidebar-border">
         <div className={cn('flex items-center gap-2 px-3 py-2 rounded-lg bg-amber-500/10', !collapsed && 'justify-between')}>
-          <div className="flex items-center gap-2">
-            <span className="relative flex h-2 w-2 rounded-full bg-amber-400" />
-            {!collapsed && <span className="text-xs font-mono text-amber-300">DEMO ONLY</span>}
-          </div>
+          <div className="flex items-center gap-2"><span className="relative flex h-2 w-2 rounded-full bg-amber-400" />{!collapsed && <span className="text-xs font-mono text-amber-300">DEMO ONLY</span>}</div>
         </div>
       </div>
-
-      <button
-        type="button"
-        aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
-        aria-expanded={!collapsed}
+      <button type="button" aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'} aria-expanded={!collapsed}
         onClick={() => setCollapsed(!collapsed)}
-        className="absolute -right-3 top-20 w-6 h-6 rounded-full bg-secondary border border-border flex items-center justify-center hover:bg-muted transition-colors z-10"
-      >
+        className="absolute -right-3 top-20 w-6 h-6 rounded-full bg-secondary border border-border flex items-center justify-center hover:bg-muted transition-colors z-10">
         {collapsed ? <ChevronRight className="w-3 h-3" /> : <ChevronLeft className="w-3 h-3" />}
       </button>
     </aside>
