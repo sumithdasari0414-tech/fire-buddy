@@ -5,7 +5,6 @@ import {
   type VerifiedFirebaseIdentity,
 } from './staffAuthorization';
 import type { OperationalResourceRepository } from './operationalResource';
-import type { OperationalResourceDocument } from './operationalResource';
 
 export const OPERATIONAL_READ_PAGE_DEFAULT = 25;
 export const OPERATIONAL_READ_PAGE_MAX = 50;
