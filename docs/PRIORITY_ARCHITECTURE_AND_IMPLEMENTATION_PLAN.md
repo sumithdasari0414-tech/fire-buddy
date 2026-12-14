@@ -38,7 +38,7 @@ flowchart TB
 ### P1 — Security and identity architecture
 - Authentication/session verification, revocation, staff membership lookup, RBAC, organisation isolation, station scope, App Check, validation and audit.
 - Added a policy-level permission matrix for viewer, responder, dispatcher and admin, with fail-closed organisation/station checks.
-- **Not yet connected:** Firebase token verification, revocation lookup, membership database resolver, App Check middleware and audit persistence. Those remain trusted-backend work; the policy helper is not a security boundary by itself.
+- Existing read-only Cloud Functions already verify Firebase ID tokens, revocation and disabled-user state, resolve canonical staff membership server-side, derive organisation/station scope from Admin Firestore records, and apply the configured App Check policy. The new browser-independent permission matrix is a policy reference only; the read-only backend remains the enforced boundary. No write callable is enabled.
 
 ### P2 — Backend service architecture
 - Added typed incident, dispatch, membership and audit service ports with standard success/failure envelopes and request metadata.
@@ -48,11 +48,11 @@ flowchart TB
 ### P3 — Incident lifecycle management
 - Added a versioned incident transition policy and event shape. State and event share a resulting version; stale writes fail.
 - Added conservative duplicate-candidate key generation.
-- **Not yet connected:** Firestore transaction, append-only event persistence, assignment/reassignment policy, duplicate confirmation, closure/reopening authorization and cross-record consistency.
+- Added a server-only transactional coordinator and Firebase Admin transaction adapter. It checks versions/provenance, records severity provenance, supports station reassignment, and appends incident event/audit documents in one transaction. It is not exported as a callable. Duplicate confirmation and target-staff membership assignment remain unimplemented; station assignment checks the target station's organisation.
 
 ### P4 — Dispatch consistency
 - Added dispatch state/version checks, incident-version coupling and idempotency-key validation.
-- **Not yet connected:** Firestore transaction, durable idempotency store, provider retry queue, failure reconciliation and immutable dispatch audit persistence. The existing dispatch provider remains unconfigured.
+- Added a server-only transaction path for dispatch approval/cancellation, incident-version coupling, durable idempotency records, dispatch event history and audit append. It is not exported as a callable. Provider submission, outbox worker, bounded retry queue and provider reconciliation remain unimplemented; the existing dispatch provider remains inert.
 
 ### P5 — Reliability and recovery
 - Added shared error taxonomy, retry classification/backoff policy and data freshness/provenance semantics.
@@ -119,6 +119,6 @@ No live Firebase mutation service, provider integration, external dispatch, SOS 
 
 ## Transactional backend implementation foundation (follow-up)
 
-Added a server-only command coordinator and Firebase Admin transaction adapter under `functions/src`. The coordinator performs incident version checks, status/classification/assignment policy, append-only incident event and audit writes in one transaction. Dispatch commands read the dispatch and incident together, enforce organisation/station scope and coupled versions, reserve idempotency keys, and append dispatch event/audit records atomically. Unit tests use an isolated in-memory transaction runner.
+Added a server-only command coordinator and Firebase Admin transaction adapter under `functions/src`. The coordinator performs incident version/provenance checks, status/classification/station-assignment policy, append-only incident event and audit writes in one transaction. Dispatch commands read the dispatch and incident together, enforce organisation/station scope and coupled versions, reserve idempotency keys, and append dispatch event/audit records atomically. Unit tests use an isolated in-memory transaction runner; the real Firestore adapter has build/typecheck coverage but still needs emulator transaction tests.
 
 **Deliberately not activated:** the command coordinator is not imported/exported from `functions/src/index.ts`; no callable mutation endpoint is deployed. The adapter is not registered, and no external dispatch provider is called. Before activation, a security review must confirm the canonical staff membership resolver is used to construct the actor, the assignment target's membership is verified, event/audit collection rules and retention are reviewed, and emulator tests exercise the real Firestore transaction adapter. The current code is a server-side implementation foundation, not production authorization or operational acceptance.
