@@ -8,14 +8,15 @@ export interface PublicIncidentSummary {
   title?: string;
   city?: string;
   severity?: 'low' | 'medium' | 'high' | 'critical';
-  status?: 'unverified' | 'acknowledged' | 'verified' | 'dispatch_ready' | 'dispatched' | 'en_route' | 'arrived' | 'resolved';
+  status?: 'unverified' | 'reported' | 'acknowledged' | 'verified' | 'assigned' | 'responders_notified' | 'dispatch_ready' | 'dispatched' | 'en_route' | 'arrived' | 'contained' | 'resolved' | 'closed';
   incidentDate?: string;
 }
 
 const SEVERITIES = ['low', 'medium', 'high', 'critical'] as const;
 const STATUSES = [
-  'unverified', 'acknowledged', 'verified', 'dispatch_ready',
-  'dispatched', 'en_route', 'arrived', 'resolved',
+  'unverified', 'reported', 'acknowledged', 'verified', 'assigned',
+  'responders_notified', 'dispatch_ready', 'dispatched', 'en_route',
+  'arrived', 'contained', 'resolved', 'closed',
 ] as const;
 
 function boundedText(value: unknown, max: number): string | undefined {
@@ -54,8 +55,9 @@ export function toPublicIncidentSummary(
   const city = boundedText(data.city, 80);
   const severity = typeof data.severity === 'string' && SEVERITIES.includes(data.severity as typeof SEVERITIES[number])
     ? data.severity as PublicIncidentSummary['severity'] : undefined;
-  const status = typeof data.status === 'string' && STATUSES.includes(data.status as typeof STATUSES[number])
-    ? data.status as PublicIncidentSummary['status'] : undefined;
+  const rawStatus = data.responseStatus ?? data.status;
+  const status = typeof rawStatus === 'string' && STATUSES.includes(rawStatus as typeof STATUSES[number])
+    ? rawStatus as PublicIncidentSummary['status'] : undefined;
   const incidentDate = parseDate(data['incident date'] ?? data['created at']);
 
   if (title) summary.title = title;
