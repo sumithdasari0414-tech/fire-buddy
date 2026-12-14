@@ -89,7 +89,7 @@ export class IncidentIntakeService {
       return { ok: false, code: 'invalid-generated-id' };
     }
 
-    let incident;
+    let incident: ReturnType<typeof createIncidentRecord>;
     try {
       incident = createIncidentRecord({
         id: incidentId,
