@@ -238,7 +238,7 @@ export class TransactionalOperationalCommands {
       const eventId = this.createEventId();
       if (!safeId(eventId)) return { ok: false, code: 'invalid-command' } as const;
       const now = new Date().toISOString();
-      const difference = Math.round(Math.abs(firstTime - secondTime) / 600);
+      const difference = Math.round((Math.abs(firstTime - secondTime) / 60_000) * 100) / 100;
       tx.create(candidatePath, {
         candidateId, firstIncidentId: ids[0], secondIncidentId: ids[1],
         organizationId: first.organizationId, stationId: first.stationId,
