@@ -2,6 +2,7 @@ import { lazy, Suspense, useState, useCallback } from 'react';
 import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar';
 import { CitySelector } from '@/components/dashboard/CitySelector';
 const CommandOverview = lazy(() => import('@/components/dashboard/CommandOverview').then(m => ({ default: m.CommandOverview })));
+const BuildingRiskPanel = lazy(() => import('@/components/dashboard/BuildingRiskPanel').then(m => ({ default: m.BuildingRiskPanel })));
 const IncidentPanel = lazy(() => import('@/components/dashboard/IncidentPanel').then(m => ({ default: m.IncidentPanel })));
 const IncidentMap = lazy(() => import('@/components/dashboard/IncidentMap').then(m => ({ default: m.IncidentMap })));
 const VehicleTracker = lazy(() => import('@/components/dashboard/VehicleTracker').then(m => ({ default: m.VehicleTracker })));
@@ -39,69 +40,37 @@ const Index = () => {
 
   const renderContent = () => {
     switch (activeTab) {
-      case 'overview':
-        return <CommandOverview key={refreshKey} onSelectIncident={setSelectedIncident} onNavigate={setActiveTab} />;
-      case 'sos':
-        return <SosAlertsPanel />;
-      case 'detection':
-        return <FireDetectionPanel demoMode />;
-      case 'incidents':
-        return <IncidentPanel key={refreshKey} selectedId={selectedIncident} onSelect={setSelectedIncident} />;
-      case 'location':
-        return <LocationPanel key={refreshKey} incidentId={selectedIncident} />;
+      case 'overview': return <CommandOverview key={refreshKey} onSelectIncident={setSelectedIncident} onNavigate={setActiveTab} />;
+      case 'building-risk': return <BuildingRiskPanel />;
+      case 'sos': return <SosAlertsPanel />;
+      case 'detection': return <FireDetectionPanel demoMode />;
+      case 'incidents': return <IncidentPanel key={refreshKey} selectedId={selectedIncident} onSelect={setSelectedIncident} />;
+      case 'location': return <LocationPanel key={refreshKey} incidentId={selectedIncident} />;
       case 'map':
-        return (
-          <div className="flex flex-col h-full">
-            <div className="p-4 border-b border-border">
-              <h2 className="text-sm font-bold tracking-tight">MAP PREVIEW</h2>
-              <p className="text-xs text-muted-foreground mt-0.5 font-mono">Illustrative positions only — not a live operational map</p>
-            </div>
-            <div className="flex-1 p-4">
-              <IncidentMap key={refreshKey} onSelectIncident={(id) => { setSelectedIncident(id); setActiveTab('incidents'); }} />
-            </div>
-          </div>
-        );
-      case 'stations':
-        return <NearestStationsPanel key={refreshKey} incidentId={selectedIncident} />;
-      case 'proximity':
-        return <EmergencyResponsePanel key={refreshKey} incidentId={selectedIncident} />;
-      case 'vehicles':
-        return <VehicleTracker key={refreshKey} />;
-      case 'callers':
-        return <CallerTrackingPanel key={refreshKey} />;
-      case 'tollfree':
-        return <TollFreeCenter key={refreshKey} />;
-      case 'history':
-        return <IncidentHistoryPanel key={refreshKey} />;
-      case 'notifications':
-        return <NotificationCenter key={refreshKey} />;
-      case 'chat':
-        return <EmergencyChat />;
-      case 'dispatch':
-        return <DispatcherConsole />;
-      case 'staff':
-        return <StaffAccessPanel />;
-      case 'contacts':
-        return <EmergencyContactsPanel />;
-      case 'safety':
-        return <SafetyGuide />;
-      default:
-        return <CommandOverview key={refreshKey} onSelectIncident={setSelectedIncident} onNavigate={setActiveTab} />;
+        return <div className="flex flex-col h-full">
+          <div className="p-4 border-b border-border"><h2 className="text-sm font-bold tracking-tight">MAP PREVIEW</h2><p className="text-xs text-muted-foreground mt-0.5 font-mono">Illustrative positions only — not a live operational map</p></div>
+          <div className="flex-1 p-4"><IncidentMap key={refreshKey} onSelectIncident={(id) => { setSelectedIncident(id); setActiveTab('incidents'); }} /></div>
+        </div>;
+      case 'stations': return <NearestStationsPanel key={refreshKey} incidentId={selectedIncident} />;
+      case 'proximity': return <EmergencyResponsePanel key={refreshKey} incidentId={selectedIncident} />;
+      case 'vehicles': return <VehicleTracker key={refreshKey} />;
+      case 'callers': return <CallerTrackingPanel key={refreshKey} />;
+      case 'tollfree': return <TollFreeCenter key={refreshKey} />;
+      case 'history': return <IncidentHistoryPanel key={refreshKey} />;
+      case 'notifications': return <NotificationCenter key={refreshKey} />;
+      case 'chat': return <EmergencyChat />;
+      case 'dispatch': return <DispatcherConsole />;
+      case 'staff': return <StaffAccessPanel />;
+      case 'contacts': return <EmergencyContactsPanel />;
+      case 'safety': return <SafetyGuide />;
+      default: return <CommandOverview key={refreshKey} onSelectIncident={setSelectedIncident} onNavigate={setActiveTab} />;
     }
   };
 
   return (
     <div className="flex h-screen overflow-hidden bg-background scanline">
-      <DashboardSidebar
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        citySelector={
-          <div className="space-y-2">
-            <CitySelector currentCity={city} onCityChange={handleCityChange} />
-            <LanguageSelector compact />
-          </div>
-        }
-      />
+      <DashboardSidebar activeTab={activeTab} onTabChange={setActiveTab}
+        citySelector={<div className="space-y-2"><CitySelector currentCity={city} onCityChange={handleCityChange} /><LanguageSelector compact /></div>} />
       <main className="flex-1 overflow-hidden flex flex-col">
         <DemoModeBanner />
         <div className="flex justify-end px-4 py-1.5 border-b border-border"><LanguageSelector /></div>
