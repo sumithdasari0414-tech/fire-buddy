@@ -27,6 +27,16 @@ describe('toPublicIncidentSummary', () => {
     });
   });
 
+  it('prefers the canonical responseStatus and supports the new lifecycle states', () => {
+    expect(toPublicIncidentSummary('incident-canonical', {
+      status: 'reported',
+      responseStatus: 'responders_notified',
+    })).toEqual({ id: 'incident-canonical', status: 'responders_notified' });
+    expect(toPublicIncidentSummary('incident-contained', {
+      responseStatus: 'contained',
+    })).toEqual({ id: 'incident-contained', status: 'contained' });
+  });
+
   it('omits unknown provenance values and malformed or oversized text', () => {
     expect(toPublicIncidentSummary('incident-2', {
       title: 'x'.repeat(121),
@@ -34,7 +44,7 @@ describe('toPublicIncidentSummary', () => {
       severity: 'unrated',
       status: 'closed',
       'incident date': 'not-a-date',
-    })).toEqual({ id: 'incident-2', city: 'Example' });
+    })).toEqual({ id: 'incident-2', city: 'Example', status: 'closed' });
   });
 
   it('omits an incident date when a timestamp adapter throws or returns an invalid date', () => {
