@@ -6,7 +6,6 @@
  * the transaction boundary and invariants for a future, explicitly approved
  * non-operational pilot. It never contacts an emergency provider.
  */
-import { randomUUID } from 'node:crypto';
 
 export type CommandRole = 'viewer' | 'responder' | 'dispatcher' | 'admin';
 export interface VerifiedCommandActor {
@@ -64,7 +63,10 @@ function nextIncidentStatus(
 }
 
 export class TransactionalOperationalCommands {
-  constructor(private readonly store: CommandTransactionRunner) {}
+  constructor(
+    private readonly store: CommandTransactionRunner,
+    private readonly createEventId: () => string,
+  ) {}
 
   async executeIncidentCommand(input: {
     actor: VerifiedCommandActor;
@@ -119,7 +121,7 @@ export class TransactionalOperationalCommands {
         }
       }
 
-      const eventId = randomUUID();
+      const eventId = this.createEventId();
       const now = new Date().toISOString();
       const patch: Record<string, unknown> = {
         version: input.expectedVersion + 1,

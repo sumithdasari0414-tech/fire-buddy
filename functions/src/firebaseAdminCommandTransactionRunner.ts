@@ -22,12 +22,12 @@ export class FirebaseAdminCommandTransactionRunner implements CommandTransaction
         create: (path, value) => {
           const [collection, id, extra] = path.split('/');
           if (!collection || !id || extra) throw new Error('Invalid document path.');
-          transaction.create(this.firestore.collection(collection).doc(id), value);
+          transaction.create(this.firestore.collection(collection).doc(id), value as DocumentData);
         },
         update: (path, patch) => {
           const [collection, id, extra] = path.split('/');
           if (!collection || !id || extra) throw new Error('Invalid document path.');
-          transaction.update(this.firestore.collection(collection).doc(id), patch);
+          transaction.update(this.firestore.collection(collection).doc(id), patch as DocumentData);
         },
       };
       return work(port);

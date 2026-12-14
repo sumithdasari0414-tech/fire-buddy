@@ -38,7 +38,7 @@ describe('transactional operational command boundary', () => {
     const records = new Map<string, Record<string, unknown>>([
       ['incidents/inc-1', { organizationId: 'org-1', stationId: 'station-1', status: 'reported', version: 1, provenance: 'verified-backend' }],
     ]);
-    const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records));
+    const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => 'event-id-000000000001');
     const result = await service.executeIncidentCommand({
       actor, incidentId: 'inc-1', expectedVersion: 1, action: 'verify', reason: 'Reviewed by dispatcher',
     });
