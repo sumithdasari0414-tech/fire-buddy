@@ -53,14 +53,14 @@
 
 | ID | Task | Status | Evidence / acceptance |
 |---|---|---|---|
-| 25 | Approve monitoring data minimization and retention | Not started | Privacy/security review |
+| 25 | Define monitoring data minimization and retention requirements | Design complete | Monitoring runbook §§2, 7; approval and deployed retention remain pending |
 | 26 | Inventory deployed Functions and critical dependencies | Not started | Owner-verified service inventory |
-| 27 | Define service-level health indicators and probe semantics | Not started | Verified-backend vs simulated-demo distinction |
+| 27 | Define service-level health indicators and probe semantics | Design complete | Monitoring runbook §§2–4; no hosted probe or SLO configured |
 | 28 | Configure staging log-based metrics | Not started | Cloud Logging configuration evidence |
 | 29 | Configure staging alert policies and thresholds | Not started | Reviewed policy definitions |
 | 30 | Configure authorized notification channel and escalation owner | Owner action required | Test destination and owner approval |
 | 31 | Exercise alert delivery and acknowledgement | Not started | Timestamped test and acknowledgement evidence |
-| 32 | Verify alert payloads contain no secrets or sensitive incident data | Not started | Redaction test and reviewer sign-off |
+| 32 | Define alert-payload privacy acceptance criteria | Design complete | Monitoring runbook §§2, 6; runtime redaction test and reviewer sign-off remain pending |
 
 ## Batch E — reconciliation, resilience and release evidence (tasks 33–40)
 
@@ -80,7 +80,7 @@
 - PR #22 and PR #23 exact heads have successful GitHub Actions workflow runs, including CI, Firestore emulator, browser smoke, dependency audit and full Git-history secret scan.
 - PR #22 CI contains 8 successful jobs; PR #23 CI contains 8 successful jobs.
 - Those checks do **not** establish that a hosted backup exists, that a restore works, or that monitoring/alert delivery is configured.
-- The linked recovery runbook is a design artifact only. No backup schedule, export, restore, RPO/RTO measurement, Cloud Logging dashboard, alert policy or notification channel has been configured or verified here.
+- The recovery and monitoring runbooks are design artifacts only. Tasks 01–08, 25, 27 and 32 have documented acceptance criteria; this is not provider-side execution. No backup schedule, export, restore, RPO/RTO measurement, Cloud Logging dashboard, alert policy or notification channel has been configured or verified here.
 - No production deployment, feature-flag activation, emergency notification, SOS, dispatch, responder mobilization or fire-safety operational approval has occurred.
 
 ## Exit rule
