@@ -6,7 +6,6 @@ import {
 } from './staffAuthorization';
 import type { OperationalResourceRepository } from './operationalResource';
 import type { OperationalResourceDocument } from './operationalResource';
-import type { OperationalReadPageRepository } from './firebaseAdminOperationalReadRepository';
 
 export const OPERATIONAL_READ_PAGE_DEFAULT = 25;
 export const OPERATIONAL_READ_PAGE_MAX = 50;
@@ -19,6 +18,19 @@ const INCIDENT_STATUSES = new Set([
 ]);
 const DISPATCH_STATUSES = new Set(['draft', 'pending-approval', 'approved', 'cancelled']);
 const SAFE_ID = /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/;
+
+export interface OperationalReadPageRepository {
+  readPage(
+    collection: 'incidents' | 'dispatches',
+    scope: OperationalReadScope,
+    pageSize: number,
+    cursorId?: string,
+  ): Promise<{
+    readonly documents: readonly { readonly id: string; readonly data: unknown }[];
+    readonly hasMore: boolean;
+    readonly nextCursor: string | null;
+  }>;
+}
 
 export interface OperationalReadScope {
   readonly organizationId: string;
