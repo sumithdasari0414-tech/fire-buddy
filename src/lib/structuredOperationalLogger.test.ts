@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { createOperationalLogRecord, writeOperationalLog, type OperationalLogRecord } from "./structuredOperationalLogger";
+import { createOperationalLogRecord, writeOperationalLog, type OperationalLogRecord } from "../../functions/src/structuredOperationalLogger";
 
 describe("privacy-minimized structured operational logger", () => {
   it("emits only allowlisted metadata", () => {
