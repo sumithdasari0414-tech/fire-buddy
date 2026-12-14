@@ -1,5 +1,5 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearLegacyIncidentCache, useIncidents } from '@/hooks/useIncidents';
 import { incidentRepository, IncidentRepositoryError } from '@/repositories/incidentRepository';
 
@@ -11,10 +11,6 @@ describe('incident feed repository boundary and privacy', () => {
   beforeEach(() => {
     listIncidents.mockReset();
     localStorage.clear();
-  });
-
-  afterEach(() => {
-    vi.restoreAllMocks();
   });
 
   it('removes the legacy persistent incident cache', () => {
@@ -71,6 +67,7 @@ describe('incident feed repository boundary and privacy', () => {
     await waitFor(() => expect(result.current.status).toBe('live'));
     expect(setItem).not.toHaveBeenCalled();
     expect(result.current.incidents).toHaveLength(1);
+    setItem.mockRestore();
     unmount();
   });
 
