@@ -92,7 +92,7 @@ test('dispatch projection requires a same-scope linked incident and matching ver
   }]);
 });
 
-test('dispatch projection excludes stale linked incident versions and unassigned SOS links', async () => {
+test('dispatch projection excludes stale versions, unassigned SOS links and closed incidents', async () => {
   const doc = {
     id: 'dispatch-1',
     data: {
@@ -108,6 +108,23 @@ test('dispatch projection excludes stale linked incident versions and unassigned
   const page = await service([doc], { 'incident-1': stale })
     .listDispatches({ identity, membership });
   assert.equal(page.items.length, 0);
+
+  const unassigned = { id: 'incident-1', data: {
+    organizationId: 'org-1', stationId: 'station-1',
+    provenance: 'verified-backend', version: 6, responseStatus: 'reported',
+    source: 'citizen_sos', routingStatus: 'unassigned',
+  }};
+  const unassignedPage = await service([doc], { 'incident-1': unassigned })
+    .listDispatches({ identity, membership });
+  assert.equal(unassignedPage.items.length, 0);
+
+  const closed = { id: 'incident-1', data: {
+    organizationId: 'org-1', stationId: 'station-1',
+    provenance: 'verified-backend', version: 6, status: 'closed', responseStatus: 'closed',
+  }};
+  const closedPage = await service([doc], { 'incident-1': closed })
+    .listDispatches({ identity, membership });
+  assert.equal(closedPage.items.length, 0);
 });
 
 test('station users cannot project another station and oversized pages are rejected', async () => {
