@@ -124,6 +124,31 @@ async function main() {
     const unassignedCursor = await call('listAuthorizedIncidentSnapshots', token, { cursor: incidentUnassigned });
     assert.equal(unassignedCursor.status, 400, 'Unassigned citizen SOS cursors must be rejected');
 
+    // Invalid-provenance records are omitted, but remain valid same-scope
+    // cursor anchors so they cannot make subsequent pages permanently fail.
+    const malformedId = 'projection-incident-0';
+    const malformedPath = `incidents/${malformedId}`;
+    paths.push(malformedPath);
+    await db.doc(malformedPath).set({
+      organizationId: orgA, stationId: stationA, provenance: 'client',
+      version: 1, status: 'reported', responseStatus: 'reported', createdAt: new Date(),
+    });
+    const malformedFirst = await call('listAuthorizedIncidentSnapshots', token, { pageSize: 1 });
+    assert.equal(malformedFirst.status, 200);
+    const malformedFirstPage = await result(malformedFirst) as {
+      items: Array<Record<string, unknown>>; hasMore: boolean; nextCursor: string | null;
+    };
+    assert.equal(malformedFirstPage.items.length, 0, 'Malformed provenance must never be projected');
+    assert.equal(malformedFirstPage.hasMore, true);
+    assert.equal(malformedFirstPage.nextCursor, malformedId);
+    const afterMalformed = await call('listAuthorizedIncidentSnapshots', token, {
+      pageSize: 1, cursor: malformedFirstPage.nextCursor!,
+    });
+    assert.equal(afterMalformed.status, 200, 'Same-scope cursor anchors must work even when the anchor record is omitted');
+    const afterMalformedPage = await result(afterMalformed) as { items: Array<Record<string, unknown>> };
+    assert.equal(afterMalformedPage.items[0].id, incidentA);
+    await db.doc(malformedPath).delete();
+
     const dispatchResponse = await call('listAuthorizedDispatchSnapshots', token, { pageSize: 10 });
     assert.equal(dispatchResponse.status, 200, 'Active station member should read permitted dispatch snapshots');
     const dispatchPage = await result(dispatchResponse) as { items: Array<Record<string, unknown>> };
