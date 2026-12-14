@@ -9,7 +9,7 @@ const membership = {
   uid: 'staff-a',
   organizationId: 'department-a',
   status: 'active',
-  capabilities: ['central_intake:view'],
+  capabilities: [{ capability: 'citizen_sos_intake_view', organizationId: 'department-a' }],
 };
 const unassignedCitizenReport = {
   organizationId: 'department-a',
