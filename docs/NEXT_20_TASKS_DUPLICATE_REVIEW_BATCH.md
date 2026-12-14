@@ -25,7 +25,11 @@
 | 17 | Configure required Firestore composite indexes | Index definitions added; not deployed |
 | 18 | Add typed Firebase client adapters and response validation | Implemented |
 | 19 | Add dashboard navigation, role-aware panel, review reason and manual refresh | Implemented |
-| 20 | Add unit, component and emulator coverage; run exact-head gates | Tests authored; exact-head CI/emulator/browser runs pending |
+| 20 | Add unit, component and emulator coverage; run exact-head gates | Passed on code head `c523016c5c317a80a7b33c4332f59bfc41a4aeea`: CI 8/8, 81 files/411 tests, Firestore/Auth/Functions emulator, cross-browser smoke, dependency audit and secret scan |
+
+## Verification record
+
+The exact code head `c523016c5c317a80a7b33c4332f59bfc41a4aeea` passed all required CI jobs (8/8), 411 tests across 81 files, the Firestore/Auth/Functions emulator integration suite, cross-browser demo-safety smoke tests, dependency security audit and full Git-history secret scan. The system-status strip was compacted after the first browser run found mobile viewport overlap; the rerun passed.
 
 ## Safety and non-claims
 
