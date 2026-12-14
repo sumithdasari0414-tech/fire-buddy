@@ -1,5 +1,5 @@
 import { getFunctions, httpsCallable } from 'firebase/functions';
-import { auth, ensureUser } from './contacts';
+import { auth } from './contacts';
 import { firebaseApp } from './client';
 
 export type SosCategory = 'fire' | 'smoke' | 'medical' | 'hazard' | 'other';
@@ -48,13 +48,10 @@ export async function submitCitizenSos(input: {
   category: SosCategory;
   description?: string;
 }): Promise<CitizenSosResult> {
-  try {
-    await ensureUser();
-  } catch {
-    throw new CitizenSosError('A citizen session could not be established. No SOS was submitted.', 'auth');
-  }
   const user = auth.currentUser;
-  if (!user) throw new CitizenSosError('A citizen session is required. No SOS was submitted.', 'auth');
+  if (!user || user.isAnonymous) {
+    throw new CitizenSosError('Sign in with a non-anonymous citizen account before submitting an SOS report.', 'auth');
+  }
   if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(input.requestId)) {
     throw new CitizenSosError('The SOS request could not be identified safely.', 'server');
   }
