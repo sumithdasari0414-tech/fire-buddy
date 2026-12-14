@@ -114,3 +114,33 @@ operations.
 before reading linked source records. It returns at most twenty deduplicated
 entries and excludes notes, contact details and raw source documents. Only
 absolute HTTP(S) URLs without embedded credentials are returned.
+
+
+## Server-side incident intake foundation (not callable)
+
+`IncidentIntakeService` composes the existing citizen-draft validator and
+canonical incident record with the existing Admin Firestore transaction
+boundary. It creates, in one transaction:
+
+- `incidents/{incidentId}`: one canonical unverified incident;
+- `incidentIntakeRequests/{requestId}`: a payload/identity fingerprint for
+  safe retry replay; and
+- `auditLogs/{eventId}`: the initial creation audit event.
+
+A repeated request ID with the same source, normalized draft and actor identity
+returns the original incident ID without creating another record. Reusing that
+request ID with different content or identity returns a conflict. An
+inconsistent idempotency receipt fails closed. The incident remains unverified,
+unrouted, without an organization/station assignment, and with AI/severity/
+priority fields pending or unknown.
+
+The service performs no geocoding, AI inference, notification, dispatch,
+responder contact or external provider call. The module is not imported by
+`index.ts`, is not exported as a callable, and is not wired to the browser SOS
+button. It is a server-side implementation slice for emulator/test validation
+only. Do not expose it until an isolated staging project, App Check, privacy
+review, owner approval and a separately reviewed citizen intake endpoint exist.
+
+Synthetic unit tests cover atomic writes, idempotent retries, conflicting
+request reuse, invalid input, transaction rollback and unknown AI/location
+states. These unit tests do not replace Firestore emulator or hosted E2E tests.

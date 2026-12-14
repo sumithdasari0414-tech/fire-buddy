@@ -184,6 +184,8 @@ export class TransactionalOperationalCommands {
         }
       }
 
+      const currentIncidentStatus = typeof current.responseStatus === 'string'
+        ? current.responseStatus : current.status;
       const eventId = this.createEventId();
       if (!safeId(eventId)) return { ok: false, code: 'invalid-command' } as const;
       const now = new Date().toISOString();
@@ -197,12 +199,14 @@ export class TransactionalOperationalCommands {
         patch.severityProvenance = input.severityProvenance;
         patch.severityEvidenceReference = input.evidenceReference;
       } else {
-        const status = nextIncidentStatus(current.status, input.action);
+        const status = nextIncidentStatus(currentIncidentStatus, input.action);
         if (!status) return { ok: false, code: 'invalid-transition' } as const;
         if (input.action === 'reopen' && input.actor.role !== 'admin') {
           return { ok: false, code: 'permission-denied' } as const;
         }
-        patch.status = status;
+        patch.responseStatus = status;
+        // Keep the legacy field synchronized only for older records that have it.
+        if (typeof current.status === 'string') patch.status = status;
         if (input.action === 'assign') {
           patch.stationId = input.targetStationId;
           patch.assignedToUid = input.assigneeUid;
@@ -214,8 +218,8 @@ export class TransactionalOperationalCommands {
       tx.create(`incidentEvents/${eventId}`, {
         eventId, incidentId: input.incidentId, organizationId: current.organizationId,
         stationId: input.action === 'assign' ? input.targetStationId : current.stationId,
-        action: input.action, fromStatus: current.status ?? null,
-        toStatus: patch.status ?? current.status ?? null,
+        action: input.action, fromStatus: currentIncidentStatus ?? null,
+        toStatus: patch.responseStatus ?? currentIncidentStatus ?? null,
         severity: patch.severity ?? current.severity ?? null,
         severityProvenance: patch.severityProvenance ?? current.severityProvenance ?? null,
         assignedToUid: patch.assignedToUid ?? current.assignedToUid ?? null,

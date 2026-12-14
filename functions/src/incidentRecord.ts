@@ -15,6 +15,7 @@ export type IncidentResponseStatus =
   | 'responders_notified'
   | 'en_route'
   | 'arrived'
+  | 'contained'
   | 'resolved'
   | 'closed';
 
