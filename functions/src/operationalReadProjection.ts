@@ -205,6 +205,7 @@ export class OperationalReadProjectionService {
       if (!incident || !linked || linked.organizationId !== data.organizationId ||
           linked.stationId !== data.stationId || linked.provenance !== 'verified-backend' ||
           linked.source === 'citizen_sos' && linked.routingStatus === 'unassigned' ||
+          linked.status === 'closed' || linked.responseStatus === 'closed' ||
           linked.version !== data.incidentVersion ||
           !validScopeRecord(input.identity, input.membership, linked)) continue;
       items.push({
