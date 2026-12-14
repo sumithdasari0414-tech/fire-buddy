@@ -7,6 +7,7 @@
  * non-operational pilot. It never contacts an emergency provider.
  */
 
+import { createHash } from 'node:crypto';
 import { parseCanonicalStaffMembership } from './staffMembership';
 
 export type CommandRole = 'viewer' | 'responder' | 'dispatcher' | 'admin';
@@ -232,7 +233,8 @@ export class TransactionalOperationalCommands {
         return { ok: false, code: 'invalid-command' } as const;
       }
       const ids = [input.firstIncidentId, input.secondIncidentId].sort();
-      const candidateId = `dup-${ids[0]}-${ids[1]}`;
+      const pairKey = `${ids[0].length}:${ids[0]}|${ids[1].length}:${ids[1]}`;
+      const candidateId = `dup-${createHash('sha256').update(pairKey).digest('hex')}`;
       const candidatePath = `duplicateCandidates/${candidateId}`;
       if (await tx.get(candidatePath)) return { ok: false, code: 'conflict' } as const;
       const eventId = this.createEventId();

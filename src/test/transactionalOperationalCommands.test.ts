@@ -143,13 +143,16 @@ describe('transactional operational command boundary', () => {
     const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => 'event-id-000000000001');
     const result = await service.createDuplicateCandidate({ actor, firstIncidentId: 'inc-a', secondIncidentId: 'inc-b' });
     expect(result).toMatchObject({ ok: true, version: 1 });
+    if (!result.ok) throw new Error('expected candidate creation');
     expect(records.get('incidents/inc-a')?.status).toBe('reported');
     expect(records.get('incidents/inc-b')?.status).toBe('reported');
-    expect([...records.keys()].some((key) => key.startsWith('duplicateCandidates/'))).toBe(true);
+    expect(records.get(`duplicateCandidates/${result.id}`)?.status).toBe('pending-review');
+    expect(await service.createDuplicateCandidate({ actor, firstIncidentId: 'inc-a', secondIncidentId: 'inc-b' }))
+      .toEqual({ ok: false, code: 'conflict' });
   });
 
   it('records a dispatcher decision and leaves incident states unchanged', async () => {
-    const candidateId = 'dup-inc-a-inc-b';
+    const candidateId = 'dup-aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa';
     const records = new Map<string, Record<string, unknown>>([
       [`duplicateCandidates/${candidateId}`, { organizationId: 'org-1', stationId: 'station-1', status: 'pending-review' }],
       ['incidents/inc-a', { status: 'reported', version: 1 }],
