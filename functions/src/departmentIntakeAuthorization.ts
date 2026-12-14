@@ -1,0 +1,99 @@
+/**
+ * Pure authorization policy for the future department-specific citizen SOS
+ * intake projection. This is deliberately not wired to a callable or queue.
+ *
+ * It accepts only server-resolved canonical membership/resource documents.
+ * No browser-supplied department, station, role, or capability is trusted.
+ * Until membership schema and jurisdiction ownership are formally approved,
+ * callers must not grant the capability and unassigned reports stay hidden.
+ */
+export type DepartmentIntakeCapability =
+  | 'central_intake:view'
+  | 'central_intake:verify'
+  | 'central_intake:classify'
+  | 'incident:assign'
+  | 'dispatch:approve';
+
+export interface DepartmentIntakeMembership {
+  uid: string;
+  organizationId: string;
+  status: 'active' | 'suspended' | 'revoked';
+  capabilities: readonly string[];
+}
+
+export interface DepartmentIntakeIncident {
+  organizationId: string | null;
+  stationId: string | null;
+  source: string;
+  routingStatus: string;
+}
+
+export type DepartmentIntakeDecision =
+  | { allowed: true; organizationId: string }
+  | { allowed: false; reason:
+      | 'identity_mismatch'
+      | 'membership_inactive'
+      | 'membership_invalid'
+      | 'capability_missing'
+      | 'incident_not_department_owned'
+      | 'incident_not_unassigned_citizen_sos'
+    };
+
+/**
+ * A queue reader must have an explicit capability on an active membership
+ * and the report must already have trusted department ownership. Null
+ * organization/station values are never wildcards.
+ */
+export function authorizeDepartmentCentralIntakeRead(input: {
+  authenticatedUid: string;
+  membership: DepartmentIntakeMembership | null;
+  incident: DepartmentIntakeIncident;
+}): DepartmentIntakeDecision {
+  const membership = input.membership;
+  if (!membership || typeof input.authenticatedUid !== 'string' ||
+      membership.uid !== input.authenticatedUid) {
+    return { allowed: false, reason: 'identity_mismatch' };
+  }
+  if (membership.status !== 'active') {
+    return { allowed: false, reason: 'membership_inactive' };
+  }
+  if (!validId(membership.uid) || !validId(membership.organizationId) ||
+      !Array.isArray(membership.capabilities) ||
+      membership.capabilities.some((capability) => typeof capability !== 'string')) {
+    return { allowed: false, reason: 'membership_invalid' };
+  }
+  if (!membership.capabilities.includes('central_intake:view')) {
+    return { allowed: false, reason: 'capability_missing' };
+  }
+  if (input.incident.organizationId !== membership.organizationId) {
+    return { allowed: false, reason: 'incident_not_department_owned' };
+  }
+  if (input.incident.source !== 'citizen_sos' ||
+      input.incident.routingStatus !== 'unassigned' ||
+      input.incident.stationId !== null) {
+    return { allowed: false, reason: 'incident_not_unassigned_citizen_sos' };
+  }
+  return { allowed: true, organizationId: membership.organizationId };
+}
+
+export function authorizeStationIncidentRead(input: {
+  authenticatedUid: string;
+  membership: DepartmentIntakeMembership | null;
+  incident: DepartmentIntakeIncident;
+  stationIds: readonly string[];
+}): boolean {
+  const membership = input.membership;
+  return !!membership &&
+    membership.uid === input.authenticatedUid &&
+    membership.status === 'active' &&
+    validId(membership.organizationId) &&
+    input.incident.organizationId === membership.organizationId &&
+    typeof input.incident.stationId === 'string' &&
+    validId(input.incident.stationId) &&
+    input.stationIds.includes(input.incident.stationId);
+}
+
+function validId(value: unknown): value is string {
+  return typeof value === 'string' &&
+    /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(value);
+}
