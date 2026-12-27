@@ -85,7 +85,7 @@ export function BuildingRiskPanel() {
       new Date().toISOString(),
       resolutionNote,
     );
-    if (!result.ok) {
+    if (result.ok === false) {
       setCaseMessage(result.reason === "missing-resolution-note"
         ? "Add a resolution note of at least 8 characters before resolving."
         : "This demo case transition was rejected.");
