@@ -98,6 +98,7 @@ test('directory requests reject caller scope, oversized pages and missing statio
   const { firestore } = fakeFirestore({});
   const repository = new FirebaseAdminDirectoryRepository(firestore);
   await assert.rejects(() => repository.listStations({ scope: { ...scope, organizationId: '' }, limit: 10 }), /station_directory_request_invalid/);
+  await assert.rejects(() => repository.listStations({ scope: { ...scope, organizationId: undefined }, limit: 10 }), /station_directory_request_invalid/);
   await assert.rejects(() => repository.listVehicles({ scope, limit: 51 }), /vehicle_directory_request_invalid/);
   await assert.rejects(() => repository.listVehicles({ scope: { ...scope, stationIds: [] }, limit: 10 }), /vehicle_directory_request_invalid/);
 });
