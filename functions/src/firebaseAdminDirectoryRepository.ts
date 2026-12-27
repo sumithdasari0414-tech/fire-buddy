@@ -56,17 +56,6 @@ function validPage(limit: number, cursor?: string | null): boolean {
   return Number.isSafeInteger(limit) && limit >= 1 && limit <= MAX_PAGE_SIZE
     && (cursor === undefined || cursor === null || (typeof cursor === 'string' && SAFE_ID.test(cursor)));
 }
-function makePage<T>(items: T[], limit: number, cursor: string | null): {
-  items: readonly T[]; nextCursor: string | null; observedAt: string;
-} {
-  const hasMore = items.length > limit;
-  const pageItems = items.slice(0, limit);
-  return Object.freeze({
-    items: Object.freeze(pageItems),
-    nextCursor: hasMore ? cursor : null,
-    observedAt: new Date().toISOString(),
-  });
-}
 
 /**
  * Server-only directory reads against the proposed canonical ownership model:
