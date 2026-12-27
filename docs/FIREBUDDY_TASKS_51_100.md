@@ -40,13 +40,13 @@
 73. **DONE** — Add malformed timestamp and invalid status projection tests. Acceptance: malformed source values are omitted or normalized to unknown.
 74. **DONE** — Add structured logger tests for free-text and secret-like values. Acceptance: arbitrary payloads are rejected.
 75. **DONE** — Add tests proving log output is immutable. Acceptance: emitted records cannot be mutated after construction.
-76. **IN PROGRESS** — Prepare the retention decision pack in `docs/PRIVACY_ABUSE_AND_RETENTION_DECISIONS.md`; numeric periods remain pending owner and privacy/legal approval. Acceptance: owner-approved schedule with legal basis and deletion controls.
+76. **BLOCKED** — Retention decision pack is prepared; numeric periods and deletion controls require accountable owner and privacy/legal approval. Acceptance: owner-approved schedule with legal basis and deletion controls.
 77. **BLOCKED** — Approve data classification and retention policy. Required: accountable owner/legal/privacy reviewer decision.
 
 ## D. Authorization architecture and abuse resistance
 
 78. **DONE** — Inventory all 13 callable exports and map each to its authentication/authorization path. Evidence: `docs/CALLABLE_SECURITY_INVENTORY.md`. Acceptance: no operational callable is unclassified.
-79. **IN PROGRESS** — Static review confirms all 13 callable exports configure the shared App Check policy. Hosted enforcement and missing/invalid App Check negative tests remain pending isolated staging.
+79. **BLOCKED** — Static review confirms all 13 callable exports configure the shared App Check policy; hosted enforcement and missing/invalid App Check negative tests require isolated staging and owner-controlled App Check registration.
 80. **DONE** — Citizen-specific authentication now checks ID-token revocation, re-reads the Auth user, rejects disabled/mismatched accounts and anonymous providers without requiring staff-only verified email. Synthetic tests cover these cases; hosted callable verification remains a staging gate.
 81. **DONE** — All 13 callable endpoints now run bounded payload validation before endpoint-specific database access. Limits cover serialized bytes, depth, node count, object keys, array length and string length; synthetic tests cover boundary violations.
 82. **BLOCKED** — Abuse-control design is drafted, but per-account/network quotas and telemetry must wait for task 85 privacy/retention approval.
@@ -91,3 +91,9 @@
 - PR #45 requires exactly one active canonical Firestore staff membership for the five shared-middleware Edge Functions and denies stale/mismatched role claims.
 - PR #46 begins the feature-completion workstream with a separate information-only citizen portal and safety-boundary tests; verification is pending.
 - Hosted Firebase/Supabase projects remain untouched. Production project `fire-buddy-f33c5` is not used for staging.
+
+
+## Blocker reclassification — 2026-12-27
+
+- Task 76 is BLOCKED pending an owner-approved retention schedule and qualified privacy/legal review. The decision pack is drafted; selecting numeric periods or enabling deletion without approval would be an unsafe policy assumption.
+- Task 79 is BLOCKED pending an owner-controlled staging Firebase project and App Check registration. Static policy wiring exists; hosted enforcement cannot be established from repository tests.
