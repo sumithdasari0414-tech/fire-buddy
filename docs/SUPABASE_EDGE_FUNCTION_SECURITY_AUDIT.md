@@ -1,6 +1,6 @@
 # Supabase Edge Function security audit
 
-**Status:** repository source audit in progress; not a hosted configuration attestation.
+**Status:** repository source audit in progress; provider resilience contracts have expanded; not a hosted configuration attestation.
 **Reviewed source:** `supabase/functions/**` and `supabase/config.toml` on the FireBuddy authorization-hardening branch.
 **Scope:** static review only. No Supabase project, secret store, hosted function, production data or provider was accessed.
 
@@ -56,9 +56,9 @@ Required: project owner confirms the canonical project ID and grants the connect
 ### F-05 — Dedicated request-level tests for each provider handler are incomplete
 
 **Severity:** Medium  
-**Status:** Open.
+**Status:** Partially addressed; dedicated handler-level coverage remains open.
 
-Shared policy/body/idempotency tests exist, but the reviewed source tree does not establish complete handler-level negative tests for each endpoint's malformed body, provider timeout/error, invalid provider response and quota denial. Add mocked Request/Response/provider tests without real provider calls.
+Shared provider resilience classification and Deno tests now cover quota (429), timeout, unavailable/server failure, malformed JSON, and stale/future/unknown timestamps. The routing, route-matrix, nearby-services and FIRMS adapters use this shared handling. This is helper/provider-contract coverage, not proof that every handler branch is exercised. Dedicated mocked Request/Response tests are still required for malformed body, authorization/quota denial, provider timeout/error and invalid response paths across all six endpoints, especially translate-ui and firebase-roles. No real provider calls should be used.
 
 ### F-06 — Role-management abuse controls require explicit review
 
@@ -88,3 +88,11 @@ The five shared-middleware endpoints use a per-UID Firestore quota. The separate
 7. Perform the live Supabase configuration review only after owner access and a staging environment are available.
 
 **Release boundary:** this audit does not approve production deployment, live SOS intake, dispatch, responder notifications, provider integration or operational use.
+
+
+## 2026-12-27 repository update
+
+- PR #47 adds shared provider failure classification and Deno contract tests for rate limits, timeouts, provider unavailability, malformed payloads and stale/future observations.
+- Four provider adapters now consume the shared provider resilience helper: compute-route, route-matrix, nearby-emergency-services and fetch-firms-fires.
+- The static audit remains IN PROGRESS because direct handler-level negative tests for all six endpoints and the firebase-roles authority/configuration issues are not complete.
+- The Supabase connector still lists no accessible projects; hosted configuration, secrets and JWT gateway behavior remain unverified.
