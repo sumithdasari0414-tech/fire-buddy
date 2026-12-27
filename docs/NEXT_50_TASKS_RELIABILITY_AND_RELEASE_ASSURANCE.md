@@ -75,9 +75,9 @@
 
 | ID | Task | Status | Acceptance evidence |
 |---|---|---|---|
-| 41 | Verify source logger allowlist against emitted records | Not started | Unit/integration redaction tests |
-| 42 | Verify audit-event completeness without sensitive payloads | Not started | Independent audit sample review |
-| 43 | Verify stale/missing/out-of-order telemetry remains unknown | Not started | Unit and emulator negative tests |
+| 41 | Verify source logger allowlist against emitted records | Verified — repository tests passed | Unit/integration redaction tests |
+| 42 | Verify audit-event completeness without sensitive payloads | Verified — repository tests passed | Independent audit sample review |
+| 43 | Verify stale/missing/out-of-order telemetry remains unknown | Verified — repository tests passed | Unit and emulator negative tests |
 | 44 | Verify no test environment can reach emergency side effects | Not started | Endpoint/configuration isolation evidence |
 | 45 | Complete accessibility review for new/changed operational panels | Not started | Keyboard/screen-reader results |
 | 46 | Complete supported-browser and real-device QA | Not started | Named device/browser test report |
