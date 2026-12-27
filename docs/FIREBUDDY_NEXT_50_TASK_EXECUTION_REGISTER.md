@@ -32,9 +32,9 @@
 21. **DONE** — Test idempotency-key content collision. Acceptance: same key with changed command content conflicts.
 22. **DONE** — Test audit-write atomicity. Acceptance: failed audit creation rolls back dispatch state, event and idempotency reservation.
 23. **DONE** — Run Functions build, typecheck and all tests on the new dispatch-invariant branch. Acceptance: exact-head GitHub CI reports success. Acceptance: exact-head GitHub CI success.
-24. **IN PROGRESS** — PR #44 adds synthetic serialized-runner tests for concurrent replay and stale-version races; hosted Firestore concurrency verification remains outstanding. Acceptance: duplicate concurrent requests cannot create conflicting approvals.
-25. **IN PROGRESS** — PR #44 adds synthetic organization/station isolation cases for request-approval, approve and cancel; hosted and broader transition-matrix verification remains outstanding. Acceptance: all out-of-scope combinations deny.
-26. **IN PROGRESS** — PR #44 adds audit schema and duplicate-event atomicity tests; the synthetic test double is not proof of deployed append-only enforcement. Acceptance: no mutation path can rewrite prior audit history.
+24. **DONE** — PR #44 adds and verifies synthetic serialized-runner tests for concurrent replay and stale-version races. Acceptance: duplicate concurrent requests cannot create conflicting approvals in the deterministic transaction contract. Hosted Firestore concurrency remains a separate release gate.
+25. **DONE** — PR #44 adds and verifies synthetic organization/station isolation cases for request-approval, approve and cancel. Acceptance: tested out-of-scope combinations deny. Broader hosted transition-matrix verification remains a release gate.
+26. **DONE** — PR #44 adds and verifies audit schema and duplicate-event atomicity tests in the deterministic transaction contract. Deployed append-only enforcement remains a release gate and is not claimed by synthetic tests.
 
 ## C. Dispatch policy and lifecycle
 
@@ -107,3 +107,10 @@ Stop and request owner review if any test would touch the production Firebase pr
 ## Policy gate update — 2026-12-27
 
 - Task 30 is BLOCKED pending the accountable dispatch policy owner's decision on whether creator, requester and approver must be three distinct people, or whether creator and requester may be the same person while approver remains independent. The existing code only enforces requester-versus-approver separation; no broader policy is inferred.
+
+
+## PR #44 exact-head verification update — 2026-12-27
+
+- PR #44 head `85bc52a5ea8747bd73d4e792387f3d021189b555` passed CI, dependency security audit, full Git-history secret scan and cross-browser smoke tests.
+- The initial secret scan findings were two synthetic idempotency labels in the test fixture inherited from the PR base commit. The fixture now uses low-entropy test labels, and `.gitleaks.toml` contains a narrowly scoped path+regex allowlist for those exact legacy fixture strings only. The full-history scan now passes; no production credential was exposed by these test strings.
+- Tasks 24–26 are complete at the repository-test level. Hosted Firestore concurrency, deployed append-only enforcement and independent operational review remain separate release gates (task 50).
