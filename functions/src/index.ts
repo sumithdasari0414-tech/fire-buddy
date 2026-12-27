@@ -606,9 +606,10 @@ export const executeAuthorizedIncidentCommand = onCall(
       throw new HttpsError('failed-precondition', 'Operational commands are disabled in this environment.');
     }
     const data = request.data as Record<string, unknown> | null;
-    const allowed = ['action', 'assigneeUid', 'evidenceReference', 'expectedVersion', 'incidentId', 'reason', 'severity', 'severityProvenance', 'targetStationId'];
+    const allowed = ['action', 'assigneeUid', 'evidenceReference', 'expectedVersion', 'idempotencyKey', 'incidentId', 'reason', 'severity', 'severityProvenance', 'targetStationId'];
     if (!data || typeof data !== 'object' || Array.isArray(data) ||
         Object.keys(data).some((key) => !allowed.includes(key)) ||
+        typeof data.idempotencyKey !== 'string' ||
         !['verify', 'assign', 'contain', 'close', 'reopen', 'classify'].includes(String(data.action))) {
       throw new HttpsError('invalid-argument', 'Invalid incident command.');
     }
@@ -617,6 +618,7 @@ export const executeAuthorizedIncidentCommand = onCall(
       actor,
       incidentId: String(data.incidentId ?? ''),
       expectedVersion: Number(data.expectedVersion),
+      idempotencyKey: data.idempotencyKey,
       action: data.action as 'verify' | 'assign' | 'contain' | 'close' | 'reopen' | 'classify',
       reason: String(data.reason ?? ''),
       ...(typeof data.targetStationId === 'string' ? { targetStationId: data.targetStationId } : {}),
@@ -626,7 +628,12 @@ export const executeAuthorizedIncidentCommand = onCall(
       ...(typeof data.evidenceReference === 'string' ? { evidenceReference: data.evidenceReference } : {}),
     });
     if (!result.ok) commandError(result);
-    return { incidentId: result.id, version: result.version, status: 'committed' };
+    return {
+      incidentId: result.id,
+      version: result.version,
+      status: 'committed',
+      replayed: result.idempotentReplay === true,
+    };
   },
 );
 
