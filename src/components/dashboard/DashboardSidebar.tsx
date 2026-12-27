@@ -55,8 +55,8 @@ export function DashboardSidebar({ activeTab, onTabChange, citySelector }: {
       </div>
       {!collapsed && (
         <div className="px-3 py-2 border-b border-sidebar-border">
-          <Link to="/" className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="w-3 h-3" /> Switch portal
+          <Link to="/citizen" className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="w-3 h-3" /> Citizen information portal
           </Link>
         </div>
       )}

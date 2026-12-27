@@ -71,7 +71,7 @@
 
 96. **BLOCKED** — Create a separate Firebase staging project. Production project `fire-buddy-f33c5` must not be used for staging writes.
 97. **BLOCKED** — Restore authorized Supabase connector access to project `mfjletoyhxipmqltzpwx`.
-98. **BLOCKED** — Supabase Edge Function audit cannot begin until authorized access to project `mfjletoyhxipmqltzpwx` is restored.
+98. **IN PROGRESS** — Repository-level static audit of all six Edge Functions is documented in `docs/SUPABASE_EDGE_FUNCTION_SECURITY_AUDIT.md`; hosted configuration review and provider verification remain blocked pending authorized Supabase project access.
 99. **BLOCKED** — Complete an isolated staging E2E suite and backup/restore drill with synthetic data.
 100. **BLOCKED** — Obtain independent security and emergency-response sign-offs before any live activation.
 
@@ -83,3 +83,11 @@
 - AI recommendations remain advisory and cannot assign jurisdiction or authorize dispatch.
 - Citizen SOS remains a report-only intake flow; unassigned reports remain unassigned.
 - This register is not a launch approval or evidence of operational readiness.
+
+
+## Verification update — 2026-12-27
+
+- PR #45 exact head `03c84ca3aaca8e1a3dcac60140b98f50dfaa665d` passed CI, dependency audit, full-history secret scan, browser smoke and Supabase Edge policy tests.
+- PR #45 requires exactly one active canonical Firestore staff membership for the five shared-middleware Edge Functions and denies stale/mismatched role claims.
+- PR #46 begins the feature-completion workstream with a separate information-only citizen portal and safety-boundary tests; verification is pending.
+- Hosted Firebase/Supabase projects remain untouched. Production project `fire-buddy-f33c5` is not used for staging.
