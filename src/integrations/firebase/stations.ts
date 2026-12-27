@@ -76,30 +76,19 @@ export function mapStation(id: string, data: Record<string, unknown>): VerifiedS
   };
 }
 
-/** Realtime subscription to verified stations. */
+/**
+ * Browser-side station subscriptions are disabled until a trusted,
+ * scope-authorized station projection is available.
+ *
+ * The legacy collection listener exposed operational capacity, contact, and
+ * status fields to any client allowed to read the stations collection.
+ */
 export function subscribeStations(
-  onData: (stations: VerifiedStation[]) => void,
+  _onData: (stations: VerifiedStation[]) => void,
   onError: (message: string) => void,
 ): () => void {
-  if (!isFirebaseConfigured) {
-    onError('Firebase is not configured');
-    return () => {};
-  }
-  try {
-    return onSnapshot(
-      query(collection(db, 'stations')),
-      (snap) => {
-        const stations = snap.docs
-          .map((d) => mapStation(d.id, d.data()))
-          .filter((s): s is VerifiedStation => s !== null && s.verified);
-        onData(stations);
-      },
-      (err) => onError(err instanceof Error ? err.message : 'Station feed unavailable'),
-    );
-  } catch (err) {
-    onError(err instanceof Error ? err.message : 'Station feed unavailable');
-    return () => {};
-  }
+  onError('Station feed unavailable: authorized staff access is not connected');
+  return () => {};
 }
 
 /** Great-circle distance in km — used only to rank real stations. */
