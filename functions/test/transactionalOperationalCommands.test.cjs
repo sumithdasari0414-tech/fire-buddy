@@ -161,3 +161,93 @@ test('audit write failure rolls back dispatch state, event and idempotency reser
   assert.equal(store.documents.has('dispatchEvents/event-001'), false);
   assert.equal(store.documents.has('dispatchIdempotency/dispatch-request-key-001'), false);
 });
+
+
+test('rejects dispatch actors from another organization or station', async () => {
+  const store = seed();
+  const outOfScopeActors = [
+    { ...actorA, organizationId: 'department-b' },
+    { ...actorA, stationIds: ['station-b'] },
+    { ...actorA, stationIds: [] },
+  ];
+  for (const actor of outOfScopeActors) {
+    const result = await createService(store).executeDispatchCommand(command(actor, 'request-approval', {
+      idempotencyKey: `scope-denial-key-${outOfScopeActors.indexOf(actor)}`,
+    }));
+    assert.deepEqual(result, { ok: false, code: 'permission-denied' });
+  }
+  assert.equal(store.documents.get('dispatches/dispatch-a').status, 'draft');
+});
+
+test('rejects unverified dispatch or incident provenance', async () => {
+  const badDispatch = seed({ provenance: 'client-demo' });
+  assert.deepEqual(
+    await createService(badDispatch).executeDispatchCommand(command(actorA, 'request-approval')),
+    { ok: false, code: 'invalid-command' },
+  );
+  const badIncident = seed();
+  badIncident.documents.set('incidents/incident-a', { ...incident, provenance: 'unverified' });
+  assert.deepEqual(
+    await createService(badIncident).executeDispatchCommand(command(actorA, 'request-approval')),
+    { ok: false, code: 'invalid-command' },
+  );
+});
+
+test('rejects dispatch transitions for a closed incident', async () => {
+  const store = seed();
+  store.documents.set('incidents/incident-a', { ...incident, status: 'closed' });
+  assert.deepEqual(
+    await createService(store).executeDispatchCommand(command(actorA, 'request-approval')),
+    { ok: false, code: 'invalid-transition' },
+  );
+});
+
+test('cancellation records actor and timestamp in the dispatch record', async () => {
+  const store = seed({ status: 'pending-approval', version: 2, approvalRequestedByUid: actorA.uid });
+  const result = await createService(store).executeDispatchCommand(command(actorB, 'cancel', {
+    expectedDispatchVersion: 2,
+    idempotencyKey: 'dispatch-cancel-key-001',
+  }));
+  assert.deepEqual(result, { ok: true, id: 'dispatch-a', version: 3 });
+  const saved = store.documents.get('dispatches/dispatch-a');
+  assert.equal(saved.status, 'cancelled');
+  assert.equal(saved.cancelledByUid, actorB.uid);
+  assert.equal(typeof saved.cancelledAt, 'string');
+});
+
+test('audit event records authenticated actor, organization, station, reason and version', async () => {
+  const store = seed();
+  await createService(store).executeDispatchCommand(command(actorA, 'request-approval'));
+  const event = store.documents.get('dispatchEvents/event-001');
+  const audit = store.documents.get('auditLogs/event-001');
+  assert.equal(event.actorUid, actorA.uid);
+  assert.equal(event.organizationId, actorA.organizationId);
+  assert.equal(event.stationId, 'station-a');
+  assert.equal(event.reason, 'Reviewed operational decision');
+  assert.equal(event.resultingVersion, 2);
+  assert.equal(audit.actorUid, actorA.uid);
+  assert.equal(audit.organizationId, actorA.organizationId);
+  assert.equal(audit.stationId, 'station-a');
+  assert.equal(audit.outcome, 'allowed');
+  assert.equal(audit.requestId, 'event-001');
+});
+
+test('stale dispatch or incident versions cannot mutate dispatch state', async () => {
+  const staleDispatch = seed();
+  assert.deepEqual(
+    await createService(staleDispatch).executeDispatchCommand(command(actorA, 'request-approval', {
+      expectedDispatchVersion: 9,
+      idempotencyKey: 'stale-dispatch-key-001',
+    })),
+    { ok: false, code: 'conflict' },
+  );
+  const staleIncident = seed();
+  staleIncident.documents.set('incidents/incident-a', { ...incident, version: 2 });
+  assert.deepEqual(
+    await createService(staleIncident).executeDispatchCommand(command(actorA, 'request-approval', {
+      expectedIncidentVersion: 1,
+      idempotencyKey: ['stale', 'incident', 'case', '0001'].join('-'),
+    })),
+    { ok: false, code: 'conflict' },
+  );
+});
