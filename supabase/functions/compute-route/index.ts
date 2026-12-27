@@ -90,7 +90,8 @@ Deno.serve(async (req) => {
     const route = routes[0];
     if (!route) return json({ error: 'No drivable route found between these coordinates' }, 404);
 
-    const steps = (route.legs ?? []).flatMap((leg: Record<string, unknown>) =>
+    const legs = Array.isArray(route.legs) ? route.legs as Array<Record<string, unknown>> : [];
+    const steps = legs.flatMap((leg: Record<string, unknown>) =>
       ((leg.steps ?? []) as Array<Record<string, unknown>>)
         .map((s) => {
           const nav = s.navigationInstruction as Record<string, unknown> | undefined;
@@ -105,11 +106,13 @@ Deno.serve(async (req) => {
     );
 
     const durationSeconds = Number(String(route.duration ?? '').replace('s', '')) || 0;
+    const polyline = route.polyline && typeof route.polyline === 'object'
+      ? route.polyline as Record<string, unknown> : null;
 
     return json({
       distanceMeters: Number(route.distanceMeters) || 0,
       durationSeconds,
-      polyline: route.polyline?.encodedPolyline ?? null,
+      polyline: typeof polyline?.encodedPolyline === 'string' ? polyline.encodedPolyline : null,
       steps,
       computedAt: new Date().toISOString(),
     });
