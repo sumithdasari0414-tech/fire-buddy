@@ -16,8 +16,8 @@ A feature is complete only when its user interface, trusted backend contract, au
 | SOS intake | Backend callable foundation and report-only form exist; default-off | Validate on isolated staging, abuse/retention controls, authorized owner acceptance |
 | Citizen location | Geolocation and provenance contracts exist | Consent UX, precision minimization, staging/device testing |
 | Evidence upload | Not operationally integrated | Storage authorization, malware/content validation, size limits, retention and access audit |
-| Citizen incident status | Not complete | Server-authorized, privacy-minimized status projection and ownership checks |
-| Command centre | Dashboard UI and read foundations exist; current incident feed fails closed | Trusted paginated feed, live freshness, filters, operator workflow and route protection |
+| Citizen incident status | Owner-only status callable, client wrapper and cross-citizen denial tests implemented in PR #47 | Add status UI and verify in isolated staging; no hosted deployment |
+| Command centre | PR #47 adds a Firebase Admin paginated incident-feed callable, canonical organization/station scoping, privacy-minimized DTO, cursor validation and client hook; dashboard remains unconnected | Add authenticated read-only dashboard UI, freshness display and route protection; verify in isolated staging |
 | Fire detection | Randomized visual simulation only | Approved sensor/camera adapter, signed provenance, validation and qualified human verification |
 | Building risk intelligence | Explainable synthetic rules prototype | Building registry, source-labelled observations, owner-authorized telemetry, maintenance workflow, external validation |
 | Duplicate incident review | Backend foundation and review UI | Staging validation, reviewer role policy, conflict and audit integration |
@@ -110,3 +110,13 @@ A feature may be marked complete only when:
 - External owners/reviewers sign off where required.
 
 No feature is considered operational merely because its panel renders or its repository tests pass.
+
+
+## PR #47 verification update — 2026-12-27
+
+- The trusted incident-feed repository/callable and typed client hook are implemented on branch `chatgpt/tasks101-150-readonly-feed`.
+- Station users are constrained to canonical station IDs; all users are constrained to canonical organization scope. Unassigned records with null organization are excluded, and partially routed records with a station missing fail closed.
+- Cursor anchors are re-read and validated against the same organization/station scope before pagination.
+- Citizen status reads require an authenticated UID matching `createdByUid` on a `citizen_sos` record; responses use the existing minimal summary allowlist.
+- Exact-head automated checks passed on commit `c786548a9543b649685c92dfb9af96861021fb9d`. The documentation update is repository-only and does not imply a deployment.
+- The dashboard still uses its demo interface; the new trusted feed hook is not connected to the operational dashboard. No live status, dispatch or notification workflow is enabled.
