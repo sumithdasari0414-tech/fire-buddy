@@ -83,3 +83,13 @@
 ## Stop conditions
 
 Stop and request owner review if any test would touch the production Firebase project, if a policy decision is being inferred from a generic role, if a dispatch record lacks trusted provenance, if a report has no approved department owner, or if an external provider could be contacted.
+
+
+## Additional execution evidence — 2026-12-27
+
+- PR #44 adds deterministic synthetic concurrency, dispatch scope-matrix and audit append-only/schema tests. CI and dependency audit passed on its exact head; the full-history secret scan failed and browser smoke was still running at the time of this update. Tasks 24–26 therefore remain **IN PROGRESS**, not DONE.
+- PR #45 adds canonical Firestore membership validation to the five shared-middleware Supabase Edge Functions. Exact-head checks are pending.
+- A repository-only Supabase Edge Function audit is recorded in `docs/SUPABASE_EDGE_FUNCTION_SECURITY_AUDIT.md`.
+- Task 49 is **IN PROGRESS**: source inventory and static review have begun; handler-level negative tests, project access and hosted verification remain outstanding.
+- Task 47 remains **BLOCKED**: the checked-in Supabase project ID (`kamqkdgstmftravigdhn`) differs from the previously identified intended project (`mfjletoyhxipmqltzpwx`); owner confirmation and connector permission are required.
+- No hosted resource has been changed. No production workflow has been activated.
