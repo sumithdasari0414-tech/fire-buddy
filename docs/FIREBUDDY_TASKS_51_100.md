@@ -35,11 +35,11 @@
 
 ## C. Data minimization and privacy projections
 
-71. **NOT STARTED** — Add incident-summary allowlist tests for private contact and exact location fields. Acceptance: forbidden fields never appear in DTO output.
-72. **NOT STARTED** — Add dispatch-summary allowlist tests for responder, vehicle and route fields. Acceptance: forbidden fields never appear in DTO output.
-73. **NOT STARTED** — Add malformed timestamp and invalid status projection tests. Acceptance: malformed source values are omitted or normalized to unknown.
-74. **NOT STARTED** — Add structured logger tests for free-text and secret-like values. Acceptance: arbitrary payloads are rejected.
-75. **NOT STARTED** — Add tests proving log output is immutable. Acceptance: emitted records cannot be mutated after construction.
+71. **DONE** — Add incident-summary allowlist tests for private contact and exact location fields. Acceptance: forbidden fields never appear in DTO output.
+72. **DONE** — Add dispatch-summary allowlist tests for responder, vehicle and route fields. Acceptance: forbidden fields never appear in DTO output.
+73. **DONE** — Add malformed timestamp and invalid status projection tests. Acceptance: malformed source values are omitted or normalized to unknown.
+74. **DONE** — Add structured logger tests for free-text and secret-like values. Acceptance: arbitrary payloads are rejected.
+75. **DONE** — Add tests proving log output is immutable. Acceptance: emitted records cannot be mutated after construction.
 76. **NOT STARTED** — Define retention periods for incident, dispatch, audit and operational logs. Acceptance: owner-approved schedule with legal basis and deletion controls.
 77. **BLOCKED** — Approve data classification and retention policy. Required: accountable owner/legal/privacy reviewer decision.
 
