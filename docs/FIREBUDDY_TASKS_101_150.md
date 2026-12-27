@@ -1,0 +1,81 @@
+# FireBuddy — engineering tasks 101–150
+
+**Batch:** feature completion and read-only operational data foundation.
+**Branch:** `chatgpt/tasks101-150-readonly-feed`.
+**Base:** PR #46 feature-completion branch, commit `44b15643523ac064d83a543a79ad89fc693832c0`.
+**Scope:** repository implementation, contracts, tests and documentation. No hosted deployment or live emergency activation.
+
+**Status definitions:** DONE means implementation exists and exact-head automated checks pass. IN PROGRESS means implementation exists but verification is pending. BLOCKED means a required owner decision, separate environment, provider access or independent human action is unavailable. NOT STARTED means no implementation evidence exists.
+
+## A. Trusted paginated incident feed
+
+101. **IN PROGRESS** — Add a Firebase Admin incident-feed repository. Acceptance: no browser Firestore access and no caller-supplied scope.
+102. **IN PROGRESS** — Derive organization and station scope from verified canonical staff membership. Acceptance: membership is active and UID-bound; no request-body scope.
+103. **IN PROGRESS** — Constrain all feed reads by canonical organization. Acceptance: cross-organization records never enter the result.
+104. **IN PROGRESS** — Constrain non-admin feeds to canonical station membership. Acceptance: caller cannot widen station scope.
+105. **IN PROGRESS** — Exclude null-organization/unassigned SOS records from operational queues. Acceptance: unassigned intake remains outside station feeds.
+106. **IN PROGRESS** — Add bounded cursor pagination. Acceptance: page size 1–50 and cursor anchor is revalidated against the same scope.
+107. **IN PROGRESS** — Return an allowlisted privacy-minimized incident projection. Acceptance: no exact coordinates, address, caller/contact data, narrative or raw ownership fields.
+108. **IN PROGRESS** — Add synthetic tests for tenant isolation, station isolation, unassigned exclusion, cursor misuse and page bounds. Acceptance: negative cases deny or omit records.
+109. **IN PROGRESS** — Add Firestore composite indexes for organization/station-scoped feed queries. Acceptance: index definitions match query filters and ordering.
+110. **NOT STARTED** — Add strict browser callable response parsing. Acceptance: malformed or unexpected fields fail closed.
+111. **NOT STARTED** — Add authenticated client callable wrapper. Acceptance: Firebase Auth/App Check callable only; no direct Firestore fallback.
+112. **NOT STARTED** — Add a dedicated typed incident-feed hook. Acceptance: loading, empty, stale, unavailable and pagination states are explicit.
+113. **NOT STARTED** — Add a read-only dashboard incident list using the minimal DTO. Acceptance: no dispatch, assignment or mutation controls.
+114. **NOT STARTED** — Add cursor pagination UI. Acceptance: duplicate/reordered pages are prevented and reset on identity/scope change.
+115. **NOT STARTED** — Add feed freshness and provenance labels. Acceptance: no "live" label without verified backend freshness.
+116. **NOT STARTED** — Add route-level staff authentication and authorization states. Acceptance: unauthorized users see no cached operational records.
+
+## B. Station and vehicle read projections
+
+117. **NOT STARTED** — Add bounded station directory pagination from canonical organization scope.
+118. **NOT STARTED** — Add station DTO parser and privacy allowlist tests.
+119. **NOT STARTED** — Add bounded vehicle directory pagination from canonical station scope.
+120. **NOT STARTED** — Add vehicle DTO parser and tests excluding live coordinates, crew and routes.
+121. **NOT STARTED** — Add explicit empty/error/stale states for station and vehicle directories.
+122. **NOT STARTED** — Add Firestore index and query-contract tests for station/vehicle feeds.
+123. **BLOCKED** — Verify station and vehicle collection ownership/schema against owner-approved staging data.
+124. **BLOCKED** — Verify station/vehicle query behavior in an isolated Firebase staging project.
+125. **BLOCKED** — Obtain operational owner approval for any vehicle availability data shown to dispatch staff.
+
+## C. Citizen report and status safety
+
+126. **NOT STARTED** — Add citizen SOS callable response parser and client contract tests.
+127. **NOT STARTED** — Add explicit consent UX for location precision and evidence attachments.
+128. **NOT STARTED** — Add citizen status lookup contract bound to authenticated citizen ownership.
+129. **NOT STARTED** — Add negative tests for cross-citizen incident status access.
+130. **BLOCKED** — Approve citizen identity, consent, abuse-control, privacy and retention policy before enabling intake.
+131. **BLOCKED** — Create a separate Firebase staging project under owner control; production project `fire-buddy-f33c5` is not a staging target.
+132. **BLOCKED** — Run citizen intake and status E2E tests against synthetic staging identities and records.
+133. **BLOCKED** — Obtain privacy/legal review of location and evidence handling.
+134. **BLOCKED** — Approve retention periods, deletion workflow and evidence-access audit.
+135. **BLOCKED** — Owner acceptance of any citizen-facing report workflow before production activation.
+
+## D. Prevention, risk intelligence and evidence
+
+136. **NOT STARTED** — Add typed prevention-case repository contract with explicit local/demo/staging provenance.
+137. **NOT STARTED** — Add prevention-case audit projection and transition regression tests.
+138. **NOT STARTED** — Add building registry data contract with source, timestamp and quality metadata.
+139. **NOT STARTED** — Add validation for missing, stale and conflicting building observations.
+140. **NOT STARTED** — Add evidence-upload storage contract with size/type bounds and server authorization.
+141. **BLOCKED** — Approve evidence classification, malware/content scanning and retention controls.
+142. **BLOCKED** — Obtain qualified review and labelled data before evaluating predictive risk models.
+143. **BLOCKED** — Verify building registry and sensor integrations with authorized providers in staging.
+144. **BLOCKED** — Approve human review, escalation and maintenance ownership for prevention cases.
+145. **BLOCKED** — Obtain independent emergency-response review of risk outputs and user-facing language.
+
+## E. Operations, provider integrations and assurance
+
+146. **NOT STARTED** — Add source/freshness metadata contracts for map, weather and hotspot context.
+147. **NOT STARTED** — Add provider timeout, quota, malformed-response and stale-data tests for existing adapters.
+148. **BLOCKED** — Resolve authorized Supabase project access and reconcile the conflicting checked-in/project IDs.
+149. **BLOCKED** — Perform owner-run backup/restore verification and document measured recovery objectives.
+150. **BLOCKED** — Obtain independent application-security and qualified emergency-response sign-offs before live workflows.
+
+## Release boundary
+
+- No Firebase or Supabase hosted project is changed by this batch.
+- No production rules, functions or indexes are deployed.
+- No real SOS, dispatch, responder notification, caller tracking or provider action is activated.
+- AI remains advisory; it cannot assign jurisdiction, authorize dispatch or issue site-specific evacuation instructions.
+- Any task requiring owner policy, hosted staging, provider credentials or independent human review remains BLOCKED until evidence is supplied.
