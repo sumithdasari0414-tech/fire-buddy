@@ -487,6 +487,12 @@ export const submitCitizenSos = onCall(
     enforceAppCheck: shouldEnforceAppCheck(process.env),
   },
   async (request) => {
+    // Fail closed in every environment unless the owner explicitly enables
+    // citizen intake after staging and policy review. This prevents an
+    // accidental deployment from accepting live SOS reports by default.
+    if (process.env.FIREBUDDY_CITIZEN_SOS_INTAKE_ENABLED !== 'true') {
+      throw new HttpsError('failed-precondition', 'Citizen SOS intake is disabled in this environment.');
+    }
     if (!request.auth?.uid || request.auth.token.firebase?.sign_in_provider === 'anonymous') {
       throw new HttpsError('unauthenticated', 'A non-anonymous signed-in citizen session is required.');
     }
