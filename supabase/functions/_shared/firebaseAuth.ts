@@ -1,5 +1,5 @@
 import { inspectRequestBodySize } from './requestBody.ts';
-import { evaluateStaffClaims, STAFF_ROLES, type StaffRole } from './staffAuthorizationPolicy.ts';
+import { evaluateStaffClaims, resolveCanonicalStaffRole, STAFF_ROLES, type StaffRole } from './staffAuthorizationPolicy.ts';
 export type { StaffRole } from './staffAuthorizationPolicy.ts';
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { cert, getApps, initializeApp } from 'npm:firebase-admin@12/app';
@@ -73,7 +73,28 @@ export async function authorizeStaff(
   if (claimDenial === 'role_not_permitted') {
     return { principal: null, response: deny(403, 'Your staff role is not permitted to use this service') };
   }
-  const role = decoded.role as StaffRole;
+  // A signed custom role claim is not sufficient: require exactly one active,
+  // canonical Firestore membership and ensure the claim has not drifted.
+  let role: StaffRole | null = null;
+  try {
+    const membershipSnapshot = await getFirestore(app)
+      .collectionGroup('staff')
+      .where('uid', '==', decoded.uid)
+      .limit(2)
+      .get();
+    if (membershipSnapshot.docs.length !== 1) {
+      return { principal: null, response: deny(403, 'An active staff membership is required') };
+    }
+    role = resolveCanonicalStaffRole(decoded.uid, membershipSnapshot.docs[0].data(), allowedRoles ?? STAFF_ROLES);
+    if (!role || role !== decoded.role) {
+      return { principal: null, response: deny(403, 'Staff membership does not authorize this service') };
+    }
+  } catch (error) {
+    const errorName = error instanceof Error ? error.name : 'UnknownError';
+    console.error(`[${functionName}] Canonical staff membership lookup failed [${errorName}]`);
+    return { principal: null, response: deny(503, 'Staff authorization is temporarily unavailable') };
+  }
+
   try {
     if (!await rateLimit(decoded.uid, functionName, maxPerMinute)) {
       return { principal: null, response: deny(429, 'Request limit reached. Try again shortly.') };
