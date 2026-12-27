@@ -79,15 +79,23 @@ function safeId(value: unknown): value is string {
   return typeof value === 'string' && ID.test(value);
 }
 
-function dispatchRequestFingerprint(input: {
+async function sha256RequestFingerprint(value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(digest)]
+    .map((part) => part.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+async function dispatchRequestFingerprint(input: {
   dispatchId: string;
   actorUid: string;
   expectedDispatchVersion: number;
   expectedIncidentVersion: number;
   action: 'request-approval' | 'approve' | 'cancel';
   reason: string;
-}): string {
-  return stableCandidateDigest(JSON.stringify({
+}): Promise<string> {
+  return sha256RequestFingerprint(JSON.stringify({
     dispatchId: input.dispatchId,
     actorUid: input.actorUid,
     expectedDispatchVersion: input.expectedDispatchVersion,
@@ -120,6 +128,7 @@ export class TransactionalOperationalCommands {
     actor: VerifiedCommandActor;
     incidentId: string;
     expectedVersion: number;
+    idempotencyKey: string;
     action: 'verify' | 'assign' | 'contain' | 'close' | 'reopen' | 'classify';
     reason: string;
     targetStationId?: string;
@@ -129,8 +138,22 @@ export class TransactionalOperationalCommands {
     evidenceReference?: string;
   }): Promise<CommandResult> {
     if (!validActor(input.actor) || !safeId(input.incidentId) ||
+        !safeId(input.idempotencyKey) ||
         !Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 0 ||
         !reasonValid(input.reason)) return { ok: false, code: 'invalid-command' };
+
+    const requestFingerprint = await sha256RequestFingerprint(JSON.stringify({
+      actorUid: input.actor.uid,
+      incidentId: input.incidentId,
+      expectedVersion: input.expectedVersion,
+      action: input.action,
+      reason: input.reason.trim(),
+      targetStationId: input.targetStationId ?? null,
+      assigneeUid: input.assigneeUid ?? null,
+      severity: input.severity ?? null,
+      severityProvenance: input.severityProvenance ?? null,
+      evidenceReference: input.evidenceReference ?? null,
+    }));
 
     const roleRequirements: Record<typeof input.action, readonly CommandRole[]> = {
       verify: ['dispatcher', 'admin'],
@@ -154,6 +177,23 @@ export class TransactionalOperationalCommands {
     }
 
     return this.store.runTransaction(async (tx) => {
+      const idempotencyPath = `incidentCommandIdempotency/${input.idempotencyKey}`;
+      const existingRequest = await tx.get(idempotencyPath);
+      if (existingRequest) {
+        if (existingRequest.requestFingerprint !== requestFingerprint ||
+            existingRequest.incidentId !== input.incidentId ||
+            existingRequest.actorUid !== input.actor.uid ||
+            !Number.isSafeInteger(existingRequest.resultingVersion)) {
+          return { ok: false, code: 'conflict' } as const;
+        }
+        return {
+          ok: true,
+          id: input.incidentId,
+          version: existingRequest.resultingVersion as number,
+          idempotentReplay: true,
+        } as const;
+      }
+
       const path = `incidents/${input.incidentId}`;
       const current = await tx.get(path);
       if (!current) return { ok: false, code: 'not-found' } as const;
@@ -231,6 +271,13 @@ export class TransactionalOperationalCommands {
         resourceId: input.incidentId, actorUid: input.actor.uid,
         organizationId: current.organizationId, stationId: current.stationId,
         outcome: 'allowed', occurredAt: now, requestId: eventId,
+      });
+      tx.create(idempotencyPath, {
+        requestFingerprint,
+        incidentId: input.incidentId,
+        actorUid: input.actor.uid,
+        resultingVersion,
+        createdAt: now,
       });
       return { ok: true, id: input.incidentId, version: resultingVersion } as const;
     });
@@ -361,6 +408,10 @@ export class TransactionalOperationalCommands {
     if (!hasRole(input.actor, ['dispatcher', 'admin'])) {
       return { ok: false, code: 'permission-denied' };
     }
+    const requestFingerprint = await dispatchRequestFingerprint({
+      ...input,
+      actorUid: input.actor.uid,
+    });
 
     return this.store.runTransaction(async (tx) => {
       const dispatchPath = `dispatches/${input.dispatchId}`;
@@ -374,7 +425,7 @@ export class TransactionalOperationalCommands {
       if (replay) {
         if (replay.dispatchId === input.dispatchId && replay.action === input.action &&
             replay.actorUid === input.actor.uid &&
-            replay.requestFingerprint === dispatchRequestFingerprint({ ...input, actorUid: input.actor.uid }) &&
+            replay.requestFingerprint === requestFingerprint &&
             Number.isSafeInteger(replay.resultingVersion)) {
           return { ok: true, id: input.dispatchId, version: Number(replay.resultingVersion), idempotentReplay: true } as const;
         }
@@ -448,7 +499,7 @@ export class TransactionalOperationalCommands {
       });
       tx.create(idempotencyPath, {
         dispatchId: input.dispatchId, action: input.action,
-        requestFingerprint: dispatchRequestFingerprint({ ...input, actorUid: input.actor.uid }),
+        requestFingerprint,
         resultingVersion, actorUid: input.actor.uid, createdAt: now,
       });
       tx.create(`auditLogs/${eventId}`, {

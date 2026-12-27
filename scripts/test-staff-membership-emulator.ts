@@ -535,6 +535,7 @@ try {
   ]);
   const verifiedCommand = await commandService.executeIncidentCommand({
     actor: commandActor, incidentId: commandIncidentA, expectedVersion: 1,
+    idempotencyKey: `emulator-incident-${commandIncidentA}`,
     action: 'verify', reason: 'Emulator reviewer verified synthetic report',
   });
   assert.equal(verifiedCommand.ok, true, 'Incident state command should commit through Admin transaction adapter');

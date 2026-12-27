@@ -79,3 +79,20 @@ test('does not coerce numeric strings', () => {
     location: { latitude: '52.0', longitude: '4.2', accuracyMeters: 20 },
   }), null);
 });
+
+
+test('rejects client-supplied provenance, ownership, timestamps and dispatch instructions', () => {
+  const forbiddenFields = [
+    'source', 'sourceEventId', 'reportedAt', 'createdAt', 'createdByUid',
+    'organizationId', 'stationId', 'routingStatus', 'severity',
+    'priorityScore', 'assignedToUid', 'dispatchNow',
+  ];
+  for (const field of forbiddenFields) {
+    const payload = {
+      category: 'fire',
+      location: { description: 'North entrance' },
+      [field]: field === 'dispatchNow' ? true : 'client-controlled',
+    };
+    assert.equal(parseCitizenIncidentDraft(payload), null, field);
+  }
+});

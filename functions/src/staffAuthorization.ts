@@ -83,12 +83,20 @@ export function authorizeOperationalRequest(input: {
   resource: OperationalResourceScope;
   allowedRoles: readonly BackendStaffRole[];
 }): AuthorizationDecision {
+  if (!input || typeof input !== 'object') return deny('identity_missing');
   const { identity, membership, resource, allowedRoles } = input;
 
-  if (!identity || !validIdentifier(identity.uid) || !identity.signInProvider?.trim()) return deny('identity_missing');
+  if (!identity || typeof identity !== 'object' ||
+      !validIdentifier(identity.uid) ||
+      !validIdentifier(identity.signInProvider)) return deny('identity_missing');
   if (identity.signInProvider === 'anonymous') return deny('anonymous_identity');
   if (identity.emailVerified !== true) return deny('email_unverified');
-  if (input.authUserDisabled) return deny('auth_user_disabled');
+  if (input.authUserDisabled !== false) return deny('auth_user_disabled');
+  if (!resource || typeof resource !== 'object' || Array.isArray(resource) ||
+      !Array.isArray(allowedRoles) ||
+      allowedRoles.some((role) => typeof role !== 'string' || !ROLES.includes(role))) {
+    return deny('membership_scope_invalid');
+  }
   if (!membership) return deny('membership_missing');
   if (!validIdentifier(membership.uid) || membership.uid !== identity.uid) return deny('membership_identity_mismatch');
   if (membership.status !== 'active') return deny('membership_inactive');
