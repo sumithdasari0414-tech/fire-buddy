@@ -31,3 +31,30 @@ export function evaluateStaffClaims(
 
   return null;
 }
+
+
+/**
+ * Resolve authorization from the canonical Firestore staff membership.
+ * Custom claims are a consistency check, not a substitute for active membership.
+ * Ambiguous, malformed, suspended or out-of-scope membership data fails closed.
+ */
+export function resolveCanonicalStaffRole(
+  expectedUid: string,
+  raw: unknown,
+  allowedRoles: readonly StaffRole[] = STAFF_ROLES,
+): StaffRole | null {
+  if (!/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(expectedUid)) return null;
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const membership = raw as Record<string, unknown>;
+  if (membership.uid !== expectedUid || membership.status !== 'active') return null;
+  if (typeof membership.organizationId !== 'string' ||
+      !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(membership.organizationId.trim())) return null;
+  if (!Array.isArray(membership.stationIds) ||
+      !membership.stationIds.every((stationId) =>
+        typeof stationId === 'string' &&
+        /^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(stationId.trim()))) return null;
+  if (typeof membership.role !== 'string' ||
+      !STAFF_ROLES.includes(membership.role as StaffRole) ||
+      !allowedRoles.includes(membership.role as StaffRole)) return null;
+  return membership.role as StaffRole;
+}

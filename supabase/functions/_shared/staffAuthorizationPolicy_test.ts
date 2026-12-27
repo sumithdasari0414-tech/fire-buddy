@@ -39,3 +39,32 @@ Deno.test("enforces endpoint-specific role allowlists", () => {
   assertEquals(evaluateStaffClaims(verified("viewer"), ["dispatcher", "admin"]), "role_not_permitted", "viewer denied");
   assertEquals(evaluateStaffClaims(verified("dispatcher"), ["dispatcher", "admin"]), null, "dispatcher allowed");
 });
+
+
+import { resolveCanonicalStaffRole } from "./staffAuthorizationPolicy.ts";
+
+const activeMembership = (uid: string, role: StaffRole = "dispatcher") => ({
+  uid,
+  organizationId: "department-a",
+  role,
+  status: "active",
+  stationIds: ["station-a"],
+});
+
+Deno.test("resolves role only from one well-formed active canonical membership", () => {
+  assertEquals(resolveCanonicalStaffRole("staff-1", activeMembership("staff-1")), "dispatcher", "active membership");
+  assertEquals(resolveCanonicalStaffRole("staff-1", activeMembership("staff-1", "admin"), ["dispatcher", "admin"]), "admin", "allowlisted admin");
+});
+
+Deno.test("rejects missing, malformed, ambiguous-by-caller and inactive membership records", () => {
+  assertEquals(resolveCanonicalStaffRole("staff-1", null), null, "missing membership");
+  assertEquals(resolveCanonicalStaffRole("staff-1", activeMembership("staff-2")), null, "UID mismatch");
+  assertEquals(resolveCanonicalStaffRole("staff-1", { ...activeMembership("staff-1"), status: "suspended" }), null, "suspended membership");
+  assertEquals(resolveCanonicalStaffRole("staff-1", { ...activeMembership("staff-1"), organizationId: "../other" }), null, "invalid organization");
+  assertEquals(resolveCanonicalStaffRole("staff-1", { ...activeMembership("staff-1"), stationIds: ["../station"] }), null, "invalid station");
+  assertEquals(resolveCanonicalStaffRole("staff-1", { ...activeMembership("staff-1"), stationIds: "station-a" }), null, "malformed station list");
+});
+
+Deno.test("canonical membership role must be explicitly allowed", () => {
+  assertEquals(resolveCanonicalStaffRole("staff-1", activeMembership("staff-1", "viewer"), ["dispatcher", "admin"]), null, "viewer denied");
+});
