@@ -1,6 +1,7 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { AlertTriangle, Building2, ClipboardCheck, Database, ShieldCheck } from "lucide-react";
 import { assessBuildingRisk, type BuildingRiskInput } from "@/lib/buildingRiskAssessment";
+import { transitionPreventionCase, type PreventionCase, type PreventionCaseStatus } from "@/lib/preventionCaseWorkflow";
 
 const DEMO_BUILDINGS: BuildingRiskInput[] = [
   {
@@ -56,6 +57,43 @@ export function BuildingRiskPanel() {
   const [selected, setSelected] = useState(0);
   const building = DEMO_BUILDINGS[selected];
   const assessment = useMemo(() => assessBuildingRisk(building), [building]);
+  const [caseStatus, setCaseStatus] = useState<PreventionCaseStatus>("open");
+  const [resolutionNote, setResolutionNote] = useState("");
+  const [caseMessage, setCaseMessage] = useState("");
+
+  useEffect(() => {
+    setCaseStatus("open");
+    setResolutionNote("");
+    setCaseMessage("");
+  }, [selected]);
+
+  const demoCase: PreventionCase = {
+    id: `demo-case-${selected}`,
+    buildingId: `demo-building-${selected}`,
+    assessmentId: `demo-assessment-${selected}`,
+    status: caseStatus,
+    assignedRole: "building-safety-manager",
+    createdAt: "2026-12-27T00:00:00.000Z",
+    updatedAt: "2026-12-27T00:00:00.000Z",
+  };
+
+  const applyCaseTransition = (next: PreventionCaseStatus) => {
+    const result = transitionPreventionCase(
+      demoCase,
+      next,
+      "building-safety-manager",
+      new Date().toISOString(),
+      resolutionNote,
+    );
+    if (!result.ok) {
+      setCaseMessage(result.reason === "missing-resolution-note"
+        ? "Add a resolution note of at least 8 characters before resolving."
+        : "This demo case transition was rejected.");
+      return;
+    }
+    setCaseStatus(result.value.status);
+    setCaseMessage(`Demo case moved to ${result.value.status}.`);
+  };
 
   return (
     <div className="h-full overflow-y-auto">
@@ -126,7 +164,31 @@ export function BuildingRiskPanel() {
           <div className="mt-3 rounded-md border border-border bg-secondary/50 p-3">
             <p className="text-xs font-semibold">{building.buildingName}</p>
             <p className="mt-1 text-xs text-muted-foreground">{assessment.nextActions[0]}</p>
-            <span className="mt-2 inline-block text-[10px] font-mono text-muted-foreground">DEMO ITEM · NOT DISPATCHED</span>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              <span className="rounded border border-border px-2 py-1 text-[10px] font-mono uppercase">LOCAL DEMO · {caseStatus}</span>
+              {caseStatus === "open" && (
+                <button type="button" onClick={() => applyCaseTransition("acknowledged")} className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-secondary">
+                  Acknowledge review
+                </button>
+              )}
+              {caseStatus === "acknowledged" && (
+                <button type="button" onClick={() => applyCaseTransition("in-review")} className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-secondary">
+                  Start review
+                </button>
+              )}
+              {caseStatus === "in-review" && (
+                <div className="w-full space-y-2">
+                  <label htmlFor="demo-resolution-note" className="block text-xs font-medium">Resolution note (required to close this demo case)</label>
+                  <textarea id="demo-resolution-note" value={resolutionNote} onChange={(event) => setResolutionNote(event.target.value)} maxLength={500} rows={2} className="w-full rounded-md border border-input bg-background px-3 py-2 text-xs" />
+                  <button type="button" onClick={() => applyCaseTransition("resolved")} className="rounded-md border border-border px-3 py-1.5 text-xs hover:bg-secondary">
+                    Resolve demo case
+                  </button>
+                </div>
+              )}
+              {caseStatus === "resolved" && <span className="text-xs text-success">Demo review completed locally.</span>}
+            </div>
+            {caseMessage && <p role="status" className="mt-2 text-xs text-muted-foreground">{caseMessage}</p>}
+            <span className="mt-2 inline-block text-[10px] font-mono text-muted-foreground">LOCAL STATE ONLY · NOT SAVED · NO NOTIFICATION OR DISPATCH</span>
           </div>
         </section>
       </div>
