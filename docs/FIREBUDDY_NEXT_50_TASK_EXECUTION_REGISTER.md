@@ -47,7 +47,7 @@
 33. **BLOCKED** — Implement an explicit dispatch rejection transition after policy approval. Acceptance: role, reason, expected versions and audit event are enforced.
 34. **BLOCKED** — Implement responder completion/closure semantics after policy approval. Acceptance: field-team evidence and supervisor closure rules are defined and tested.
 35. **BLOCKED** — Implement vehicle assignment only after vehicle ownership and availability policy approval. Acceptance: one active assignment, station match and atomic audit.
-36. **IN PROGRESS** — Add an outbox/retry model for any future provider adapter. Acceptance: durable idempotency, bounded retries, dead-letter visibility and no duplicate external action.
+36. **DONE** — Add a durable Firebase Admin provider-outbox repository and bounded state machine. Acceptance: idempotency/replay and content-collision handling, transaction-backed leases, lease-owner checks, bounded retry/backoff, terminal dead-letter state and malformed persisted-record rejection are covered by unit tests. No provider sender or worker is enabled; external actions remain disabled.
 37. **BLOCKED** — Approve external dispatch-provider integration and operational authority. No provider calls are enabled or implied by this repository work.
 
 ## D. Staff authorization and ownership
@@ -128,3 +128,11 @@ Stop and request owner review if any test would touch the production Firebase pr
 
 
 - **Task 43 DONE:** The cross-role organization/station authorization matrix passed CI on commit `ad072ce9170b762011f7c1482db3bb54d0b4e725`. This is repository-level synthetic authorization evidence; hosted staging remains a separate gate.
+
+
+## Verification update — 2026-12-27
+
+- Task 36 is complete at the repository-contract level: the Firebase Admin outbox adapter and state machine implement durable transaction-backed idempotency, lease claims, bounded retries and dead-letter state. Tests now also reject type coercion and mismatched document/idempotency-key identity. The outbox has no worker, callable or provider sender and cannot initiate external actions.
+- Task 49 remains IN PROGRESS: static source inventory and shared middleware coverage exist, but dedicated mocked handler-level negative tests for all six Supabase Edge Functions and hosted configuration review remain outstanding.
+- Tasks 24–26 are DONE at the deterministic synthetic transaction-contract level. PR #44 exact-head checks, including full-history secret scan, passed. This is not hosted Firestore concurrency proof or deployed append-only enforcement.
+- No production or hosted Firebase/Supabase resources were modified. No live SOS, dispatch, notification, caller tracking or evidence upload was enabled.
