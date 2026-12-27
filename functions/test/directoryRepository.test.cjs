@@ -17,7 +17,7 @@ function fakeFirestore(recordsByPath) {
         startAfter(anchor) { state.cursor = anchor.id; return this; },
         async get() {
           let rows = records.filter((row) => state.filters.every(([field, op, value]) => {
-            if (field === '__name__') return op === 'in' && value.includes(row.id);
+            if (String(field) === '__name__') return op === 'in' && value.includes(row.id);
             const actual = row.data()[field];
             return op === '==' ? actual === value : op === 'in' && value.includes(actual);
           }));
@@ -57,7 +57,7 @@ test('station directory is rooted in canonical organization path and bounded to 
   assert.equal(JSON.stringify(page).includes('latitude'), false);
   assert.equal(JSON.stringify(page).includes('private'), false);
   assert.ok(calls.some((call) => call[0] === 'collection' && call[1] === path));
-  assert.ok(calls.some((call) => call[2] === '__name__' && call[3] === 'in'));
+  assert.ok(calls.some((call) => String(call[2]) === '__name__' && call[3] === 'in'));
 });
 
 test('vehicle directory is tenant/station scoped and excludes coordinates and crew fields', async () => {
