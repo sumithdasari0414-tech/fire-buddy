@@ -119,7 +119,7 @@ No feature is considered operational merely because its panel renders or its rep
 - Cursor anchors are re-read and validated against the same organization/station scope before pagination.
 - Citizen status reads require an authenticated UID matching `createdByUid` on a `citizen_sos` record; responses use the existing minimal summary allowlist.
 - Exact-head automated checks passed on commit `c786548a9543b649685c92dfb9af96861021fb9d`. The documentation update is repository-only and does not imply a deployment.
-- The dashboard still uses its demo interface; the new trusted feed hook is not connected to the operational dashboard. No live status, dispatch or notification workflow is enabled.
+- The staff dashboard now has a separate read-only incident-feed panel backed by the trusted callable and typed hook. It exposes no assignment or dispatch actions and does not claim live source freshness. No live status, dispatch or notification workflow is enabled.
 
 
 ## PR #47 additional read-only UI and provenance evidence — 2026-12-27
@@ -129,7 +129,7 @@ No feature is considered operational merely because its panel renders or its rep
 - The panel labels the server timestamp as query observation time, not source freshness. The current incident summary contract does not include a trusted source-update timestamp, so freshness is not claimed.
 - Added prevention-case provenance/audit contracts and building-observation registry validation contracts. These remain domain contracts, not hosted persistence or a verified building registry.
 - Added external context provenance/freshness contracts for map, weather and hotspot source metadata. Existing provider adapters are not yet wired to those contracts.
-- Station/vehicle directories remain blocked from full paginated implementation until owner-approved Firestore collection schema and tenant ownership fields are confirmed; existing client listeners are not considered authoritative operational feeds.
+- Paginated station/vehicle directory repositories, disabled-by-default staff callables, cursor checks, DTO projections, indexes and query-contract tests are implemented in PR #47 against the proposed ownership model. They remain disabled pending owner-approved staging schema verification (tasks 123–124).
 
 
 ## Provider resilience and evidence-policy progress — 2026-12-27
@@ -157,3 +157,11 @@ No feature is considered operational merely because its panel renders or its rep
 - Added cursor authorization, DTO minimization, composite index definitions and repository tests.
 - Added a reusable tested UI state shell for loading, empty, stale and unavailable directory states.
 - Staging schema verification is still required before enabling these feeds. No directory endpoint is deployed or enabled.
+
+
+## Latest exact-head status — 2026-12-27
+
+- PR #47 exact head `68d227f8cc0d23dbaf08829de0dec4c92aba9df0` passed CI, dependency audit, full-history secret scan, Firestore emulator rules tests, Supabase Edge shared policy tests and browser smoke tests. The PR remains draft and unmerged.
+- The provider outbox repository/state machine is now implemented and covered by synthetic tests. It remains inert: no worker, sender, callable or external provider action is enabled.
+- Station/vehicle directory endpoints remain default-off until actual owner-controlled staging schema and indexes are verified.
+- All hosted and production release gates remain unchanged.
