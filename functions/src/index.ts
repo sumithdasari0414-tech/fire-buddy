@@ -18,6 +18,7 @@ import { toPublicAlertSummary } from './alertSummary';
 import { toPublicDispatchSummary } from './dispatchSummary';
 import { toPublicIncidentSources } from './incidentSources';
 import { FirebaseAdminIncidentSourceRepository } from './firebaseAdminIncidentSourceRepository';
+import { FirebaseAdminIncidentFeedRepository } from './firebaseAdminIncidentFeedRepository';
 import { resolveAuthenticatedStaffContext } from './staffContext';
 import { toPublicActiveStaffContext } from './staffContextResponse';
 import { parseCallableResourceId } from './callableInput';
@@ -664,5 +665,72 @@ export const executeAuthorizedDispatchCommand = onCall(
     });
     if (!result.ok) commandError(result);
     return { dispatchId: result.id, version: result.version, status: 'committed' };
+  },
+);
+
+
+const incidentFeed = new FirebaseAdminIncidentFeedRepository(getFirestore(app));
+
+/**
+ * Bounded, read-only incident feed. Scope comes only from the verified token
+ * and canonical Firestore membership. Null-organization intake records are
+ * excluded by the repository query and cannot appear in station queues.
+ */
+export const listAuthorizedIncidents = onCall(
+  {
+    timeoutSeconds: 15,
+    maxInstances: 5,
+    enforceAppCheck: shouldEnforceAppCheck(process.env),
+  },
+  async (request) => {
+    requireBoundedCallablePayload(request.data);
+    const data = request.data as Record<string, unknown> | null;
+    if (!data || typeof data !== 'object' || Array.isArray(data)
+      || Object.keys(data).some((key) => !['limit', 'cursor'].includes(key))
+      || (data.limit !== undefined && (!Number.isSafeInteger(data.limit)
+        || Number(data.limit) < 1 || Number(data.limit) > 50))
+      || (data.cursor !== undefined && data.cursor !== null
+        && (typeof data.cursor !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(data.cursor)))) {
+      throw new HttpsError('invalid-argument', 'Invalid incident feed request.');
+    }
+
+    let context;
+    try {
+      context = await resolveAuthenticatedStaffContext(
+        request.rawRequest.headers.authorization,
+        auth,
+        memberships,
+      );
+    } catch (error) {
+      if (error instanceof StaffAuthenticationError) {
+        throw new HttpsError('unauthenticated', 'A verified staff sign-in is required.');
+      }
+      throw new HttpsError('permission-denied', 'Canonical staff membership could not be verified.');
+    }
+
+    const membership = context.membership;
+    if (!context.identity?.uid || membership.found !== true
+      || membership.membership.status !== 'active'
+      || membership.membership.uid !== context.identity.uid
+      || !['viewer', 'responder', 'dispatcher', 'admin'].includes(membership.membership.role)
+      || !Array.isArray(membership.membership.stationIds)
+      || membership.membership.stationIds.length > 30
+      || (membership.membership.role !== 'admin' && membership.membership.stationIds.length === 0)) {
+      throw new HttpsError('permission-denied', 'Active staff membership is required.');
+    }
+
+    try {
+      return await incidentFeed.list({
+        scope: {
+          organizationId: membership.membership.organizationId,
+          role: membership.membership.role,
+          stationIds: membership.membership.stationIds,
+        },
+        limit: data.limit === undefined ? 25 : Number(data.limit),
+        ...(typeof data.cursor === 'string' ? { cursor: data.cursor } : {}),
+      });
+    } catch {
+      throw new HttpsError('permission-denied', 'Incident feed could not be loaded.');
+    }
   },
 );
