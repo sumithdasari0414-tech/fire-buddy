@@ -41,7 +41,7 @@ export function authorizeCitizenEvidenceUpload(
   if (!actor || typeof actor.uid !== 'string' || !SAFE_ID.test(actor.uid)) {
     return { allowed: false, reason: 'actor_invalid' };
   }
-  if (!request || typeof request !== 'object' || !SAFE_ID.test(request.incidentId)
+  if (!request || typeof request !== 'object' || typeof request.incidentId !== 'string' || !SAFE_ID.test(request.incidentId)
     || !incident || !SAFE_ID.test(incident.id) || incident.source !== 'citizen_sos'
     || typeof incident.createdByUid !== 'string' || !SAFE_ID.test(incident.createdByUid)) {
     return { allowed: false, reason: 'incident_invalid' };
