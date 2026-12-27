@@ -1,3 +1,4 @@
+import { FieldPath } from 'firebase-admin/firestore';
 import type { BackendStaffRole } from './staffAuthorization';
 import { toPublicStationSummary, type PublicStationSummary } from './stationSummary';
 import { toPublicVehicleSummary, type PublicVehicleSummary } from './vehicleSummary';
@@ -18,7 +19,7 @@ export interface DirectoryDocument {
 }
 export interface DirectorySnapshot { readonly docs: readonly DirectoryDocument[]; }
 export interface DirectoryQuery {
-  where(field: string, operator: '==' | 'in', value: unknown): DirectoryQuery;
+  where(field: string | FieldPath, operator: '==' | 'in', value: unknown): DirectoryQuery;
   orderBy(field: string, direction: 'asc' | 'desc'): DirectoryQuery;
   limit(count: number): DirectoryQuery;
   startAfter(document: DirectoryDocument): DirectoryQuery;
@@ -74,7 +75,7 @@ export class FirebaseAdminDirectoryRepository {
     const collection = this.firestore.collection(`organizations/${input.scope.organizationId}/stations`);
     let query = collection.orderBy('name', 'asc');
     if (input.scope.role !== 'admin') {
-      query = query.where('__name__', 'in', [...new Set(input.scope.stationIds)]);
+      query = query.where(FieldPath.documentId(), 'in', [...new Set(input.scope.stationIds)]);
     }
     if (input.cursor) {
       const anchor = await collection.doc(input.cursor).get();
