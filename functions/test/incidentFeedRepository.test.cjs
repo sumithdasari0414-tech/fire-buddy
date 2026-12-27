@@ -69,3 +69,15 @@ test('page size is bounded and a next cursor is returned only when another row e
     /incident_feed_request_invalid/,
   );
 });
+
+test('partially routed records with an organization but no station fail closed', async () => {
+  const records = [
+    makeDoc('inc-unrouted', { organizationId: 'org-a', stationId: null, routingStatus: 'unassigned' }),
+  ];
+  const { firestore } = makeFirestore(records);
+  await assert.rejects(
+    () => new FirebaseAdminIncidentFeedRepository(firestore)
+      .list({ scope: { organizationId: 'org-a', role: 'admin', stationIds: [] }, limit: 10 }),
+    /incident_feed_record_scope_invalid/,
+  );
+});
