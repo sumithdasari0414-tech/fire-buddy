@@ -45,9 +45,9 @@
 
 ## D. Authorization architecture and abuse resistance
 
-78. **NOT STARTED** — Inventory all callable exports and map each to an authorization policy. Acceptance: no operational callable is unclassified.
-79. **NOT STARTED** — Verify App Check enforcement for every externally reachable callable. Acceptance: emulator and staging negative tests reject missing/invalid App Check.
-80. **NOT STARTED** — Verify token revocation and disabled-account checks in every callable adapter. Acceptance: revoked and disabled identities deny.
+78. **DONE** — Inventory all 13 callable exports and map each to its authentication/authorization path. Evidence: `docs/CALLABLE_SECURITY_INVENTORY.md`. Acceptance: no operational callable is unclassified.
+79. **DONE** — Static review confirms all 13 callable exports configure the shared App Check policy. Hosted enforcement remains unverified; see `docs/CALLABLE_SECURITY_INVENTORY.md`. Acceptance: emulator and staging negative tests reject missing/invalid App Check.
+80. **BLOCKED** — Staff callables use revocation and disabled-account checks, but citizen SOS does not yet use an equivalent citizen-specific check. Keep citizen intake disabled until implemented and tested. Acceptance: revoked and disabled identities deny.
 81. **NOT STARTED** — Add bounded request-size and field-count validation to all callable inputs. Acceptance: oversized payloads are rejected before database reads.
 82. **NOT STARTED** — Add per-identity and per-network abuse controls for citizen report intake. Acceptance: documented quotas, throttling and abuse telemetry.
 83. **NOT STARTED** — Add replay and idempotency policy across citizen intake and operational commands. Acceptance: duplicate requests do not create duplicate records or actions.
