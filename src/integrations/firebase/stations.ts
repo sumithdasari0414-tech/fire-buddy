@@ -2,14 +2,7 @@
 // Stations are NOT invented here: only documents that actually exist in the
 // Firestore `stations` collection are used. If the collection is empty the UI
 // shows an honest empty state instead of fabricated stations.
-import {
-  GeoPoint,
-  Timestamp,
-  collection,
-  onSnapshot,
-  query,
-} from 'firebase/firestore';
-import { db, isFirebaseConfigured } from './client';
+import { GeoPoint, Timestamp } from 'firebase/firestore';
 
 export interface VerifiedStation {
   id: string;
@@ -76,30 +69,19 @@ export function mapStation(id: string, data: Record<string, unknown>): VerifiedS
   };
 }
 
-/** Realtime subscription to verified stations. */
+/**
+ * Browser-side station subscriptions are disabled until a trusted,
+ * scope-authorized station projection is available.
+ *
+ * The legacy collection listener exposed operational capacity, contact, and
+ * status fields to any client allowed to read the stations collection.
+ */
 export function subscribeStations(
-  onData: (stations: VerifiedStation[]) => void,
+  _onData: (stations: VerifiedStation[]) => void,
   onError: (message: string) => void,
 ): () => void {
-  if (!isFirebaseConfigured) {
-    onError('Firebase is not configured');
-    return () => {};
-  }
-  try {
-    return onSnapshot(
-      query(collection(db, 'stations')),
-      (snap) => {
-        const stations = snap.docs
-          .map((d) => mapStation(d.id, d.data()))
-          .filter((s): s is VerifiedStation => s !== null && s.verified);
-        onData(stations);
-      },
-      (err) => onError(err instanceof Error ? err.message : 'Station feed unavailable'),
-    );
-  } catch (err) {
-    onError(err instanceof Error ? err.message : 'Station feed unavailable');
-    return () => {};
-  }
+  onError('Station feed unavailable: authorized staff access is not connected');
+  return () => {};
 }
 
 /** Great-circle distance in km — used only to rank real stations. */
@@ -156,23 +138,17 @@ export function mapAlert(id: string, data: Record<string, unknown>): StationAler
   };
 }
 
-/** Realtime subscription to station alerts. */
+/**
+ * Browser-side station alert subscriptions are disabled until a trusted,
+ * scope-authorized operational read projection is wired into the UI.
+ *
+ * The legacy collection listener could expose cross-station alert data when
+ * broad Firestore rules are present. Do not replace this with a browser query.
+ */
 export function subscribeAlerts(
-  onData: (alerts: StationAlert[]) => void,
+  _onData: (alerts: StationAlert[]) => void,
   onError: (message: string) => void,
 ): () => void {
-  if (!isFirebaseConfigured) {
-    onError('Firebase is not configured');
-    return () => {};
-  }
-  try {
-    return onSnapshot(
-      query(collection(db, 'alerts')),
-      (snap) => onData(snap.docs.map((d) => mapAlert(d.id, d.data()))),
-      (err) => onError(err instanceof Error ? err.message : 'Alert feed unavailable'),
-    );
-  } catch (err) {
-    onError(err instanceof Error ? err.message : 'Alert feed unavailable');
-    return () => {};
-  }
+  onError('Station alert feed unavailable: authorized staff access is not connected');
+  return () => {};
 }
