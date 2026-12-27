@@ -92,13 +92,22 @@ export class FirebaseAdminIncidentFeedRepository {
     }
 
     const snapshot = await query.limit(input.limit + 1).get();
-    const visible = snapshot.docs.filter((document) => {
+    const visible: IncidentFeedDocument[] = [];
+    for (const document of snapshot.docs) {
       const data = record(document.data());
       if (!data || !SAFE_ID.test(document.id)
-        || data.organizationId !== input.scope.organizationId) return false;
-      return input.scope.role === 'admin'
-        || (typeof data.stationId === 'string' && input.scope.stationIds.includes(data.stationId));
-    });
+        || data.organizationId !== input.scope.organizationId) continue;
+      // No role receives station-unassigned or malformed operational records.
+      // Central intake records with null organization are already excluded by
+      // the organization query; malformed partially-routed records fail closed.
+      if (typeof data.stationId !== 'string' || !SAFE_ID.test(data.stationId)) {
+        throw new Error('incident_feed_record_scope_invalid');
+      }
+      if (input.scope.role !== 'admin' && !input.scope.stationIds.includes(data.stationId)) {
+        continue;
+      }
+      visible.push(document);
+    }
 
     const hasMore = visible.length > input.limit;
     const pageDocuments = visible.slice(0, input.limit);
