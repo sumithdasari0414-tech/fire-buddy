@@ -19,6 +19,7 @@ import { toPublicDispatchSummary } from './dispatchSummary';
 import { toPublicIncidentSources } from './incidentSources';
 import { FirebaseAdminIncidentSourceRepository } from './firebaseAdminIncidentSourceRepository';
 import { FirebaseAdminIncidentFeedRepository } from './firebaseAdminIncidentFeedRepository';
+import { FirebaseAdminDirectoryRepository } from './firebaseAdminDirectoryRepository';
 import { resolveAuthenticatedStaffContext } from './staffContext';
 import { toPublicActiveStaffContext } from './staffContextResponse';
 import { parseCallableResourceId } from './callableInput';
@@ -671,6 +672,8 @@ export const executeAuthorizedDispatchCommand = onCall(
 
 
 const incidentFeed = new FirebaseAdminIncidentFeedRepository(getFirestore(app));
+const directoryRepository = new FirebaseAdminDirectoryRepository(getFirestore(app));
+const directoryFeedsEnabled = process.env.FIREBUDDY_DIRECTORY_FEEDS_ENABLED === 'true';
 
 /**
  * Bounded, read-only incident feed. Scope comes only from the verified token
@@ -732,6 +735,119 @@ export const listAuthorizedIncidents = onCall(
       });
     } catch {
       throw new HttpsError('permission-denied', 'Incident feed could not be loaded.');
+    }
+  },
+);
+
+
+/**
+ * Paginated station directory. Reads the proposed organization-scoped station
+ * subcollection and derives all scope from canonical staff membership.
+ * Disabled unless explicitly enabled in an approved staging environment.
+ */
+export const listAuthorizedStations = onCall(
+  {
+    timeoutSeconds: 15,
+    maxInstances: 5,
+    enforceAppCheck: shouldEnforceAppCheck(process.env),
+  },
+  async (request) => {
+    requireBoundedCallablePayload(request.data);
+    if (!directoryFeedsEnabled) {
+      throw new HttpsError('failed-precondition', 'Station directory is disabled in this environment.');
+    }
+    const data = request.data as Record<string, unknown> | null;
+    if (!data || typeof data !== 'object' || Array.isArray(data)
+      || Object.keys(data).some((key) => !['limit', 'cursor'].includes(key))
+      || (data.limit !== undefined && (!Number.isSafeInteger(data.limit)
+        || Number(data.limit) < 1 || Number(data.limit) > 50))
+      || (data.cursor !== undefined && data.cursor !== null
+        && (typeof data.cursor !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(data.cursor)))) {
+      throw new HttpsError('invalid-argument', 'Invalid station directory request.');
+    }
+    let context;
+    try {
+      context = await resolveAuthenticatedStaffContext(request.rawRequest.headers.authorization, auth, memberships);
+    } catch (error) {
+      if (error instanceof StaffAuthenticationError) throw new HttpsError('unauthenticated', 'A verified staff sign-in is required.');
+      throw new HttpsError('permission-denied', 'Canonical staff membership could not be verified.');
+    }
+    const membership = context.membership;
+    if (!context.identity?.uid || !membership.found || membership.membership.status !== 'active'
+      || membership.membership.uid !== context.identity.uid
+      || !['viewer', 'responder', 'dispatcher', 'admin'].includes(membership.membership.role)
+      || !Array.isArray(membership.membership.stationIds) || membership.membership.stationIds.length > 30
+      || (membership.membership.role !== 'admin' && membership.membership.stationIds.length === 0)) {
+      throw new HttpsError('permission-denied', 'Active staff membership is required.');
+    }
+    try {
+      return await directoryRepository.listStations({
+        scope: {
+          organizationId: membership.membership.organizationId,
+          role: membership.membership.role,
+          stationIds: membership.membership.stationIds,
+        },
+        limit: data.limit === undefined ? 25 : Number(data.limit),
+        ...(typeof data.cursor === 'string' ? { cursor: data.cursor } : {}),
+      });
+    } catch {
+      throw new HttpsError('permission-denied', 'Station directory could not be loaded.');
+    }
+  },
+);
+
+/**
+ * Paginated vehicle directory. Only minimal labels/status are returned;
+ * coordinates, crew, route and live assignment details remain excluded.
+ * Disabled unless explicitly enabled in an approved staging environment.
+ */
+export const listAuthorizedVehicles = onCall(
+  {
+    timeoutSeconds: 15,
+    maxInstances: 5,
+    enforceAppCheck: shouldEnforceAppCheck(process.env),
+  },
+  async (request) => {
+    requireBoundedCallablePayload(request.data);
+    if (!directoryFeedsEnabled) {
+      throw new HttpsError('failed-precondition', 'Vehicle directory is disabled in this environment.');
+    }
+    const data = request.data as Record<string, unknown> | null;
+    if (!data || typeof data !== 'object' || Array.isArray(data)
+      || Object.keys(data).some((key) => !['limit', 'cursor'].includes(key))
+      || (data.limit !== undefined && (!Number.isSafeInteger(data.limit)
+        || Number(data.limit) < 1 || Number(data.limit) > 50))
+      || (data.cursor !== undefined && data.cursor !== null
+        && (typeof data.cursor !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(data.cursor)))) {
+      throw new HttpsError('invalid-argument', 'Invalid vehicle directory request.');
+    }
+    let context;
+    try {
+      context = await resolveAuthenticatedStaffContext(request.rawRequest.headers.authorization, auth, memberships);
+    } catch (error) {
+      if (error instanceof StaffAuthenticationError) throw new HttpsError('unauthenticated', 'A verified staff sign-in is required.');
+      throw new HttpsError('permission-denied', 'Canonical staff membership could not be verified.');
+    }
+    const membership = context.membership;
+    if (!context.identity?.uid || !membership.found || membership.membership.status !== 'active'
+      || membership.membership.uid !== context.identity.uid
+      || !['viewer', 'responder', 'dispatcher', 'admin'].includes(membership.membership.role)
+      || !Array.isArray(membership.membership.stationIds) || membership.membership.stationIds.length > 30
+      || (membership.membership.role !== 'admin' && membership.membership.stationIds.length === 0)) {
+      throw new HttpsError('permission-denied', 'Active staff membership is required.');
+    }
+    try {
+      return await directoryRepository.listVehicles({
+        scope: {
+          organizationId: membership.membership.organizationId,
+          role: membership.membership.role,
+          stationIds: membership.membership.stationIds,
+        },
+        limit: data.limit === undefined ? 25 : Number(data.limit),
+        ...(typeof data.cursor === 'string' ? { cursor: data.cursor } : {}),
+      });
+    } catch {
+      throw new HttpsError('permission-denied', 'Vehicle directory could not be loaded.');
     }
   },
 );
