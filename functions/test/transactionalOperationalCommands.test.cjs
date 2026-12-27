@@ -405,24 +405,29 @@ test('concurrent commands with distinct keys and the same expected version canno
 });
 
 test('organization and station isolation applies to every dispatch transition', async () => {
-  const outOfScopeActor = { ...actorB, organizationId: 'department-b' };
+  const outOfScopeActors = [
+    { ...actorB, organizationId: 'department-b' },
+    { ...actorB, stationIds: ['station-b'] },
+  ];
   const cases = [
     { action: 'request-approval', state: 'draft', version: 1, key: 'scope-request-key-001' },
     { action: 'approve', state: 'pending-approval', version: 2, approvalRequestedByUid: actorA.uid, key: 'scope-approve-key-001' },
     { action: 'cancel', state: 'pending-approval', version: 2, approvalRequestedByUid: actorA.uid, key: 'scope-cancel-key-001' },
   ];
-  for (const item of cases) {
-    const store = seed({
-      status: item.state,
-      version: item.version,
-      ...(item.approvalRequestedByUid ? { approvalRequestedByUid: item.approvalRequestedByUid } : {}),
-    });
-    const result = await createService(store).executeDispatchCommand(command(outOfScopeActor, item.action, {
-      expectedDispatchVersion: item.version,
-      idempotencyKey: item.key,
-    }));
-    assert.deepEqual(result, { ok: false, code: 'permission-denied' }, item.action);
-    assert.equal(store.documents.get('dispatches/dispatch-a').version, item.version, item.action);
+  for (const [actorIndex, outOfScopeActor] of outOfScopeActors.entries()) {
+    for (const item of cases) {
+      const store = seed({
+        status: item.state,
+        version: item.version,
+        ...(item.approvalRequestedByUid ? { approvalRequestedByUid: item.approvalRequestedByUid } : {}),
+      });
+      const result = await createService(store).executeDispatchCommand(command(outOfScopeActor, item.action, {
+        expectedDispatchVersion: item.version,
+        idempotencyKey: `scope-${actorIndex}-${item.key}`,
+      }));
+      assert.deepEqual(result, { ok: false, code: 'permission-denied' }, `${actorIndex}:${item.action}`);
+      assert.equal(store.documents.get('dispatches/dispatch-a').version, item.version, `${actorIndex}:${item.action}`);
+    }
   }
 });
 
