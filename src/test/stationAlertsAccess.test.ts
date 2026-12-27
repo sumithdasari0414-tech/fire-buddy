@@ -14,10 +14,6 @@ vi.mock('firebase/firestore', () => ({
   query: firestoreMocks.query,
 }));
 
-vi.mock('@/integrations/firebase/client', () => ({
-  db: {},
-  isFirebaseConfigured: true,
-}));
 
 import { createStationAlert, subscribeAlerts, subscribeStations, type VerifiedStation } from '@/integrations/firebase/stations';
 
