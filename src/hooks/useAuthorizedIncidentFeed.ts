@@ -31,12 +31,14 @@ export function useAuthorizedIncidentFeed(pageSize = 25): AuthorizedIncidentFeed
   const [nextCursor, setNextCursor] = useState<string | null>(null);
   const [observedAt, setObservedAt] = useState<string | null>(null);
   const [loadingMore, setLoadingMore] = useState(false);
-  const requestLock = useRef(false);
+  const activeRequest = useRef(0);
+  const requestSequence = useRef(0);
   const generation = useRef(0);
 
   const loadPage = useCallback(async (cursor: string | null, replace: boolean) => {
-    if (requestLock.current) return;
-    requestLock.current = true;
+    if (activeRequest.current !== 0) return;
+    const requestId = ++requestSequence.current;
+    activeRequest.current = requestId;
     const currentGeneration = generation.current;
     if (replace) {
       setStatus('loading');
@@ -74,19 +76,19 @@ export function useAuthorizedIncidentFeed(pageSize = 25): AuthorizedIncidentFeed
       setError('Authorized incident feed is unavailable.');
       if (replace) setItems([]);
     } finally {
-      requestLock.current = false;
+      if (activeRequest.current === requestId) activeRequest.current = 0;
       setLoadingMore(false);
     }
   }, [pageSize]);
 
   const reload = useCallback(async () => {
     generation.current += 1;
-    requestLock.current = false;
+    activeRequest.current = 0;
     await loadPage(null, true);
   }, [loadPage]);
 
   const loadMore = useCallback(async () => {
-    if (!nextCursor || loadingMore || requestLock.current) return;
+    if (!nextCursor || loadingMore || activeRequest.current !== 0) return;
     await loadPage(nextCursor, false);
   }, [loadPage, loadingMore, nextCursor]);
 
