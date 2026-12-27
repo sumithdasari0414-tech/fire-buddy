@@ -28,12 +28,12 @@
 
 ## B. Station and vehicle read projections
 
-117. **IN PROGRESS** — Add bounded station directory pagination from canonical organization scope.
+117. **DONE** — Add bounded station directory pagination from canonical organization scope.
 118. **DONE** — Add station DTO parser and privacy allowlist tests.
-119. **IN PROGRESS** — Add bounded vehicle directory pagination from canonical station scope.
+119. **DONE** — Add bounded vehicle directory pagination from canonical station scope.
 120. **DONE** — Add vehicle DTO parser and tests excluding live coordinates, crew and routes.
 121. **DONE** — Add a reusable authorized-directory UI state shell with tested loading, empty, stale, available and error presentations.
-122. **IN PROGRESS** — Add Firestore index and query-contract tests for station/vehicle feeds.
+122. **DONE** — Add Firestore index and query-contract tests for station/vehicle feeds.
 123. **BLOCKED** — Verify station and vehicle collection ownership/schema against owner-approved staging data.
 124. **BLOCKED** — Verify station/vehicle query behavior in an isolated Firebase staging project.
 125. **BLOCKED** — Obtain operational owner approval for any vehicle availability data shown to dispatch staff.
@@ -134,3 +134,6 @@
 
 
 - **Task 121 DONE (reusable UI contract):** Added and tested `AuthorizedDirectoryPanel`, which renders explicit loading, empty, stale, available and unavailable/error states. It is intentionally not mounted as an active operational directory page until staging schema verification and directory-feed enablement are approved.
+
+
+- **Tasks 117, 119 and 122 DONE:** The bounded station and vehicle directory repositories, disabled-by-default staging-only callables, composite index definitions and query-contract tests passed exact-head CI and Firestore emulator verification on commit `39c717bfc6deaace080b592fff3eb0408b2f45a6`. Actual hosted staging schema verification remains task 123–124 and is still required before setting the feature flags.
