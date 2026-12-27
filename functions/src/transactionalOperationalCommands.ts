@@ -1,5 +1,3 @@
-import { createHash } from 'node:crypto';
-
 /**
  * Server-only transactional command service.
  *
@@ -81,18 +79,22 @@ function safeId(value: unknown): value is string {
   return typeof value === 'string' && ID.test(value);
 }
 
-function sha256RequestFingerprint(value: string): string {
-  return createHash('sha256').update(value, 'utf8').digest('hex');
+async function sha256RequestFingerprint(value: string): Promise<string> {
+  const bytes = new TextEncoder().encode(value);
+  const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
+  return [...new Uint8Array(digest)]
+    .map((part) => part.toString(16).padStart(2, '0'))
+    .join('');
 }
 
-function dispatchRequestFingerprint(input: {
+async function dispatchRequestFingerprint(input: {
   dispatchId: string;
   actorUid: string;
   expectedDispatchVersion: number;
   expectedIncidentVersion: number;
   action: 'request-approval' | 'approve' | 'cancel';
   reason: string;
-}): string {
+}): Promise<string> {
   return sha256RequestFingerprint(JSON.stringify({
     dispatchId: input.dispatchId,
     actorUid: input.actorUid,
@@ -140,7 +142,7 @@ export class TransactionalOperationalCommands {
         !Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 0 ||
         !reasonValid(input.reason)) return { ok: false, code: 'invalid-command' };
 
-    const requestFingerprint = sha256RequestFingerprint(JSON.stringify({
+    const requestFingerprint = await sha256RequestFingerprint(JSON.stringify({
       actorUid: input.actor.uid,
       incidentId: input.incidentId,
       expectedVersion: input.expectedVersion,
@@ -406,6 +408,10 @@ export class TransactionalOperationalCommands {
     if (!hasRole(input.actor, ['dispatcher', 'admin'])) {
       return { ok: false, code: 'permission-denied' };
     }
+    const requestFingerprint = await dispatchRequestFingerprint({
+      ...input,
+      actorUid: input.actor.uid,
+    });
 
     return this.store.runTransaction(async (tx) => {
       const dispatchPath = `dispatches/${input.dispatchId}`;
@@ -419,7 +425,7 @@ export class TransactionalOperationalCommands {
       if (replay) {
         if (replay.dispatchId === input.dispatchId && replay.action === input.action &&
             replay.actorUid === input.actor.uid &&
-            replay.requestFingerprint === dispatchRequestFingerprint({ ...input, actorUid: input.actor.uid }) &&
+            replay.requestFingerprint === requestFingerprint &&
             Number.isSafeInteger(replay.resultingVersion)) {
           return { ok: true, id: input.dispatchId, version: Number(replay.resultingVersion), idempotentReplay: true } as const;
         }
