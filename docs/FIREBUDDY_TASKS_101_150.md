@@ -9,18 +9,18 @@
 
 ## A. Trusted paginated incident feed
 
-101. **IN PROGRESS** — Add a Firebase Admin incident-feed repository. Acceptance: no browser Firestore access and no caller-supplied scope.
-102. **IN PROGRESS** — Derive organization and station scope from verified canonical staff membership. Acceptance: membership is active and UID-bound; no request-body scope.
-103. **IN PROGRESS** — Constrain all feed reads by canonical organization. Acceptance: cross-organization records never enter the result.
-104. **IN PROGRESS** — Constrain non-admin feeds to canonical station membership. Acceptance: caller cannot widen station scope.
-105. **IN PROGRESS** — Exclude null-organization/unassigned SOS records from operational queues. Acceptance: unassigned intake remains outside station feeds.
-106. **IN PROGRESS** — Add bounded cursor pagination. Acceptance: page size 1–50 and cursor anchor is revalidated against the same scope.
-107. **IN PROGRESS** — Return an allowlisted privacy-minimized incident projection. Acceptance: no exact coordinates, address, caller/contact data, narrative or raw ownership fields.
-108. **IN PROGRESS** — Add synthetic tests for tenant isolation, station isolation, unassigned exclusion, cursor misuse and page bounds. Acceptance: negative cases deny or omit records.
-109. **IN PROGRESS** — Add Firestore composite indexes for organization/station-scoped feed queries. Acceptance: index definitions match query filters and ordering.
-110. **NOT STARTED** — Add strict browser callable response parsing. Acceptance: malformed or unexpected fields fail closed.
-111. **NOT STARTED** — Add authenticated client callable wrapper. Acceptance: Firebase Auth/App Check callable only; no direct Firestore fallback.
-112. **NOT STARTED** — Add a dedicated typed incident-feed hook. Acceptance: loading, empty, stale, unavailable and pagination states are explicit.
+101. **DONE** — Add a Firebase Admin incident-feed repository. Acceptance: no browser Firestore access and no caller-supplied scope.
+102. **DONE** — Derive organization and station scope from verified canonical staff membership. Acceptance: membership is active and UID-bound; no request-body scope.
+103. **DONE** — Constrain all feed reads by canonical organization. Acceptance: cross-organization records never enter the result.
+104. **DONE** — Constrain non-admin feeds to canonical station membership. Acceptance: caller cannot widen station scope.
+105. **DONE** — Exclude null-organization/unassigned SOS records from operational queues. Acceptance: unassigned intake remains outside station feeds.
+106. **DONE** — Add bounded cursor pagination. Acceptance: page size 1–50 and cursor anchor is revalidated against the same scope.
+107. **DONE** — Return an allowlisted privacy-minimized incident projection. Acceptance: no exact coordinates, address, caller/contact data, narrative or raw ownership fields.
+108. **DONE** — Add synthetic tests for tenant isolation, station isolation, unassigned exclusion, cursor misuse and page bounds. Acceptance: negative cases deny or omit records.
+109. **DONE** — Add Firestore composite indexes for organization/station-scoped feed queries. Acceptance: index definitions match query filters and ordering.
+110. **DONE** — Add strict browser callable response parsing. Acceptance: malformed or unexpected fields fail closed.
+111. **DONE** — Add authenticated client callable wrapper. Acceptance: Firebase Auth/App Check callable only; no direct Firestore fallback.
+112. **DONE** — Add a dedicated typed incident-feed hook. Acceptance: loading, empty, stale, unavailable and pagination states are explicit.
 113. **NOT STARTED** — Add a read-only dashboard incident list using the minimal DTO. Acceptance: no dispatch, assignment or mutation controls.
 114. **NOT STARTED** — Add cursor pagination UI. Acceptance: duplicate/reordered pages are prevented and reset on identity/scope change.
 115. **NOT STARTED** — Add feed freshness and provenance labels. Acceptance: no "live" label without verified backend freshness.
