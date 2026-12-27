@@ -136,3 +136,11 @@ Stop and request owner review if any test would touch the production Firebase pr
 - Task 49 remains IN PROGRESS: static source inventory and shared middleware coverage exist, but dedicated mocked handler-level negative tests for all six Supabase Edge Functions and hosted configuration review remain outstanding.
 - Tasks 24–26 are DONE at the deterministic synthetic transaction-contract level. PR #44 exact-head checks, including full-history secret scan, passed. This is not hosted Firestore concurrency proof or deployed append-only enforcement.
 - No production or hosted Firebase/Supabase resources were modified. No live SOS, dispatch, notification, caller tracking or evidence upload was enabled.
+
+
+## Verification update — 2026-12-27 (provider outbox type-safety correction)
+
+- Commit `4677e0ee95400f4a072cda44dc2d1a3700514337` replaces the unsafe whole-object cast in the persisted outbox parser with an explicitly constructed typed record after runtime validation.
+- Exact-head GitHub Actions results observed for this commit: CI passed; Firebase Functions build and unit tests passed; Firestore rules emulator passed; shared Supabase Edge authorization/request-body tests passed; dependency security audit passed; full Git-history secret scan passed.
+- Cross-browser demo-safety smoke test was still running at the time of this note.
+- This correction does not enable an outbox worker, provider sender, live SOS, dispatch, or any hosted resource changes.
