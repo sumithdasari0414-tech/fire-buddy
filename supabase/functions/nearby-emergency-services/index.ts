@@ -7,6 +7,7 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { authorizeStaff } from '../_shared/firebaseAuth.ts';
 import { EDGE_FUNCTION_POLICIES } from '../_shared/edgeFunctionPolicy.ts';
+import { readProviderJson, classifyProviderException } from '../_shared/providerResilience.ts';
 
 const GATEWAY_URL = 'https://connector-gateway.lovable.dev/google_maps';
 
@@ -95,14 +96,15 @@ Deno.serve(async (req) => {
         }),
       });
 
-      if (!res.ok) {
-        console.error(`Places searchNearby failed for ${category} [${res.status}]`);
-        failures.push(`${category}: ${res.status}`);
+      const provider = await readProviderJson(res);
+      if (!provider.ok) {
+        console.error(`Places searchNearby failed for ${category} [${provider.reason}]`);
+        failures.push(`${category}: ${provider.reason}`);
         continue;
       }
 
-      const data = await res.json();
-      const places = Array.isArray(data?.places)
+      const data = provider.data as Record<string, unknown>;
+      const places = Array.isArray(data.places)
         ? (data.places as Array<Record<string, unknown>>)
         : [];
       for (const place of places) {
@@ -142,8 +144,8 @@ Deno.serve(async (req) => {
       fetchedAt: new Date().toISOString(),
     });
   } catch (error) {
-    const errorName = error instanceof Error ? error.name : 'UnknownError';
-    console.error(`nearby-emergency-services failed [${errorName}]`);
-    return json({ error: 'Nearby services lookup is temporarily unavailable' }, 502);
+    const failure = classifyProviderException(error);
+    console.error(`nearby-emergency-services failed [${failure}]`);
+    return json({ error: 'Nearby services lookup is temporarily unavailable', reason: failure }, failure === 'timeout' ? 504 : 502);
   }
 });
