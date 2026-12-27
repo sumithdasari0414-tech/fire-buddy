@@ -31,6 +31,7 @@ import { toDuplicateReviewActor } from './duplicateReviewAuthorization';
 import { writeOperationalLog } from './structuredOperationalLogger';
 import { FirebaseFunctionsStructuredLogSink } from './firebaseFunctionsLogSink';
 import { IncidentIntakeService } from './incidentIntake';
+import { canReadCitizenIncidentStatus } from './citizenIncidentStatus';
 import { isCitizenSosIntakeEnabled, isOperationalCommandsEnabled } from './citizenSosFeatureFlag';
 import { authenticateFirebaseCitizenRequest, CitizenAuthenticationError } from './citizenAuthentication';
 import { isBoundedCallablePayload } from './callablePayload';
@@ -732,5 +733,50 @@ export const listAuthorizedIncidents = onCall(
     } catch {
       throw new HttpsError('permission-denied', 'Incident feed could not be loaded.');
     }
+  },
+);
+
+
+/**
+ * A signed-in citizen may read only the minimal status of their own citizen SOS.
+ * It does not reveal exact location, narrative, caller details or staff routing.
+ */
+export const getMyCitizenIncidentStatus = onCall(
+  {
+    timeoutSeconds: 10,
+    maxInstances: 5,
+    enforceAppCheck: shouldEnforceAppCheck(process.env),
+  },
+  async (request) => {
+    requireBoundedCallablePayload(request.data);
+    const incidentId = parseCallableResourceId(request.data, 'incidentId');
+    if (!incidentId) {
+      throw new HttpsError('invalid-argument', 'A valid incident ID is required.');
+    }
+
+    let citizen;
+    try {
+      citizen = await authenticateFirebaseCitizenRequest(
+        request.rawRequest.headers.authorization,
+        auth,
+      );
+    } catch {
+      throw new HttpsError('unauthenticated', 'A valid, active citizen sign-in is required.');
+    }
+
+    let incident;
+    try {
+      incident = await operationalResources.findById('incidents', incidentId);
+    } catch {
+      throw new HttpsError('not-found', 'Incident status is unavailable.');
+    }
+    if (!incident || !canReadCitizenIncidentStatus(citizen.uid, incident.data)) {
+      // Same response for absent and non-owned IDs prevents record enumeration.
+      throw new HttpsError('not-found', 'Incident status is unavailable.');
+    }
+    if (!incident.data || typeof incident.data !== 'object' || Array.isArray(incident.data)) {
+      throw new HttpsError('not-found', 'Incident status is unavailable.');
+    }
+    return toPublicIncidentSummary(incidentId, incident.data as Record<string, unknown>);
   },
 );
