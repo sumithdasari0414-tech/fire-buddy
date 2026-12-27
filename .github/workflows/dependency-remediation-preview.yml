@@ -5,6 +5,7 @@ on:
     branches:
       - chatgpt/phases-a-e-consolidation
       - chatgpt/phase1-security-foundation
+      - chatgpt/prompt26-dependency-remediation
     paths:
       - package.json
   workflow_dispatch:
