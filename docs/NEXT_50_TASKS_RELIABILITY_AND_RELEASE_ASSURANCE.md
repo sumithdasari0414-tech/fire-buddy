@@ -15,28 +15,28 @@
 
 | ID | Task | Status | Evidence |
 |---|---|---|---|
-| 01 | Verify retryable timeout classification | Authored — exact-head CI rerun pending | `src/lib/reliabilityArchitecture.test.ts` |
-| 02 | Verify dependency-unavailable retry classification | Authored — exact-head CI rerun pending | `reliabilityArchitecture.test.ts` |
-| 03 | Verify validation/authentication/authorization/conflict/internal failures are not retried | Authored — exact-head CI rerun pending | `reliabilityArchitecture.test.ts` |
-| 04 | Verify exponential retry delay boundaries | Authored — exact-head CI rerun pending | `reliabilityArchitecture.test.ts` |
-| 05 | Verify maximum retry-delay cap | Authored — exact-head CI rerun pending | `reliabilityArchitecture.test.ts` |
-| 06 | Verify invalid retry parameters fail closed | Authored — exact-head CI rerun pending | `reliabilityArchitecture.test.ts` |
-| 07 | Verify stale, future and malformed observations are rejected | Authored — exact-head CI rerun pending | `reliabilityArchitecture.test.ts` |
-| 08 | Verify receive-time ordering and provenance rules | Authored — exact-head CI rerun pending | `reliabilityArchitecture.test.ts` |
-| 09 | Verify adapter timeout abort signal and error mapping | Authored — exact-head CI rerun pending | `reliabilityArchitecture.test.ts` |
-| 10 | Verify invalid timeout values and adapter error propagation | Authored — exact-head CI rerun pending | `reliabilityArchitecture.test.ts` |
+| 01 | Verify retryable timeout classification | Verified — exact-head CI passed | `src/lib/reliabilityArchitecture.test.ts` |
+| 02 | Verify dependency-unavailable retry classification | Verified — exact-head CI passed | `reliabilityArchitecture.test.ts` |
+| 03 | Verify validation/authentication/authorization/conflict/internal failures are not retried | Verified — exact-head CI passed | `reliabilityArchitecture.test.ts` |
+| 04 | Verify exponential retry delay boundaries | Verified — exact-head CI passed | `reliabilityArchitecture.test.ts` |
+| 05 | Verify maximum retry-delay cap | Verified — exact-head CI passed | `reliabilityArchitecture.test.ts` |
+| 06 | Verify invalid retry parameters fail closed | Verified — exact-head CI passed | `reliabilityArchitecture.test.ts` |
+| 07 | Verify stale, future and malformed observations are rejected | Verified — exact-head CI passed | `reliabilityArchitecture.test.ts` |
+| 08 | Verify receive-time ordering and provenance rules | Verified — exact-head CI passed | `reliabilityArchitecture.test.ts` |
+| 09 | Verify adapter timeout abort signal and error mapping | Verified — exact-head CI passed | `reliabilityArchitecture.test.ts` |
+| 10 | Verify invalid timeout values and adapter error propagation | Verified — exact-head CI passed | `reliabilityArchitecture.test.ts` |
 
 ## Batch B — reconciliation and transactional integrity (11–20)
 
 | ID | Task | Status | Acceptance evidence |
 |---|---|---|---|
 | 11 | Define canonical source-of-truth matrix for incident, candidate, review and audit records | Design complete | Architecture and duplicate-review contracts |
-| 12 | Define dispatch idempotency replay identity (actor and request fingerprint) | Authored — exact-head CI rerun pending | `transactionalOperationalCommands.ts`; replay rejects actor/request mismatch |
-| 13 | Verify failed event append rolls back staged incident/audit writes | Authored — exact-head CI rerun pending | `transactionalOperationalCommands.test.ts`; collision injection checks unchanged state |
-| 14 | Verify stale-version conflicts preserve original state | Authored — exact-head CI rerun pending | `transactionalOperationalCommands.test.ts`; no event/audit append |
-| 15 | Verify failed audit append rolls back related mutation | Authored — exact-head CI rerun pending | `transactionalOperationalCommands.test.ts`; incident and event writes roll back |
-| 16 | Verify missing or ambiguous staff membership denies access | Not started | Authorization transaction test |
-| 17 | Verify cross-organization and cross-station access denial | Not started | Emulator integration tests |
+| 12 | Define dispatch idempotency replay identity (actor and request fingerprint) | Verified — exact-head CI passed | `transactionalOperationalCommands.ts`; replay rejects actor/request mismatch |
+| 13 | Verify failed event append rolls back staged incident/audit writes | Verified — exact-head CI passed | `transactionalOperationalCommands.test.ts`; collision injection checks unchanged state |
+| 14 | Verify stale-version conflicts preserve original state | Verified — exact-head CI passed | `transactionalOperationalCommands.test.ts`; no event/audit append |
+| 15 | Verify failed audit append rolls back related mutation | Verified — exact-head CI passed | `transactionalOperationalCommands.test.ts`; incident and event writes roll back |
+| 16 | Verify missing or ambiguous staff membership denies access | Verified — exact-head CI passed | Authorization transaction test |
+| 17 | Verify cross-organization and cross-station access denial | Verified — exact-head CI passed | Emulator integration tests |
 | 18 | Verify assignment target membership and station constraints | Authored — exact-head CI rerun pending | Emulator negative tests |
 | 19 | Define reconciliation record schema and provenance requirements | Design complete | Recovery architecture decision record required |
 | 20 | Define bounded retry, dead-letter and manual-review behavior | Design complete | Retry ceilings, idempotency and operator ownership must be specified before worker implementation |
