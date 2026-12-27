@@ -142,7 +142,7 @@ describe('transactional operational command boundary', () => {
   it('enforces dispatch version coupling and idempotent replay', async () => {
     const records = new Map<string, Record<string, unknown>>([
       ['incidents/inc-1', { organizationId: 'org-1', stationId: 'station-1', status: 'verified', version: 3, provenance: 'verified-backend' }],
-      ['dispatches/disp-1', { organizationId: 'org-1', stationId: 'station-1', incidentId: 'inc-1', incidentVersion: 3, status: 'pending-approval', version: 4, provenance: 'verified-backend' }],
+      ['dispatches/disp-1', { organizationId: 'org-1', stationId: 'station-1', incidentId: 'inc-1', incidentVersion: 3, status: 'pending-approval', version: 4, approvalRequestedByUid: 'staff-0', provenance: 'verified-backend' }],
     ]);
     const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => 'event-id-000000000001');
     const input = {
@@ -158,7 +158,7 @@ describe('transactional operational command boundary', () => {
   it('rejects reuse of an idempotency key for a different request or actor', async () => {
     const records = new Map<string, Record<string, unknown>>([
       ['incidents/inc-1', { organizationId: 'org-1', stationId: 'station-1', status: 'verified', version: 3, provenance: 'verified-backend' }],
-      ['dispatches/disp-1', { organizationId: 'org-1', stationId: 'station-1', incidentId: 'inc-1', incidentVersion: 3, status: 'pending-approval', version: 4, provenance: 'verified-backend' }],
+      ['dispatches/disp-1', { organizationId: 'org-1', stationId: 'station-1', incidentId: 'inc-1', incidentVersion: 3, status: 'pending-approval', version: 4, approvalRequestedByUid: 'staff-0', provenance: 'verified-backend' }],
     ]);
     const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => 'event-id-000000000011');
     const original = {
@@ -306,7 +306,7 @@ describe('transactional operational command boundary', () => {
   it('never submits to an external provider', async () => {
     const records = new Map<string, Record<string, unknown>>([
       ['incidents/inc-1', { organizationId: 'org-1', stationId: 'station-1', status: 'verified', version: 3, provenance: 'verified-backend' }],
-      ['dispatches/disp-1', { organizationId: 'org-1', stationId: 'station-1', incidentId: 'inc-1', incidentVersion: 3, status: 'pending-approval', version: 4, provenance: 'verified-backend' }],
+      ['dispatches/disp-1', { organizationId: 'org-1', stationId: 'station-1', incidentId: 'inc-1', incidentVersion: 3, status: 'pending-approval', version: 4, approvalRequestedByUid: 'staff-0', provenance: 'verified-backend' }],
     ]);
     const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => 'event-id-000000000001');
     const result = await service.executeDispatchCommand({
