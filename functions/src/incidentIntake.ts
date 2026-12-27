@@ -58,9 +58,9 @@ async function fingerprint(input: {
  *
  * Creates, in one transaction, one unverified incident, an idempotency receipt
  * and an audit event. It assigns no organization/station, performs no geocoding
- * or AI assessment, and sends no notifications or dispatch. It is deliberately
- * not exported as a callable until an isolated staging project and owner
- * approval exist.
+ * or AI assessment, and sends no notifications or dispatch. Its callable
+ * wrapper is guarded by FIREBUDDY_CITIZEN_SOS_INTAKE_ENABLED and remains disabled
+ * unless explicitly enabled after isolated staging and owner approval.
  */
 export class IncidentIntakeService {
   constructor(
