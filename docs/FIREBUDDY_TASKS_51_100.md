@@ -31,7 +31,7 @@
 67. **DONE** — Reject unknown requested capabilities. Acceptance: a caller cannot invent a capability name.
 68. **DONE** — Add station-scope widening regression tests. Acceptance: a forged station list cannot authorize another station.
 69. **DONE** — Add malformed capability regression tests. Acceptance: extra fields, duplicates and invalid names deny.
-70. **IN PROGRESS** — Run full exact-head Functions CI and browser/emulator checks. Acceptance: all required workflows pass on this branch head.
+70. **IN PROGRESS** — Run full exact-head CI, emulator and browser checks. CI, Functions, dependency, secret-scan and emulator checks have passed on earlier exact heads; latest changes require a final exact-head run. Acceptance: all required workflows pass on this branch head.
 
 ## C. Data minimization and privacy projections
 
@@ -40,19 +40,19 @@
 73. **DONE** — Add malformed timestamp and invalid status projection tests. Acceptance: malformed source values are omitted or normalized to unknown.
 74. **DONE** — Add structured logger tests for free-text and secret-like values. Acceptance: arbitrary payloads are rejected.
 75. **DONE** — Add tests proving log output is immutable. Acceptance: emitted records cannot be mutated after construction.
-76. **NOT STARTED** — Define retention periods for incident, dispatch, audit and operational logs. Acceptance: owner-approved schedule with legal basis and deletion controls.
+76. **IN PROGRESS** — Prepare the retention decision pack in `docs/PRIVACY_ABUSE_AND_RETENTION_DECISIONS.md`; numeric periods remain pending owner and privacy/legal approval. Acceptance: owner-approved schedule with legal basis and deletion controls.
 77. **BLOCKED** — Approve data classification and retention policy. Required: accountable owner/legal/privacy reviewer decision.
 
 ## D. Authorization architecture and abuse resistance
 
 78. **DONE** — Inventory all 13 callable exports and map each to its authentication/authorization path. Evidence: `docs/CALLABLE_SECURITY_INVENTORY.md`. Acceptance: no operational callable is unclassified.
-79. **DONE** — Static review confirms all 13 callable exports configure the shared App Check policy. Hosted enforcement remains unverified; see `docs/CALLABLE_SECURITY_INVENTORY.md`. Acceptance: emulator and staging negative tests reject missing/invalid App Check.
-80. **BLOCKED** — Staff callables use revocation and disabled-account checks, but citizen SOS does not yet use an equivalent citizen-specific check. Keep citizen intake disabled until implemented and tested. Acceptance: revoked and disabled identities deny.
-81. **NOT STARTED** — Add bounded request-size and field-count validation to all callable inputs. Acceptance: oversized payloads are rejected before database reads.
+79. **IN PROGRESS** — Static review confirms all 13 callable exports configure the shared App Check policy. Hosted enforcement and missing/invalid App Check negative tests remain pending isolated staging.
+80. **DONE** — Citizen-specific authentication now checks ID-token revocation, re-reads the Auth user, rejects disabled/mismatched accounts and anonymous providers without requiring staff-only verified email. Synthetic tests cover these cases; hosted callable verification remains a staging gate.
+81. **DONE** — All 13 callable endpoints now run bounded payload validation before endpoint-specific database access. Limits cover serialized bytes, depth, node count, object keys, array length and string length; synthetic tests cover boundary violations.
 82. **NOT STARTED** — Add per-identity and per-network abuse controls for citizen report intake. Acceptance: documented quotas, throttling and abuse telemetry.
-83. **NOT STARTED** — Add replay and idempotency policy across citizen intake and operational commands. Acceptance: duplicate requests do not create duplicate records or actions.
-84. **NOT STARTED** — Verify server timestamps and trusted source provenance are applied only server-side. Acceptance: client timestamps/provenance cannot override server values.
-85. **BLOCKED** — Approve privacy-preserving rate-limit key strategy and retention. Required: owner/privacy review before storing abuse signals.
+83. **DONE** — Citizen intake and dispatch command transaction paths include idempotency/replay handling with synthetic tests; verify exact-head CI after this batch.
+84. **DONE** — Citizen callable fixes source server-side; intake stamps timestamps and provenance on the server; draft parser rejects client-supplied source, ownership, timestamp, severity and routing fields.
+85. **BLOCKED** — Draft abuse-control design is documented; owner/privacy approval is required before selecting pseudonymous keys, quotas, retention or collecting network signals.
 
 ## E. Dispatch lifecycle — policy-gated
 
