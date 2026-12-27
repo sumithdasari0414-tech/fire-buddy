@@ -71,7 +71,7 @@
 
 96. **BLOCKED** — Create a separate Firebase staging project. Production project `fire-buddy-f33c5` must not be used for staging writes.
 97. **BLOCKED** — Restore authorized Supabase connector access to project `mfjletoyhxipmqltzpwx`.
-98. **BLOCKED** — Repository-level static audit of all six Edge Functions is documented; hosted configuration and provider verification in `docs/SUPABASE_EDGE_FUNCTION_SECURITY_AUDIT.md`; hosted configuration review and provider verification remain blocked pending authorized Supabase project access.
+98. **BLOCKED** — Repository-level source audit is documented; hosted configuration review and provider verification require authorized Supabase project access, which is unavailable.
 99. **BLOCKED** — Complete an isolated staging E2E suite and backup/restore drill with synthetic data.
 100. **BLOCKED** — Obtain independent security and emergency-response sign-offs before any live activation.
 
