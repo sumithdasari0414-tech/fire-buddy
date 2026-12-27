@@ -31,7 +31,7 @@
 67. **DONE** — Reject unknown requested capabilities. Acceptance: a caller cannot invent a capability name.
 68. **DONE** — Add station-scope widening regression tests. Acceptance: a forged station list cannot authorize another station.
 69. **DONE** — Add malformed capability regression tests. Acceptance: extra fields, duplicates and invalid names deny.
-70. **IN PROGRESS** — Run full exact-head CI, emulator and browser checks. CI, Functions, dependency, secret-scan and emulator checks have passed on earlier exact heads; latest changes require a final exact-head run. Acceptance: all required workflows pass on this branch head.
+70. **DONE** — Exact-head CI, Functions tests, dependency audit, full-history secret scan, Firestore emulator and browser smoke all passed on commit `4842bec0dee6b126f6004acda15aef9b3a04675c`. Acceptance: all required workflows pass on this branch head.
 
 ## C. Data minimization and privacy projections
 
