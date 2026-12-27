@@ -1,6 +1,6 @@
 import { useState, ReactNode } from 'react';
 import { cn } from '@/lib/utils';
-import { Flame, LayoutDashboard, MapPin, Truck, Bell, MessageSquare, ShieldAlert, Activity, ChevronLeft, ChevronRight, Camera, ShieldCheck, Building, FileText, Navigation, Phone, PhoneCall, Siren, ArrowLeft, LifeBuoy, Users, ClipboardCheck, ShieldCheck } from 'lucide-react';
+import { Flame, LayoutDashboard, MapPin, Truck, Bell, MessageSquare, ShieldAlert, Activity, ChevronLeft, ChevronRight, Camera, ShieldCheck, Building, FileText, Navigation, Phone, PhoneCall, Siren, ArrowLeft, LifeBuoy, Users, ClipboardCheck } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useI18n } from '@/i18n/I18nProvider';
 
