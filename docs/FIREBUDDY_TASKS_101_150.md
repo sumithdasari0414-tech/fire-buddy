@@ -21,10 +21,10 @@
 110. **DONE** — Add strict browser callable response parsing. Acceptance: malformed or unexpected fields fail closed.
 111. **DONE** — Add authenticated client callable wrapper. Acceptance: Firebase Auth/App Check callable only; no direct Firestore fallback.
 112. **DONE** — Add a dedicated typed incident-feed hook. Acceptance: loading, empty, stale, unavailable and pagination states are explicit.
-113. **NOT STARTED** — Add a read-only dashboard incident list using the minimal DTO. Acceptance: no dispatch, assignment or mutation controls.
-114. **NOT STARTED** — Add cursor pagination UI. Acceptance: duplicate/reordered pages are prevented and reset on identity/scope change.
-115. **NOT STARTED** — Add feed freshness and provenance labels. Acceptance: no "live" label without verified backend freshness.
-116. **NOT STARTED** — Add route-level staff authentication and authorization states. Acceptance: unauthorized users see no cached operational records.
+113. **DONE** — Add a read-only dashboard incident list using the minimal DTO. Acceptance: no dispatch, assignment or mutation controls.
+114. **DONE** — Add cursor pagination UI. Acceptance: duplicate/reordered pages are prevented and reset on identity/scope change.
+115. **DONE** — Add feed freshness and provenance labels. Acceptance: no "live" label without verified backend freshness.
+116. **DONE** — Add route-level staff authentication and authorization states. Acceptance: unauthorized users see no cached operational records.
 
 ## B. Station and vehicle read projections
 
@@ -53,10 +53,10 @@
 
 ## D. Prevention, risk intelligence and evidence
 
-136. **NOT STARTED** — Add typed prevention-case repository contract with explicit local/demo/staging provenance.
-137. **NOT STARTED** — Add prevention-case audit projection and transition regression tests.
-138. **NOT STARTED** — Add building registry data contract with source, timestamp and quality metadata.
-139. **NOT STARTED** — Add validation for missing, stale and conflicting building observations.
+136. **DONE** — Add typed prevention-case repository contract with explicit local/demo/staging provenance.
+137. **DONE** — Add prevention-case audit projection and transition regression tests.
+138. **DONE** — Add building registry data contract with source, timestamp and quality metadata.
+139. **DONE** — Add validation for missing, stale and conflicting building observations.
 140. **NOT STARTED** — Add evidence-upload storage contract with size/type bounds and server authorization.
 141. **BLOCKED** — Approve evidence classification, malware/content scanning and retention controls.
 142. **BLOCKED** — Obtain qualified review and labelled data before evaluating predictive risk models.
@@ -66,7 +66,7 @@
 
 ## E. Operations, provider integrations and assurance
 
-146. **NOT STARTED** — Add source/freshness metadata contracts for map, weather and hotspot context.
+146. **DONE** — Add source/freshness metadata contracts for map, weather and hotspot context.
 147. **NOT STARTED** — Add provider timeout, quota, malformed-response and stale-data tests for existing adapters.
 148. **BLOCKED** — Resolve authorized Supabase project access and reconcile the conflicting checked-in/project IDs.
 149. **BLOCKED** — Perform owner-run backup/restore verification and document measured recovery objectives.
@@ -91,3 +91,13 @@
 
 
 - Task **126** now validates citizen SOS callable receipts with a strict incident-ID, persisted-status and replay-flag contract; malformed responses fail closed. A focused contract test was added.
+
+
+## Additional implementation update — 2026-12-27
+
+- **113–116 DONE:** Added the staff-authorized read-only incident feed panel, pagination control, duplicate-safe feed hook, query-observation label (explicitly not represented as source freshness), and a route-level state that never substitutes demo records when authorization/backend access fails. No assignment, dispatch or mutation controls are exposed.
+- **136–137 DONE:** Added a typed prevention-case repository/provenance contract and immutable minimal audit projection, with tests for provenance, invalid identifiers, statuses and audit projection validation. This is a domain contract only; it does not claim persistence.
+- **138–139 DONE:** Added a building-observation registry contract with source identity, quality and timestamps; validation rejects stale/future/malformed/out-of-range observations and detects materially conflicting independent readings for human verification.
+- **146 DONE:** Added provider/source/timestamp/expiry/freshness contracts for map, weather and hotspot context, including explicit fresh/stale/unknown/future-dated states.
+- The latest code commit `874b624b7de282cde79020b7d5b903f6c38c1e8b` passed CI, dependency audit and full-history secret scan. Browser smoke and Firestore emulator checks were still running at the time of this update.
+- No provider adapter was connected to the new provenance contract; task 147 remains NOT STARTED. Hosted provider verification remains blocked.
