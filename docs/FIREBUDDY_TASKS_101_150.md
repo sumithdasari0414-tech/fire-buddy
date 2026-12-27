@@ -57,7 +57,7 @@
 137. **DONE** — Add prevention-case audit projection and transition regression tests.
 138. **DONE** — Add building registry data contract with source, timestamp and quality metadata.
 139. **DONE** — Add validation for missing, stale and conflicting building observations.
-140. **IN PROGRESS** — Add evidence-upload storage contract with size/type bounds and server authorization.
+140. **DONE** — Add server-side evidence-upload authorization and storage-object descriptor contract with owner/consent checks, media/size bounds, and server-generated object paths.
 141. **BLOCKED** — Approve evidence classification, malware/content scanning and retention controls.
 142. **BLOCKED** — Obtain qualified review and labelled data before evaluating predictive risk models.
 143. **BLOCKED** — Verify building registry and sensor integrations with authorized providers in staging.
@@ -118,3 +118,6 @@
 
 - **Task 127 implementation added:** Citizen information portal now includes explicit no-location / approximate / precise location choices and optional evidence consent. The preview clearly states that it does not request location, select files, persist choices, upload evidence or submit an SOS. Added component tests for default-deny and user choice behavior. Exact-head CI verification is pending.
 - **Task 140 implementation boundary:** Added a server-side owner/consent/media/size authorization policy and negative tests. The task remains IN PROGRESS because the actual Storage integration, content scanning, retention policy and staging verification are not available; Storage rules remain deny-all.
+
+
+- **Task 140 DONE (contract scope):** Added runtime-validated owner/incident/consent/media/size authorization and a server-generated storage object descriptor that rejects caller path injection. Tests cover cross-owner denial, missing consent, unsupported media, size limits and unsafe evidence IDs. This is the requested storage contract, not an upload implementation: Firebase Storage rules remain deny-all; no signed URL, object write, malware scan or retention job is enabled. Those controls remain separate release gates under tasks 141 and 131–135.
