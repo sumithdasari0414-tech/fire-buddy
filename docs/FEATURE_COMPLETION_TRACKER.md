@@ -140,3 +140,11 @@ No feature is considered operational merely because its panel renders or its rep
 
 
 - Provider resilience classification and tests are now verified on PR #47: the Supabase Edge Function Deno type-check and provider resilience tests passed. This does not establish live provider credentials, hosted project access, or real-world provider freshness.
+
+
+## Citizen consent and evidence contract update — 2026-12-27
+
+- Citizen portal now contains a local-only consent preview with explicit no-location / approximate / precise choices and optional evidence consent. The UI explicitly states that choices are not recorded, no location is requested, no file is selected or uploaded, and no SOS is submitted.
+- Component tests cover default-deny selections and local interaction.
+- Evidence upload policy now includes runtime input validation and a server-generated storage-object descriptor; caller-controlled filenames and paths are rejected.
+- Evidence remains disabled at the Storage boundary: no signed URL, object write, content scanning, retention or deletion job is enabled pending owner/privacy/security approval.
