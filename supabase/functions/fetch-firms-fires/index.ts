@@ -5,6 +5,7 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { authorizeStaff } from '../_shared/firebaseAuth.ts';
 import { EDGE_FUNCTION_POLICIES } from '../_shared/edgeFunctionPolicy.ts';
+import { assessProviderTimestamp, classifyProviderHttpStatus, classifyProviderException, type ProviderFreshness } from '../_shared/providerResilience.ts';
 
 // Hyderabad + outskirts bounding box: west,south,east,north
 const AREA = '78.10,17.10,78.90,17.75';
@@ -21,6 +22,7 @@ interface Detection {
   satellite: string;
   source: string;
   daynight: string;
+  freshness: ProviderFreshness;
 }
 
 function splitCsvRow(line: string): string[] {
@@ -41,7 +43,7 @@ function splitCsvRow(line: string): string[] {
   return cells;
 }
 
-function parseCsv(csv: string, source: string): Detection[] {
+function parseCsv(csv: string, source: string, maxAgeMs: number): Detection[] {
   const lines = csv.trim().split(/\r?\n/);
   if (lines.length < 2) return [];
   const header = splitCsvRow(lines[0]).map((h) => h.toLowerCase());
@@ -98,6 +100,7 @@ function parseCsv(csv: string, source: string): Detection[] {
       satellite,
       source,
       daynight: (c[iDn] ?? '').trim(),
+      freshness: assessProviderTimestamp(acquiredAt, Date.now(), maxAgeMs),
     });
   }
   return out;
@@ -138,18 +141,19 @@ Deno.serve(async (req) => {
       const res = await fetch(url, { signal: AbortSignal.timeout(12_000) });
       const text = await res.text();
       if (!res.ok) {
-        failures.push(`${source}: HTTP ${res.status}`);
+        const reason = classifyProviderHttpStatus(res.status) ?? 'unavailable';
+        failures.push(`${source}: ${reason}`);
         continue;
       }
       if (/invalid|error/i.test(text.slice(0, 200)) && !text.toLowerCase().includes('latitude')) {
         failures.push(`${source}: invalid provider response`);
         continue;
       }
-      detections.push(...parseCsv(text, source));
+      detections.push(...parseCsv(text, source, days * 24 * 60 * 60 * 1000));
     } catch (err) {
-      const errorName = err instanceof Error ? err.name : 'UnknownError';
-      console.error(`NASA FIRMS request failed for ${source} [${errorName}]`);
-      failures.push(`${source}: request failed`);
+      const reason = classifyProviderException(err);
+      console.error(`NASA FIRMS request failed for ${source} [${reason}]`);
+      failures.push(`${source}: ${reason}`);
     }
   }
 
