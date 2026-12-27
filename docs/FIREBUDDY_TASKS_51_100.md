@@ -31,7 +31,7 @@
 67. **DONE** — Reject unknown requested capabilities. Acceptance: a caller cannot invent a capability name.
 68. **DONE** — Add station-scope widening regression tests. Acceptance: a forged station list cannot authorize another station.
 69. **DONE** — Add malformed capability regression tests. Acceptance: extra fields, duplicates and invalid names deny.
-70. **DONE** — Exact-head CI, Functions tests, dependency audit, full-history secret scan, Firestore emulator and browser smoke all passed on commit `4842bec0dee6b126f6004acda15aef9b3a04675c`. Acceptance: all required workflows pass on this branch head.
+70. **IN PROGRESS** — Re-run exact-head CI, Functions tests, dependency audit, full-history secret scan, Firestore emulator and browser smoke after adding incident-command idempotency. Acceptance: all required workflows pass on this branch head.
 
 ## C. Data minimization and privacy projections
 
@@ -50,7 +50,7 @@
 80. **DONE** — Citizen-specific authentication now checks ID-token revocation, re-reads the Auth user, rejects disabled/mismatched accounts and anonymous providers without requiring staff-only verified email. Synthetic tests cover these cases; hosted callable verification remains a staging gate.
 81. **DONE** — All 13 callable endpoints now run bounded payload validation before endpoint-specific database access. Limits cover serialized bytes, depth, node count, object keys, array length and string length; synthetic tests cover boundary violations.
 82. **NOT STARTED** — Add per-identity and per-network abuse controls for citizen report intake. Acceptance: documented quotas, throttling and abuse telemetry.
-83. **DONE** — Citizen intake and dispatch command transaction paths include idempotency/replay handling with synthetic tests; verify exact-head CI after this batch.
+83. **DONE** — Citizen intake, incident commands and dispatch commands now use transactional idempotency receipts, request fingerprints and replay/conflict handling. Synthetic tests cover exact replay, key reuse conflicts and atomic rollback.
 84. **DONE** — Citizen callable fixes source server-side; intake stamps timestamps and provenance on the server; draft parser rejects client-supplied source, ownership, timestamp, severity and routing fields.
 85. **BLOCKED** — Draft abuse-control design is documented; owner/privacy approval is required before selecting pseudonymous keys, quotas, retention or collecting network signals.
 
