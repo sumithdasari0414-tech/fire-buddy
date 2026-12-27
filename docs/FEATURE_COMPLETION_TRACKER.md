@@ -120,3 +120,13 @@ No feature is considered operational merely because its panel renders or its rep
 - Citizen status reads require an authenticated UID matching `createdByUid` on a `citizen_sos` record; responses use the existing minimal summary allowlist.
 - Exact-head automated checks passed on commit `c786548a9543b649685c92dfb9af96861021fb9d`. The documentation update is repository-only and does not imply a deployment.
 - The dashboard still uses its demo interface; the new trusted feed hook is not connected to the operational dashboard. No live status, dispatch or notification workflow is enabled.
+
+
+## PR #47 additional read-only UI and provenance evidence — 2026-12-27
+
+- Added a separate staff-authorized incident feed tab backed by the trusted Firebase callable and typed feed hook.
+- The panel supports bounded cursor pagination and explicit loading, empty, unavailable and error states. It never substitutes demo records and exposes no assignment, dispatch or mutation controls.
+- The panel labels the server timestamp as query observation time, not source freshness. The current incident summary contract does not include a trusted source-update timestamp, so freshness is not claimed.
+- Added prevention-case provenance/audit contracts and building-observation registry validation contracts. These remain domain contracts, not hosted persistence or a verified building registry.
+- Added external context provenance/freshness contracts for map, weather and hotspot source metadata. Existing provider adapters are not yet wired to those contracts.
+- Station/vehicle directories remain blocked from full paginated implementation until owner-approved Firestore collection schema and tenant ownership fields are confirmed; existing client listeners are not considered authoritative operational feeds.
