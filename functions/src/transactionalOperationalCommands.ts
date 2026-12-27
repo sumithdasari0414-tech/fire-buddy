@@ -120,6 +120,7 @@ export class TransactionalOperationalCommands {
     actor: VerifiedCommandActor;
     incidentId: string;
     expectedVersion: number;
+    idempotencyKey: string;
     action: 'verify' | 'assign' | 'contain' | 'close' | 'reopen' | 'classify';
     reason: string;
     targetStationId?: string;
@@ -129,8 +130,22 @@ export class TransactionalOperationalCommands {
     evidenceReference?: string;
   }): Promise<CommandResult> {
     if (!validActor(input.actor) || !safeId(input.incidentId) ||
+        !safeId(input.idempotencyKey) ||
         !Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 0 ||
         !reasonValid(input.reason)) return { ok: false, code: 'invalid-command' };
+
+    const requestFingerprint = stableCandidateDigest(JSON.stringify({
+      actorUid: input.actor.uid,
+      incidentId: input.incidentId,
+      expectedVersion: input.expectedVersion,
+      action: input.action,
+      reason: input.reason.trim(),
+      targetStationId: input.targetStationId ?? null,
+      assigneeUid: input.assigneeUid ?? null,
+      severity: input.severity ?? null,
+      severityProvenance: input.severityProvenance ?? null,
+      evidenceReference: input.evidenceReference ?? null,
+    }));
 
     const roleRequirements: Record<typeof input.action, readonly CommandRole[]> = {
       verify: ['dispatcher', 'admin'],
@@ -154,6 +169,23 @@ export class TransactionalOperationalCommands {
     }
 
     return this.store.runTransaction(async (tx) => {
+      const idempotencyPath = `incidentCommandIdempotency/${input.idempotencyKey}`;
+      const existingRequest = await tx.get(idempotencyPath);
+      if (existingRequest) {
+        if (existingRequest.requestFingerprint !== requestFingerprint ||
+            existingRequest.incidentId !== input.incidentId ||
+            existingRequest.actorUid !== input.actor.uid ||
+            !Number.isSafeInteger(existingRequest.resultingVersion)) {
+          return { ok: false, code: 'conflict' } as const;
+        }
+        return {
+          ok: true,
+          id: input.incidentId,
+          version: existingRequest.resultingVersion as number,
+          idempotentReplay: true,
+        } as const;
+      }
+
       const path = `incidents/${input.incidentId}`;
       const current = await tx.get(path);
       if (!current) return { ok: false, code: 'not-found' } as const;
@@ -231,6 +263,13 @@ export class TransactionalOperationalCommands {
         resourceId: input.incidentId, actorUid: input.actor.uid,
         organizationId: current.organizationId, stationId: current.stationId,
         outcome: 'allowed', occurredAt: now, requestId: eventId,
+      });
+      tx.create(idempotencyPath, {
+        requestFingerprint,
+        incidentId: input.incidentId,
+        actorUid: input.actor.uid,
+        resultingVersion,
+        createdAt: now,
       });
       return { ok: true, id: input.incidentId, version: resultingVersion } as const;
     });
