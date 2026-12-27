@@ -31,7 +31,7 @@
 67. **DONE** — Reject unknown requested capabilities. Acceptance: a caller cannot invent a capability name.
 68. **DONE** — Add station-scope widening regression tests. Acceptance: a forged station list cannot authorize another station.
 69. **DONE** — Add malformed capability regression tests. Acceptance: extra fields, duplicates and invalid names deny.
-70. **IN PROGRESS** — Re-run exact-head CI, Functions tests, dependency audit, full-history secret scan, Firestore emulator and browser smoke after adding incident-command idempotency. Acceptance: all required workflows pass on this branch head.
+70. **DONE** — Exact-head CI, Functions tests, dependency audit, full-history secret scan, Firestore emulator and browser smoke passed on code commit `fb4aa0f5543ec306165bb1273aabe014d3d6c9d9`. Acceptance: all required workflows pass on this branch head.
 
 ## C. Data minimization and privacy projections
 
@@ -49,7 +49,7 @@
 79. **IN PROGRESS** — Static review confirms all 13 callable exports configure the shared App Check policy. Hosted enforcement and missing/invalid App Check negative tests remain pending isolated staging.
 80. **DONE** — Citizen-specific authentication now checks ID-token revocation, re-reads the Auth user, rejects disabled/mismatched accounts and anonymous providers without requiring staff-only verified email. Synthetic tests cover these cases; hosted callable verification remains a staging gate.
 81. **DONE** — All 13 callable endpoints now run bounded payload validation before endpoint-specific database access. Limits cover serialized bytes, depth, node count, object keys, array length and string length; synthetic tests cover boundary violations.
-82. **NOT STARTED** — Add per-identity and per-network abuse controls for citizen report intake. Acceptance: documented quotas, throttling and abuse telemetry.
+82. **BLOCKED** — Abuse-control design is drafted, but per-account/network quotas and telemetry must wait for task 85 privacy/retention approval.
 83. **DONE** — Citizen intake, incident commands and dispatch commands now use transactional idempotency receipts, request fingerprints and replay/conflict handling. Synthetic tests cover exact replay, key reuse conflicts and atomic rollback.
 84. **DONE** — Citizen callable fixes source server-side; intake stamps timestamps and provenance on the server; draft parser rejects client-supplied source, ownership, timestamp, severity and routing fields.
 85. **BLOCKED** — Draft abuse-control design is documented; owner/privacy approval is required before selecting pseudonymous keys, quotas, retention or collecting network signals.
@@ -61,17 +61,17 @@
 88. **BLOCKED** — Approve dispatch rejection authority and reason taxonomy.
 89. **BLOCKED** — Approve responder acceptance, en-route, arrival and completion evidence model.
 90. **BLOCKED** — Approve vehicle assignment ownership, availability and conflict policy.
-91. **NOT STARTED** — Implement dispatch creation after tasks 86–87 are signed off.
-92. **NOT STARTED** — Implement dispatch rejection after task 88 is signed off.
-93. **NOT STARTED** — Implement responder lifecycle transitions after task 89 is signed off.
-94. **NOT STARTED** — Implement vehicle assignment after task 90 is signed off.
+91. **BLOCKED** — Dispatch creation depends on signed-off creator/approver separation and canonical creation authority (tasks 86–87).
+92. **BLOCKED** — Dispatch rejection depends on an approved rejection authority and reason taxonomy (task 88).
+93. **BLOCKED** — Responder lifecycle transitions depend on an approved evidence and operational-state model (task 89).
+94. **BLOCKED** — Vehicle assignment depends on approved ownership, availability and conflict rules (task 90).
 95. **BLOCKED** — Obtain emergency-response domain review of the full dispatch lifecycle before any operational use.
 
 ## F. Hosting, integrations and independent assurance
 
 96. **BLOCKED** — Create a separate Firebase staging project. Production project `fire-buddy-f33c5` must not be used for staging writes.
 97. **BLOCKED** — Restore authorized Supabase connector access to project `mfjletoyhxipmqltzpwx`.
-98. **NOT STARTED** — Audit all Supabase Edge Functions after project access is restored.
+98. **BLOCKED** — Supabase Edge Function audit cannot begin until authorized access to project `mfjletoyhxipmqltzpwx` is restored.
 99. **BLOCKED** — Complete an isolated staging E2E suite and backup/restore drill with synthetic data.
 100. **BLOCKED** — Obtain independent security and emergency-response sign-offs before any live activation.
 
