@@ -124,3 +124,17 @@ test('station read rejects malformed scope lists', () => {
     }), false);
   }
 });
+
+
+test('malformed helper arguments fail closed without throwing', () => {
+  assert.deepEqual(authorizeDepartmentCentralIntakeRead(null), {
+    allowed: false, reason: 'identity_mismatch',
+  });
+  assert.equal(authorizeStationIncidentRead(null), false);
+  assert.deepEqual(authorizeDepartmentCentralIntakeRead({
+    authenticatedUid: 'staff-a', membership, incident: null,
+  }), { allowed: false, reason: 'incident_not_unassigned_citizen_sos' });
+  assert.equal(authorizeStationIncidentRead({
+    authenticatedUid: 'staff-a', membership, incident: null, stationIds: ['station-a'],
+  }), false);
+});
