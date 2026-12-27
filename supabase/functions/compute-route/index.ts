@@ -5,6 +5,7 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { authorizeStaff } from '../_shared/firebaseAuth.ts';
 import { EDGE_FUNCTION_POLICIES } from '../_shared/edgeFunctionPolicy.ts';
+import { readProviderJson, classifyProviderException } from '../_shared/providerResilience.ts';
 
 const GATEWAY_URL = 'https://connector-gateway.lovable.dev/google_maps';
 
@@ -78,12 +79,13 @@ Deno.serve(async (req) => {
       }),
     });
 
-    if (!res.ok) {
-      console.error(`Routes API failed [${res.status}]`);
-      return json({ error: 'Routing request failed', status: res.status }, res.status);
+    const provider = await readProviderJson(res);
+    if (!provider.ok) {
+      console.error(`Routes provider failed [${provider.reason}]`);
+      return json({ error: 'Routing provider response unavailable', reason: provider.reason }, provider.httpStatus);
     }
 
-    const data = await res.json();
+    const data = provider.data as Record<string, unknown>;
     const route = data?.routes?.[0];
     if (!route) return json({ error: 'No drivable route found between these coordinates' }, 404);
 
@@ -111,8 +113,8 @@ Deno.serve(async (req) => {
       computedAt: new Date().toISOString(),
     });
   } catch (error) {
-    const errorName = error instanceof Error ? error.name : 'UnknownError';
-    console.error(`compute-route failed [${errorName}]`);
-    return json({ error: 'Routing service is temporarily unavailable' }, 502);
+    const failure = classifyProviderException(error);
+    console.error(`compute-route failed [${failure}]`);
+    return json({ error: 'Routing service is temporarily unavailable', reason: failure }, failure === 'timeout' ? 504 : 502);
   }
 });
