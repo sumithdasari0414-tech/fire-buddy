@@ -41,7 +41,7 @@
 27. **BLOCKED** — Approve the canonical dispatch record creation policy. Required decision: which trusted actor/capability may create a draft, and from which verified incident states.
 28. **BLOCKED** — Approve dispatch capability names and grant authority. No capability-granting service exists; legacy roles must not imply new dispatch authority.
 29. **BLOCKED** — Approve the dispatch supervisor authority model. The current generic dispatcher/admin role model is not sufficient evidence of a production supervisor delegation policy.
-30. **IN PROGRESS** — Define two-person approval separation. Current code prevents the requester from approving; policy must also decide whether the original dispatch creator must be distinct from the requester and approver.
+30. **BLOCKED** — Finalize two-person approval separation. Current code prevents the requester from approving; the accountable dispatch policy owner must decide whether the dispatch creator must also be distinct from requester and approver before this policy can be finalized.
 31. **BLOCKED** — Approve requester identity semantics. The owner must define whether the requester is the dispatch creator, an intake officer, or an authorized dispatcher acting for a station.
 32. **NOT STARTED** — Implement a canonical dispatch creation transaction after policy approval. Acceptance: incident, station, organization and provenance are read server-side and validated atomically.
 33. **NOT STARTED** — Implement an explicit dispatch rejection transition after policy approval. Acceptance: role, reason, expected versions and audit event are enforced.
@@ -102,3 +102,8 @@ Stop and request owner review if any test would touch the production Firebase pr
 - PR #45 adds canonical active Firestore membership validation to five shared-middleware Supabase Edge Functions and includes the source-level audit document.
 - Connected Supabase account lists zero projects; both candidate project lookups return permission denied. No hosted project was modified.
 - PR #46 begins feature completion with a separate information-only citizen portal at `/citizen`; its checks are running.
+
+
+## Policy gate update — 2026-12-27
+
+- Task 30 is BLOCKED pending the accountable dispatch policy owner's decision on whether creator, requester and approver must be three distinct people, or whether creator and requester may be the same person while approver remains independent. The existing code only enforces requester-versus-approver separation; no broader policy is inferred.
