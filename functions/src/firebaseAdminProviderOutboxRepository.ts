@@ -48,7 +48,24 @@ function parseRecord(value: unknown, expectedIdempotencyKey: string): ProviderOu
   } else if (r.leaseOwner !== undefined || r.leaseExpiresAt !== undefined) {
     return null;
   }
-  return Object.freeze({ ...r }) as ProviderOutboxRecord;
+  const parsed: ProviderOutboxRecord = {
+    id: r.id as string,
+    idempotencyKey: r.idempotencyKey as string,
+    requestFingerprint: r.requestFingerprint as string,
+    provider: r.provider as ProviderOutboxRecord['provider'],
+    action: r.action as string,
+    resourceId: r.resourceId as string,
+    state: r.state as ProviderOutboxRecord['state'],
+    attemptCount: r.attemptCount as number,
+    maxAttempts: r.maxAttempts as number,
+    nextAttemptAt: r.nextAttemptAt as number,
+    createdAt: r.createdAt as number,
+    updatedAt: r.updatedAt as number,
+    ...(r.leaseOwner === undefined ? {} : { leaseOwner: r.leaseOwner as string }),
+    ...(r.leaseExpiresAt === undefined ? {} : { leaseExpiresAt: r.leaseExpiresAt as number }),
+    ...(r.lastFailure === undefined ? {} : { lastFailure: r.lastFailure as OutboxFailureClass }),
+  };
+  return Object.freeze(parsed);
 }
 
 /**
