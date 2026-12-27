@@ -30,7 +30,7 @@ import { toDuplicateReviewActor } from './duplicateReviewAuthorization';
 import { writeOperationalLog } from './structuredOperationalLogger';
 import { FirebaseFunctionsStructuredLogSink } from './firebaseFunctionsLogSink';
 import { IncidentIntakeService } from './incidentIntake';
-import { isCitizenSosIntakeEnabled } from './citizenSosFeatureFlag';
+import { isCitizenSosIntakeEnabled, isOperationalCommandsEnabled } from './citizenSosFeatureFlag';
 
 
 
@@ -572,6 +572,9 @@ function commandError(result: { ok: false; code: string }): never {
 export const executeAuthorizedIncidentCommand = onCall(
   { timeoutSeconds: 15, maxInstances: 10, enforceAppCheck: shouldEnforceAppCheck(process.env) },
   async (request) => {
+    if (!isOperationalCommandsEnabled(process.env)) {
+      throw new HttpsError('failed-precondition', 'Operational commands are disabled in this environment.');
+    }
     const data = request.data as Record<string, unknown> | null;
     const allowed = ['action', 'assigneeUid', 'evidenceReference', 'expectedVersion', 'incidentId', 'reason', 'severity', 'severityProvenance', 'targetStationId'];
     if (!data || typeof data !== 'object' || Array.isArray(data) ||
@@ -601,6 +604,9 @@ export const executeAuthorizedIncidentCommand = onCall(
 export const executeAuthorizedDispatchCommand = onCall(
   { timeoutSeconds: 15, maxInstances: 10, enforceAppCheck: shouldEnforceAppCheck(process.env) },
   async (request) => {
+    if (!isOperationalCommandsEnabled(process.env)) {
+      throw new HttpsError('failed-precondition', 'Operational commands are disabled in this environment.');
+    }
     const data = request.data as Record<string, unknown> | null;
     const allowed = ['action', 'dispatchId', 'expectedDispatchVersion', 'expectedIncidentVersion', 'idempotencyKey', 'reason'];
     if (!data || typeof data !== 'object' || Array.isArray(data) ||
