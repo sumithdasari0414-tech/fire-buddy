@@ -67,7 +67,7 @@
 ## E. Operations, provider integrations and assurance
 
 146. **DONE** — Add source/freshness metadata contracts for map, weather and hotspot context.
-147. **IN PROGRESS** — Add provider timeout, quota, malformed-response and stale-data tests for existing adapters.
+147. **DONE** — Add provider timeout, quota, malformed-response and stale-data tests for existing adapters.
 148. **BLOCKED** — Resolve authorized Supabase project access and reconcile the conflicting checked-in/project IDs.
 149. **BLOCKED** — Perform owner-run backup/restore verification and document measured recovery objectives.
 150. **BLOCKED** — Obtain independent application-security and qualified emergency-response sign-offs before live workflows.
@@ -108,3 +108,6 @@
 
 
 - **Tasks 118 and 120 DONE:** Existing station and vehicle single-record DTO parsers enforce field allowlists and bounded labels/status vocabularies; their contract tests cover malformed and privacy-sensitive extra fields. These are item-level contracts only, not paginated directory feeds.
+
+
+- **Task 147 DONE:** Shared provider resilience handling is wired into route-matrix, route computation, nearby emergency services and FIRMS. The Deno type-check and provider resilience tests passed on commit `27409c6666355e1544b39d388efcabbcf06ba0ca`, including quota, timeout, unavailable, malformed JSON and stale/future timestamp cases.
