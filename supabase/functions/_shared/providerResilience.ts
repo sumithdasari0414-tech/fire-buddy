@@ -21,7 +21,7 @@ export async function readProviderJson(response: Response, now = Date.now()): Pr
   if (failure) return { ok: false, reason: failure, httpStatus: response.status };
   try {
     const data: unknown = await response.json();
-    if (!data || typeof data !== 'object' || Array.isArray(data)) {
+    if (!data || typeof data !== 'object') {
       return { ok: false, reason: 'malformed_response', httpStatus: 502 };
     }
     return { ok: true, data, retrievedAt: new Date(now).toISOString() };
