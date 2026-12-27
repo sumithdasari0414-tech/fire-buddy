@@ -1,7 +1,8 @@
 export type IncidentSummarySeverity = 'low' | 'medium' | 'high' | 'critical';
 export type IncidentSummaryStatus =
-  | 'unverified' | 'acknowledged' | 'verified' | 'dispatch_ready'
-  | 'dispatched' | 'en_route' | 'arrived' | 'resolved';
+  | 'unverified' | 'reported' | 'acknowledged' | 'verified' | 'assigned'
+  | 'responders_notified' | 'dispatch_ready' | 'dispatched' | 'en_route'
+  | 'arrived' | 'contained' | 'resolved' | 'closed';
 
 export interface PublicIncidentSummary {
   id: string;
@@ -14,8 +15,9 @@ export interface PublicIncidentSummary {
 
 const SEVERITIES = new Set<IncidentSummarySeverity>(['low', 'medium', 'high', 'critical']);
 const STATUSES = new Set<IncidentSummaryStatus>([
-  'unverified', 'acknowledged', 'verified', 'dispatch_ready',
-  'dispatched', 'en_route', 'arrived', 'resolved',
+  'unverified', 'reported', 'acknowledged', 'verified', 'assigned',
+  'responders_notified', 'dispatch_ready', 'dispatched', 'en_route',
+  'arrived', 'contained', 'resolved', 'closed',
 ]);
 
 function boundedText(value: unknown, max: number): value is string {
