@@ -28,12 +28,12 @@
 
 ## B. Station and vehicle read projections
 
-117. **BLOCKED** — Add bounded station directory pagination from canonical organization scope.
+117. **IN PROGRESS** — Add bounded station directory pagination from canonical organization scope.
 118. **DONE** — Add station DTO parser and privacy allowlist tests.
-119. **BLOCKED** — Add bounded vehicle directory pagination from canonical station scope.
+119. **IN PROGRESS** — Add bounded vehicle directory pagination from canonical station scope.
 120. **DONE** — Add vehicle DTO parser and tests excluding live coordinates, crew and routes.
-121. **BLOCKED** — Add explicit empty/error/stale states for station and vehicle directories.
-122. **BLOCKED** — Add Firestore index and query-contract tests for station/vehicle feeds.
+121. **IN PROGRESS** — Add explicit empty/error/stale states for station and vehicle directories.
+122. **IN PROGRESS** — Add Firestore index and query-contract tests for station/vehicle feeds.
 123. **BLOCKED** — Verify station and vehicle collection ownership/schema against owner-approved staging data.
 124. **BLOCKED** — Verify station/vehicle query behavior in an isolated Firebase staging project.
 125. **BLOCKED** — Obtain operational owner approval for any vehicle availability data shown to dispatch staff.
@@ -121,3 +121,13 @@
 
 
 - **Task 140 DONE (contract scope):** Added runtime-validated owner/incident/consent/media/size authorization and a server-generated storage object descriptor that rejects caller path injection. Tests cover cross-owner denial, missing consent, unsupported media, size limits and unsafe evidence IDs. This is the requested storage contract, not an upload implementation: Firebase Storage rules remain deny-all; no signed URL, object write, malware scan or retention job is enabled. Those controls remain separate release gates under tasks 141 and 131–135.
+
+
+## Directory implementation update — 2026-12-27
+
+- Added a Firebase Admin directory repository with bounded pagination for the proposed canonical station subcollection `organizations/{organizationId}/stations` and tenant/station-scoped root `vehicles` records.
+- Added `listAuthorizedStations` and `listAuthorizedVehicles` callables. Both derive organization, role and station IDs from verified canonical membership; request payloads accept only page size and cursor. Both are disabled by default behind `FIREBUDDY_DIRECTORY_FEEDS_ENABLED=true` and are not deployed.
+- Added server-side cursor-anchor scope checks and minimal DTO projections. Vehicle location, crew and route fields are not returned.
+- Added Firestore composite index definitions and repository tests for organization isolation, station isolation, cursor misuse, malformed ownership, page bounds and privacy minimization.
+- Added a tested reusable directory UI shell with loading, empty, stale and error states. It is not yet wired to an active page or enabled backend.
+- **Schema caveat:** these repository adapters target the proposed ownership model in `docs/FIRESTORE_AUTHORIZATION_AND_OWNERSHIP_MODEL.md`. The actual owner-controlled staging schema has not been inspected. Do not enable the feature flag or deploy until tasks 123–124 verify the collection paths and indexes in isolated staging.
