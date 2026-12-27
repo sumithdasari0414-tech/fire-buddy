@@ -52,7 +52,10 @@ export function authorizeDepartmentCentralIntakeRead(input: {
   incident: DepartmentIntakeIncident;
   requiredCapability?: DepartmentIntakeCapability;
 }): DepartmentIntakeDecision {
-  const membership = input?.membership;
+  if (!input || typeof input !== 'object') {
+    return { allowed: false, reason: 'identity_mismatch' };
+  }
+  const membership = input.membership;
   if (!membership || typeof input.authenticatedUid !== 'string' ||
       membership.uid !== input.authenticatedUid) {
     return { allowed: false, reason: 'identity_mismatch' };
@@ -86,6 +89,14 @@ export function authorizeDepartmentCentralIntakeRead(input: {
     grant.organizationId === membership.organizationId)) {
     return { allowed: false, reason: 'capability_missing' };
   }
+  if (!input.incident || typeof input.incident !== 'object' ||
+      Array.isArray(input.incident) ||
+      (input.incident.organizationId !== null && !validId(input.incident.organizationId)) ||
+      (input.incident.stationId !== null && !validId(input.incident.stationId)) ||
+      typeof input.incident.source !== 'string' ||
+      typeof input.incident.routingStatus !== 'string') {
+    return { allowed: false, reason: 'incident_not_unassigned_citizen_sos' };
+  }
   if (input.incident.organizationId !== membership.organizationId) {
     return { allowed: false, reason: 'incident_not_department_owned' };
   }
@@ -103,7 +114,8 @@ export function authorizeStationIncidentRead(input: {
   incident: DepartmentIntakeIncident;
   stationIds: readonly string[];
 }): boolean {
-  const membership = input?.membership;
+  if (!input || typeof input !== 'object') return false;
+  const membership = input.membership;
   if (!membership || membership.uid !== input.authenticatedUid ||
       membership.status !== 'active' || !validId(membership.uid) ||
       !validId(membership.organizationId) ||
@@ -114,7 +126,8 @@ export function authorizeStationIncidentRead(input: {
         validId(stationId) && membership.stationIds.includes(stationId))) {
     return false;
   }
-  return input.incident.organizationId === membership.organizationId &&
+  return !!input.incident && typeof input.incident === 'object' && !Array.isArray(input.incident) &&
+    input.incident.organizationId === membership.organizationId &&
     typeof input.incident.stationId === 'string' &&
     validId(input.incident.stationId) &&
     membership.stationIds.includes(input.incident.stationId) &&
