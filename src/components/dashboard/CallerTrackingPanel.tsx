@@ -199,7 +199,7 @@ export function CallerTrackingPanel() {
               <AlertTriangle className="w-3 h-3" /> SEVERITY ASSESSMENT
             </h3>
             <div className="flex items-center gap-2 mb-2">
-              <StatusBadge variant={activeCaller.severity as any} pulse={activeCaller.severity === 'critical'}>
+              <StatusBadge variant={activeCaller.severity} pulse={activeCaller.severity === 'critical'}>
                 {activeCaller.severity.toUpperCase()}
               </StatusBadge>
               <span className="text-xs">

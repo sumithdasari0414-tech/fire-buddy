@@ -40,7 +40,7 @@ export function IncidentPanel({ selectedId, onSelect }: {
               >
                 <div className="flex items-start justify-between mb-1.5">
                   <span className="font-mono text-xs font-bold">{inc.id}</span>
-                  <StatusBadge variant={inc.severity as any} pulse={inc.severity === 'critical'}>
+                  <StatusBadge variant={inc.severity} pulse={inc.severity === 'critical'}>
                     {inc.severity}
                   </StatusBadge>
                 </div>
@@ -78,7 +78,7 @@ function IncidentDetail({ incident, onBack }: { incident: Incident; onBack: () =
       <div>
         <div className="flex items-center justify-between mb-2">
           <span className="font-mono text-lg font-bold">{incident.id}</span>
-          <StatusBadge variant={incident.severity as any} pulse={incident.severity === 'critical'}>
+          <StatusBadge variant={incident.severity} pulse={incident.severity === 'critical'}>
             {incident.severity}
           </StatusBadge>
         </div>
