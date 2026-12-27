@@ -47,7 +47,7 @@
 33. **BLOCKED** — Implement an explicit dispatch rejection transition after policy approval. Acceptance: role, reason, expected versions and audit event are enforced.
 34. **BLOCKED** — Implement responder completion/closure semantics after policy approval. Acceptance: field-team evidence and supervisor closure rules are defined and tested.
 35. **BLOCKED** — Implement vehicle assignment only after vehicle ownership and availability policy approval. Acceptance: one active assignment, station match and atomic audit.
-36. **NOT STARTED** — Add an outbox/retry model for any future provider adapter. Acceptance: durable idempotency, bounded retries, dead-letter visibility and no duplicate external action.
+36. **IN PROGRESS** — Add an outbox/retry model for any future provider adapter. Acceptance: durable idempotency, bounded retries, dead-letter visibility and no duplicate external action.
 37. **BLOCKED** — Approve external dispatch-provider integration and operational authority. No provider calls are enabled or implied by this repository work.
 
 ## D. Staff authorization and ownership
@@ -119,3 +119,6 @@ Stop and request owner review if any test would touch the production Firebase pr
 - **Tasks 32–35 and 42 BLOCKED:** Their implementations depend on signed-off dispatch lifecycle and capability policies (tasks 27–31 and 40–41). No role authority or transition semantics are inferred.
 - **Task 43 IN PROGRESS:** A synthetic cross-organization/station role matrix has been added in `src/test/firebaseAuthorizationMatrix.test.ts`; exact-head CI verification is pending.
 - **Task 48 BLOCKED:** Firebase-authenticated Supabase identity bridge work requires the confirmed Supabase project, restored connector access and owner-approved trust boundary. The current connected account has no visible project access.
+
+
+- **Task 36 IN PROGRESS:** Added an inert provider outbox state-machine contract with idempotency collision handling, single-worker leases, bounded retries, retryable/permanent failure classes and dead-letter transitions. Added synthetic tests. A durable Firestore transaction adapter, monitoring/operations workflow and any provider sender are intentionally not implemented or enabled; those require staging and owner approval.
