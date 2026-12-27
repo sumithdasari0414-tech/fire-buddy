@@ -15,7 +15,7 @@
 
 | ID | Task | Status | Evidence |
 |---|---|---|---|
-| 01 | Verify retryable timeout classification | Authored — exact-head CI rerun pending | `reliabilityArchitecture.test.ts` |
+| 01 | Verify retryable timeout classification | Authored — exact-head CI rerun pending | `src/lib/reliabilityArchitecture.test.ts` |
 | 02 | Verify dependency-unavailable retry classification | Authored — exact-head CI rerun pending | `reliabilityArchitecture.test.ts` |
 | 03 | Verify validation/authentication/authorization/conflict/internal failures are not retried | Authored — exact-head CI rerun pending | `reliabilityArchitecture.test.ts` |
 | 04 | Verify exponential retry delay boundaries | Authored — exact-head CI rerun pending | `reliabilityArchitecture.test.ts` |
@@ -37,7 +37,7 @@
 | 15 | Verify failed audit append rolls back related mutation | Authored — exact-head CI rerun pending | `transactionalOperationalCommands.test.ts`; incident and event writes roll back |
 | 16 | Verify missing or ambiguous staff membership denies access | Not started | Authorization transaction test |
 | 17 | Verify cross-organization and cross-station access denial | Not started | Emulator integration tests |
-| 18 | Verify assignment target membership and station constraints | Not started | Emulator negative tests |
+| 18 | Verify assignment target membership and station constraints | Authored — exact-head CI rerun pending | Emulator negative tests |
 | 19 | Define reconciliation record schema and provenance requirements | Design complete | Recovery architecture decision record required |
 | 20 | Define bounded retry, dead-letter and manual-review behavior | Design complete | Retry ceilings, idempotency and operator ownership must be specified before worker implementation |
 
@@ -97,3 +97,12 @@
 ## Non-operational boundary
 
 FireBuddy remains a non-operational demo. No production deployment, feature-flag activation, live fire-risk prediction, SOS, dispatch, responder mobilization, evacuation, or emergency notification is enabled or authorized by this work. Owner-controlled tasks remain blocked until the authorized owner completes and records them. A green CI run does not prove a provider-side control or restore exercise.
+
+
+## Repository verification update — 2026-12-27
+
+- Reliability policy tests 01–10 are present in `src/lib/reliabilityArchitecture.test.ts` and passed on the current branch's exact-head CI.
+- Transactional replay and rollback tests 12–15 passed on PR #44 exact head `85bc52a5ea8747bd73d4e792387f3d021189b555`.
+- Missing/ambiguous membership denial (16) and cross-organization/station denial (17) are covered by `firebaseStaffMembershipResolver.test.ts` and `firebaseOperationalAuthorization.test.ts`; current branch CI passed.
+- Assignment target membership/station constraints (18) now have synthetic tests in `functions/test/transactionalOperationalCommands.test.cjs`; exact-head CI is pending.
+- Tasks 21–50 remain owner action, staging execution, independent review or not-started recovery/monitoring work. Source-control tests cannot create provider backups, configure hosted alerting, or measure RPO/RTO.
