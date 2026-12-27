@@ -499,7 +499,7 @@ export class TransactionalOperationalCommands {
       });
       tx.create(idempotencyPath, {
         dispatchId: input.dispatchId, action: input.action,
-        requestFingerprint: dispatchRequestFingerprint({ ...input, actorUid: input.actor.uid }),
+        requestFingerprint,
         resultingVersion, actorUid: input.actor.uid, createdAt: now,
       });
       tx.create(`auditLogs/${eventId}`, {
