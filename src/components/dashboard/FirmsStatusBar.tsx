@@ -2,11 +2,9 @@
 // sync, how many detections came back, and any provider warnings/errors.
 import { Satellite, RefreshCw, AlertTriangle } from 'lucide-react';
 import { useFirmsIngestion } from '@/hooks/useFirmsIngestion';
-import { useStationAssignment } from '@/hooks/useStationAssignment';
 
 export function FirmsStatusBar() {
   const { syncing, error, warnings, lastSyncAt, detected, created, sync } = useFirmsIngestion();
-  useStationAssignment(); // nearest-station alerts follow the live incident feed
 
   return (
     <div className="flex items-center justify-between gap-3 px-4 py-1.5 border-b border-border bg-secondary/20">
