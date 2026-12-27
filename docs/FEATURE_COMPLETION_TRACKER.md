@@ -148,3 +148,12 @@ No feature is considered operational merely because its panel renders or its rep
 - Component tests cover default-deny selections and local interaction.
 - Evidence upload policy now includes runtime input validation and a server-generated storage-object descriptor; caller-controlled filenames and paths are rejected.
 - Evidence remains disabled at the Storage boundary: no signed URL, object write, content scanning, retention or deletion job is enabled pending owner/privacy/security approval.
+
+
+## Station and vehicle directory implementation — 2026-12-27
+
+- Added server-side paginated directory repository and staff callables for stations and vehicles using the proposed canonical organization/station ownership model.
+- Callables are disabled by default behind `FIREBUDDY_DIRECTORY_FEEDS_ENABLED`; they accept only pagination controls and derive all tenant/station scope from canonical staff membership.
+- Added cursor authorization, DTO minimization, composite index definitions and repository tests.
+- Added a reusable tested UI state shell for loading, empty, stale and unavailable directory states.
+- Staging schema verification is still required before enabling these feeds. No directory endpoint is deployed or enabled.
