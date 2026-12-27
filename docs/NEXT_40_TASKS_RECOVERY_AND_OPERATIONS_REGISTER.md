@@ -86,3 +86,13 @@
 ## Exit rule
 
 A task moves to complete only when its listed evidence is attached to the relevant change record or test run and reviewed. Owner-controlled tasks remain blocked until the authorized owner performs and records them. A green CI run cannot substitute for a provider-side backup/restore or alert-delivery exercise.
+
+
+## Repository evidence update — 2026-12-27
+
+- Task 33 is DESIGN COMPLETE: see `docs/PROVIDER_DATA_RECONCILIATION_MATRIX.md` for source-of-truth, provenance, freshness, failure-state and no-automatic-authority rules.
+- Task 34 is DESIGN COMPLETE: bounded retry, idempotency, dead-letter and manual-review requirements are defined in the reliability register and architecture docs; no worker or external sender is enabled.
+- Task 35 is VERIFIED at repository-test scope: stale, missing, malformed, future-dated and out-of-order observation checks exist in the reliability and provider-resilience test suites.
+- Task 37 is VERIFIED at repository-test scope: server audit event construction, privacy-minimized structured logging and transactional audit rollback tests are present.
+- Task 38 is DESIGN COMPLETE: see `docs/ACCESSIBILITY_AND_DEVICE_QA_PLAN.md`. This does not replace independent assistive-technology or real-device testing.
+- Tasks 14–16, 19–24, 26, 28–29, 31, 36 and 40 are OWNER ACTION REQUIRED because their acceptance requires deployed-project inventory, staging restore, provider configuration, timed exercises or signed release decisions. Repository-only work cannot supply those artifacts.
