@@ -28,12 +28,12 @@
 
 ## B. Station and vehicle read projections
 
-117. **NOT STARTED** — Add bounded station directory pagination from canonical organization scope.
+117. **BLOCKED** — Add bounded station directory pagination from canonical organization scope.
 118. **DONE** — Add station DTO parser and privacy allowlist tests.
-119. **NOT STARTED** — Add bounded vehicle directory pagination from canonical station scope.
+119. **BLOCKED** — Add bounded vehicle directory pagination from canonical station scope.
 120. **DONE** — Add vehicle DTO parser and tests excluding live coordinates, crew and routes.
-121. **NOT STARTED** — Add explicit empty/error/stale states for station and vehicle directories.
-122. **NOT STARTED** — Add Firestore index and query-contract tests for station/vehicle feeds.
+121. **BLOCKED** — Add explicit empty/error/stale states for station and vehicle directories.
+122. **BLOCKED** — Add Firestore index and query-contract tests for station/vehicle feeds.
 123. **BLOCKED** — Verify station and vehicle collection ownership/schema against owner-approved staging data.
 124. **BLOCKED** — Verify station/vehicle query behavior in an isolated Firebase staging project.
 125. **BLOCKED** — Obtain operational owner approval for any vehicle availability data shown to dispatch staff.
