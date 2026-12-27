@@ -130,3 +130,10 @@ No feature is considered operational merely because its panel renders or its rep
 - Added prevention-case provenance/audit contracts and building-observation registry validation contracts. These remain domain contracts, not hosted persistence or a verified building registry.
 - Added external context provenance/freshness contracts for map, weather and hotspot source metadata. Existing provider adapters are not yet wired to those contracts.
 - Station/vehicle directories remain blocked from full paginated implementation until owner-approved Firestore collection schema and tenant ownership fields are confirmed; existing client listeners are not considered authoritative operational feeds.
+
+
+## Provider resilience and evidence-policy progress — 2026-12-27
+
+- Routing, nearby-services and FIRMS adapters now share explicit provider failure classification for quota, timeout, unavailable and malformed responses; FIRMS detections carry a freshness classification relative to the requested lookback window.
+- Added a Deno test suite for provider HTTP failure classes, malformed JSON, and fresh/stale/future/unknown timestamps. Exact-head workflow verification is pending.
+- Added a server-side citizen evidence-upload policy contract with owner binding, explicit consent, media-type allowlist and 10 MiB maximum. This is not a Storage upload endpoint and does not create signed URLs or store evidence.
