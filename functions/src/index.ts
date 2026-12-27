@@ -20,6 +20,7 @@ import { toPublicIncidentSources } from './incidentSources';
 import { FirebaseAdminIncidentSourceRepository } from './firebaseAdminIncidentSourceRepository';
 import { FirebaseAdminIncidentFeedRepository } from './firebaseAdminIncidentFeedRepository';
 import { FirebaseAdminDirectoryRepository } from './firebaseAdminDirectoryRepository';
+import { areDirectoryFeedsEnabled } from './directoryFeedFeatureFlag';
 import { resolveAuthenticatedStaffContext } from './staffContext';
 import { toPublicActiveStaffContext } from './staffContextResponse';
 import { parseCallableResourceId } from './callableInput';
@@ -673,7 +674,7 @@ export const executeAuthorizedDispatchCommand = onCall(
 
 const incidentFeed = new FirebaseAdminIncidentFeedRepository(getFirestore(app));
 const directoryRepository = new FirebaseAdminDirectoryRepository(getFirestore(app));
-const directoryFeedsEnabled = process.env.FIREBUDDY_DIRECTORY_FEEDS_ENABLED === 'true';
+const directoryFeedsEnabled = areDirectoryFeedsEnabled(process.env);
 
 /**
  * Bounded, read-only incident feed. Scope comes only from the verified token
