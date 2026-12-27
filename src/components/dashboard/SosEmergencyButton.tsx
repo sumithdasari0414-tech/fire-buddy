@@ -6,28 +6,12 @@ import { Siren, ShieldAlert, CheckCircle2, XCircle, AlertTriangle, Clock } from 
 import { toast } from 'sonner';
 
 /**
- * SOS Emergency Button + Confirmation Flow
- * -----------------------------------------
- * Frontend-only implementation (React state). No backend/Supabase yet.
- *
- * FLOW:
- *  1. Press SOS button -> opens confirmation dialog with 10s countdown.
- *  2. "CONFIRM SOS" before 0  -> status CONFIRMED, simulates alert sent.
- *  3. "CANCEL"               -> resets, no alert.
- *  4. Countdown hits 0         -> FALSE ALARM, no alert.
- *
- * SAFETY:
- *  - Single timer enforced via intervalRef + guard state.
- *  - Repeated SOS clicks ignored while dialog is open.
- *  - Timer cleared on confirm, cancel, timeout, and unmount.
- *
- * BACKEND INTEGRATION POINTS (marked with // BACKEND below):
- *  - On confirm: insert into sos_alerts table / call edge function.
- *  - On confirm: push realtime notification to responder dashboards.
- *  - Optionally capture geolocation here before sending.
+ * SOS demonstration button. This component is frontend-only and sends no request.
+ * Confirmation, countdown, and cancellation are local UI behavior only.
+ * It must never imply that responders were contacted or that help was dispatched.
  */
 
-type SosStatus = 'idle' | 'counting' | 'confirmed' | 'cancelled' | 'false_alarm';
+type SosStatus = 'idle' | 'counting' | 'confirmed' | 'cancelled' | 'demo_expired';
 
 const COUNTDOWN_FROM = 10;
 const WARNING_THRESHOLD = 3; // seconds remaining that switch to warning styling
@@ -65,12 +49,12 @@ export function SosEmergencyButton() {
     intervalRef.current = setInterval(() => {
       setCountdown((prev) => {
         if (prev <= 1) {
-          // Timer reached zero -> FALSE ALARM, no alert triggered.
+          // Timer reached zero. This local demo sends no request.
           clearTimer();
-          setStatus('false_alarm');
+          setStatus('demo_expired');
           setDialogOpen(false);
-          toast.warning('SOS cancelled because it was not confirmed within 10 seconds.', {
-            description: 'Marked as FALSE ALARM. No emergency response triggered.',
+          toast.info('SOS demo expired. No request was sent.', {
+            description: 'This prototype does not contact responders or emergency services.',
           });
           // Auto-reset shortly after so the button is usable again.
           window.setTimeout(() => {
@@ -92,24 +76,14 @@ export function SosEmergencyButton() {
     startCountdown();
   }, [dialogOpen, status, startCountdown]);
 
-  // CONFIRM SOS — pressed before the countdown reaches 0.
+  // CONFIRM DEMO — pressed before the countdown reaches 0.
   const handleConfirm = useCallback(() => {
     clearTimer();
     setStatus('confirmed');
     setDialogOpen(false);
-    toast.success('SOS Confirmed. Emergency alert activated.', {
-      description: 'Simulated alert dispatched to nearest responders.',
+    toast.info('SOS demo confirmed. No request was sent.', {
+      description: 'This prototype does not contact emergency services or responders. For a real emergency, contact your local emergency service directly.',
     });
-
-    // // BACKEND: Insert SOS alert into the database, e.g.
-    // // await supabase.from('sos_alerts').insert({
-    // //   emergency_type: 'fire',
-    // //   status: 'active',
-    // //   latitude, longitude, address, city,
-    // //   created_at: new Date().toISOString(),
-    // // });
-    // // BACKEND: Trigger realtime broadcast to responder dashboards.
-    // // BACKEND: Optionally fire an edge function for auto-call / SMS / radio.
 
     // Reset to idle so the user can trigger SOS again later.
     window.setTimeout(() => {
@@ -123,8 +97,8 @@ export function SosEmergencyButton() {
     clearTimer();
     setStatus('cancelled');
     setDialogOpen(false);
-    toast.info('SOS request cancelled.', {
-      description: 'No emergency alert was triggered.',
+    toast.info('SOS demo closed. No request was sent.', {
+      description: 'No emergency service or responder was contacted.',
     });
     // Reset to idle so the user can trigger SOS again.
     window.setTimeout(() => {
@@ -148,14 +122,14 @@ export function SosEmergencyButton() {
         disabled={dialogOpen || status === 'counting' || status === 'confirmed'}
         whileTap={{ scale: 0.96 }}
         className="relative flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground font-bold text-sm shadow-lg glow-red disabled:opacity-60 disabled:cursor-not-allowed"
-        aria-label="Activate SOS emergency alert"
+        aria-label="Open SOS demonstration confirmation. No emergency request will be sent."
       >
         <span className="relative flex h-2.5 w-2.5">
           <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-white opacity-75" />
           <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-white" />
         </span>
         <Siren className="w-4 h-4" />
-        SOS
+        SOS DEMO
       </motion.button>
 
       {/* Confirmation dialog with 10s countdown */}
@@ -169,16 +143,13 @@ export function SosEmergencyButton() {
         <DialogContent className="max-w-md border-primary/40 bg-card">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2 text-primary">
-              <ShieldAlert className="w-5 h-5" /> SOS Emergency Confirmation
+              <ShieldAlert className="w-5 h-5" /> SOS Demo Confirmation
             </DialogTitle>
           </DialogHeader>
 
           <div className="flex flex-col items-center text-center space-y-4 py-2">
             <p className="text-sm text-foreground">
-              Are you experiencing an emergency?{' '}
-              <span className="font-semibold text-primary">
-                Confirm within 10 seconds to activate the SOS alert.
-              </span>
+              This is a demonstration only. Confirming will not send an SOS request or contact responders. If this is a real emergency, contact your local emergency service directly.
             </p>
 
             {/* Large countdown display */}
@@ -214,7 +185,7 @@ export function SosEmergencyButton() {
                   className="flex items-center gap-2 text-xs font-medium text-warning bg-warning/10 border border-warning/30 rounded-md px-3 py-1.5"
                 >
                   <AlertTriangle className="w-3.5 h-3.5" />
-                  Hurry — alert will be cancelled as a false alarm at zero.
+                  Demo countdown ends at zero. No emergency request is sent.
                 </motion.div>
               )}
             </AnimatePresence>
@@ -226,7 +197,7 @@ export function SosEmergencyButton() {
               onClick={handleConfirm}
               className="bg-success hover:bg-success/90 text-success-foreground font-bold"
             >
-              <CheckCircle2 className="w-4 h-4 mr-1.5" /> CONFIRM SOS
+              <CheckCircle2 className="w-4 h-4 mr-1.5" /> CONFIRM DEMO
             </Button>
             <Button
               onClick={handleCancel}
