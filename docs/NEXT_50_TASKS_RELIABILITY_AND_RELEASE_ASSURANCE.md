@@ -37,7 +37,7 @@
 | 15 | Verify failed audit append rolls back related mutation | Verified — exact-head CI passed | `transactionalOperationalCommands.test.ts`; incident and event writes roll back |
 | 16 | Verify missing or ambiguous staff membership denies access | Verified — exact-head CI passed | Authorization transaction test |
 | 17 | Verify cross-organization and cross-station access denial | Verified — exact-head CI passed | Emulator integration tests |
-| 18 | Verify assignment target membership and station constraints | Authored — exact-head CI rerun pending | Emulator negative tests |
+| 18 | Verify assignment target membership and station constraints | Verified — exact-head CI passed | Emulator negative tests |
 | 19 | Define reconciliation record schema and provenance requirements | Design complete | Recovery architecture decision record required |
 | 20 | Define bounded retry, dead-letter and manual-review behavior | Design complete | Retry ceilings, idempotency and operator ownership must be specified before worker implementation |
 
