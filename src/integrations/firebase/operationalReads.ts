@@ -87,7 +87,7 @@ function validatePage<T>(value: unknown): OperationalReadPage<T> {
       !(page.nextCursor === null || typeof page.nextCursor === 'string')) {
     throw new OperationalReadClientError('invalid_response');
   }
-  if (page.nextCursor !== null && !SAFE_CURSOR.test(page.nextCursor)) {
+  if (typeof page.nextCursor === 'string' && !SAFE_CURSOR.test(page.nextCursor)) {
     throw new OperationalReadClientError('invalid_response');
   }
   return page as unknown as OperationalReadPage<T>;
