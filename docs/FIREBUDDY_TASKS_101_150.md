@@ -111,3 +111,6 @@
 
 
 - **Task 147 DONE:** Shared provider resilience handling is wired into route-matrix, route computation, nearby emergency services and FIRMS. The Deno type-check and provider resilience tests passed on commit `27409c6666355e1544b39d388efcabbcf06ba0ca`, including quota, timeout, unavailable, malformed JSON and stale/future timestamp cases.
+
+
+- Tasks **117, 119, 121 and 122** are now explicitly **BLOCKED** rather than unstarted: a secure station/vehicle directory query and matching indexes cannot be safely specified until the owner confirms the collection ownership fields, station document identity model and approved staging schema. Existing client listeners are not an acceptable substitute for tenant-scoped server reads.
