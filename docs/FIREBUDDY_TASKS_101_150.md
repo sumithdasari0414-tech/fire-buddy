@@ -42,8 +42,8 @@
 
 126. **NOT STARTED** — Add citizen SOS callable response parser and client contract tests.
 127. **NOT STARTED** — Add explicit consent UX for location precision and evidence attachments.
-128. **NOT STARTED** — Add citizen status lookup contract bound to authenticated citizen ownership.
-129. **NOT STARTED** — Add negative tests for cross-citizen incident status access.
+128. **DONE** — Add citizen status lookup contract bound to authenticated citizen ownership.
+129. **DONE** — Add negative tests for cross-citizen incident status access.
 130. **BLOCKED** — Approve citizen identity, consent, abuse-control, privacy and retention policy before enabling intake.
 131. **BLOCKED** — Create a separate Firebase staging project under owner control; production project `fire-buddy-f33c5` is not a staging target.
 132. **BLOCKED** — Run citizen intake and status E2E tests against synthetic staging identities and records.
@@ -79,3 +79,12 @@
 - No real SOS, dispatch, responder notification, caller tracking or provider action is activated.
 - AI remains advisory; it cannot assign jurisdiction, authorize dispatch or issue site-specific evacuation instructions.
 - Any task requiring owner policy, hosted staging, provider credentials or independent human review remains BLOCKED until evidence is supplied.
+
+
+## Verification update — 2026-12-27
+
+- Tasks **101–112** are implemented in this branch: Firebase Admin paginated incident feed, canonical organization/station scoping, unassigned-record exclusion, cursor validation, privacy-minimized DTO, indexes, browser response contract, authenticated callable client and dedicated feed hook.
+- Tasks **128–129** are implemented: citizen incident status is available only to the authenticated owner of a `citizen_sos` record; absent and non-owned IDs return the same not-found response. Synthetic ownership tests cover cross-citizen denial.
+- Exact-head commit `c786548a9543b649685c92dfb9af96861021fb9d` passed CI (including Functions build/tests, TypeScript build/typecheck, trusted backend typecheck, ESLint, unit tests and bundle budget), dependency audit, full-history secret scan, Firestore rules emulator tests and browser smoke tests.
+- These are repository and emulator results only. No hosted Firebase project, production indexes, rules or functions were deployed. No live SOS or dispatch workflow was enabled.
+- Tasks 113–127 and 130–150 remain NOT STARTED or BLOCKED as individually labelled; do not treat this batch as fully complete or production-ready.
