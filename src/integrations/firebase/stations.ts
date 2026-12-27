@@ -6,12 +6,8 @@ import {
   GeoPoint,
   Timestamp,
   collection,
-  doc,
-  getDoc,
   onSnapshot,
   query,
-  serverTimestamp,
-  setDoc,
 } from 'firebase/firestore';
 import { db, isFirebaseConfigured } from './client';
 
@@ -128,8 +124,11 @@ export function nearestAvailableStation(
 }
 
 /**
- * Create a realtime alert/assignment for a station. Deterministic id keeps one
- * alert per incident+station. No vehicle is dispatched automatically.
+ * Browser-side station alert creation is disabled.
+ *
+ * Recommendations must not create alerts, assign incidents, or claim that a
+ * station has been notified. Use a trusted server-side workflow only after
+ * identity, role, scope, and routing policy have been approved.
  */
 export async function createStationAlert(params: {
   incidentId: string;
@@ -138,22 +137,8 @@ export async function createStationAlert(params: {
   severity: string;
   locationName?: string;
 }): Promise<void> {
-  if (!isFirebaseConfigured) throw new Error('Firebase is not configured');
-  const id = `${params.incidentId}__${params.station.id}`;
-  const ref = doc(db, 'alerts', id);
-  const existing = await getDoc(ref);
-  if (existing.exists()) return;
-  await setDoc(ref, {
-    'incident id': params.incidentId,
-    'station id': params.station.id,
-    'station name': params.station.name,
-    location: new GeoPoint(params.location.lat, params.location.lng),
-    'location name': params.locationName ?? `${params.location.lat.toFixed(4)}, ${params.location.lng.toFixed(4)}`,
-    severity: params.severity,
-    status: 'notified',
-    acknowledged: false,
-    'created at': serverTimestamp(),
-  });
+  void params;
+  throw new Error('Browser-side station alert creation is disabled; use an authorized server-side workflow.');
 }
 
 export function mapAlert(id: string, data: Record<string, unknown>): StationAlert {
