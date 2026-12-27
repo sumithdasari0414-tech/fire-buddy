@@ -5,6 +5,7 @@ const { TransactionalOperationalCommands } = require('../lib/transactionalOperat
 class InMemoryTransactionRunner {
   constructor(documents = []) {
     this.documents = new Map(documents.map(([path, value]) => [path, structuredClone(value)]));
+    this.memberships = [];
     this.failPath = null;
   }
 
@@ -12,7 +13,9 @@ class InMemoryTransactionRunner {
     const working = new Map([...this.documents].map(([path, value]) => [path, structuredClone(value)]));
     const tx = {
       get: async (path) => working.has(path) ? structuredClone(working.get(path)) : null,
-      findStaffMembershipsByUid: async () => [],
+      findStaffMembershipsByUid: async (uid) => this.memberships
+        .filter((document) => document.data?.uid === uid)
+        .map((document) => structuredClone(document)),
       create: (path, value) => {
         if (this.failPath === path) throw new Error('synthetic transaction write failure');
         if (working.has(path)) throw new Error('document-already-exists');
@@ -468,4 +471,68 @@ test('audit records are append-only at the transaction boundary: duplicate event
   assert.equal(store.documents.get('dispatches/dispatch-a').status, 'draft');
   assert.equal(store.documents.has('dispatchEvents/event-001'), false);
   assert.equal(store.documents.has('dispatchIdempotency/dispatch-request-key-001'), false);
+});
+
+
+test('assignment requires an active canonical responder membership at the target station', async () => {
+  const store = seed();
+  store.documents.set('stations/station-a', { organizationId: 'department-a' });
+  store.memberships = [{
+    path: 'organizations/department-a/staff/responder-a',
+    data: {
+      uid: 'responder-a', organizationId: 'department-a',
+      role: 'responder', status: 'active', stationIds: ['station-a'],
+    },
+  }];
+  const result = await createService(store).executeIncidentCommand({
+    actor: actorA, incidentId: 'incident-a', expectedVersion: 1,
+    idempotencyKey: 'assign-valid-responder', action: 'assign',
+    reason: 'Assign to verified station member', targetStationId: 'station-a',
+    assigneeUid: 'responder-a',
+  });
+  assert.deepEqual(result, { ok: true, id: 'incident-a', version: 2 });
+  assert.equal(store.documents.get('incidents/incident-a').assignedToUid, 'responder-a');
+});
+
+test('assignment denies missing, ambiguous, inactive, wrong-station and unauthorized assignee memberships', async () => {
+  const invalidMembershipSets = [
+    [],
+    [
+      { path: 'organizations/department-a/staff/responder-a', data: { uid: 'responder-a', organizationId: 'department-a', role: 'responder', status: 'active', stationIds: ['station-a'] } },
+      { path: 'organizations/department-b/staff/responder-a', data: { uid: 'responder-a', organizationId: 'department-b', role: 'responder', status: 'active', stationIds: ['station-a'] } },
+    ],
+    [{ path: 'organizations/department-a/staff/responder-a', data: { uid: 'responder-a', organizationId: 'department-a', role: 'responder', status: 'suspended', stationIds: ['station-a'] } }],
+    [{ path: 'organizations/department-a/staff/responder-a', data: { uid: 'responder-a', organizationId: 'department-a', role: 'responder', status: 'active', stationIds: ['station-b'] } }],
+    [{ path: 'organizations/department-a/staff/responder-a', data: { uid: 'responder-a', organizationId: 'department-a', role: 'viewer', status: 'active', stationIds: ['station-a'] } }],
+    [{ path: 'organizations/department-b/staff/responder-a', data: { uid: 'responder-a', organizationId: 'department-a', role: 'responder', status: 'active', stationIds: ['station-a'] } }],
+  ];
+  for (const memberships of invalidMembershipSets) {
+    const store = seed();
+    store.documents.set('stations/station-a', { organizationId: 'department-a' });
+    store.memberships = memberships;
+    const result = await createService(store).executeIncidentCommand({
+      actor: actorA, incidentId: 'incident-a', expectedVersion: 1,
+      idempotencyKey: `assign-denied-${invalidMembershipSets.indexOf(memberships)}`,
+      action: 'assign', reason: 'Attempt assignment to invalid member',
+      targetStationId: 'station-a', assigneeUid: 'responder-a',
+    });
+    assert.deepEqual(result, { ok: false, code: 'permission-denied' });
+    assert.equal(store.documents.get('incidents/incident-a').assignedToUid, undefined);
+  }
+});
+
+test('assignment denies a target station owned by another organization', async () => {
+  const store = seed();
+  store.documents.set('stations/station-b', { organizationId: 'department-b' });
+  store.memberships = [{
+    path: 'organizations/department-b/staff/responder-b',
+    data: { uid: 'responder-b', organizationId: 'department-b', role: 'responder', status: 'active', stationIds: ['station-b'] },
+  }];
+  const result = await createService(store).executeIncidentCommand({
+    actor: { ...actorA, role: 'admin', stationIds: [] }, incidentId: 'incident-a',
+    expectedVersion: 1, idempotencyKey: 'assign-cross-tenant-station',
+    action: 'assign', reason: 'Attempt cross organization station assignment',
+    targetStationId: 'station-b', assigneeUid: 'responder-b',
+  });
+  assert.deepEqual(result, { ok: false, code: 'permission-denied' });
 });
