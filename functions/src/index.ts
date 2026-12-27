@@ -32,8 +32,16 @@ import { FirebaseFunctionsStructuredLogSink } from './firebaseFunctionsLogSink';
 import { IncidentIntakeService } from './incidentIntake';
 import { isCitizenSosIntakeEnabled, isOperationalCommandsEnabled } from './citizenSosFeatureFlag';
 import { authenticateFirebaseCitizenRequest, CitizenAuthenticationError } from './citizenAuthentication';
+import { isBoundedCallablePayload } from './callablePayload';
 
 
+
+
+function requireBoundedCallablePayload(data: unknown): void {
+  if (!isBoundedCallablePayload(data)) {
+    throw new HttpsError('invalid-argument', 'Request payload exceeds the accepted limits.');
+  }
+}
 
 const app = getApps()[0] ?? initializeApp();
 const auth = new FirebaseAdminStaffAuthAdapter(getAuth(app));
@@ -54,6 +62,7 @@ export const getMyStaffContext = onCall(
     enforceAppCheck: shouldEnforceAppCheck(process.env),
   },
   async (request) => {
+    requireBoundedCallablePayload(request.data);
     const authorizationHeader = request.rawRequest.headers.authorization;
     try {
       // Authenticate before performing any membership lookup. The helper
@@ -111,6 +120,7 @@ export const getAuthorizedIncidentSummary = onCall(
     enforceAppCheck: shouldEnforceAppCheck(process.env),
   },
   async (request) => {
+    requireBoundedCallablePayload(request.data);
     const incidentId = parseCallableResourceId(request.data, 'incidentId');
     if (!incidentId) {
       throw new HttpsError('invalid-argument', 'A valid incident ID is required.');
@@ -143,6 +153,7 @@ export const getAuthorizedStationSummary = onCall(
     enforceAppCheck: shouldEnforceAppCheck(process.env),
   },
   async (request) => {
+    requireBoundedCallablePayload(request.data);
     const stationId = parseCallableResourceId(request.data, 'stationId');
     if (!stationId) {
       throw new HttpsError('invalid-argument', 'A valid station ID is required.');
@@ -175,6 +186,7 @@ export const getAuthorizedVehicleSummary = onCall(
     enforceAppCheck: shouldEnforceAppCheck(process.env),
   },
   async (request) => {
+    requireBoundedCallablePayload(request.data);
     const vehicleId = parseCallableResourceId(request.data, 'vehicleId');
     if (!vehicleId) {
       throw new HttpsError('invalid-argument', 'A valid vehicle ID is required.');
@@ -207,6 +219,7 @@ export const getAuthorizedAlertSummary = onCall(
     enforceAppCheck: shouldEnforceAppCheck(process.env),
   },
   async (request) => {
+    requireBoundedCallablePayload(request.data);
     const alertId = parseCallableResourceId(request.data, 'alertId');
     if (!alertId) {
       throw new HttpsError('invalid-argument', 'A valid alert ID is required.');
@@ -239,6 +252,7 @@ export const getAuthorizedDispatchSummary = onCall(
     enforceAppCheck: shouldEnforceAppCheck(process.env),
   },
   async (request) => {
+    requireBoundedCallablePayload(request.data);
     const dispatchId = parseCallableResourceId(request.data, 'dispatchId');
     if (!dispatchId) {
       throw new HttpsError('invalid-argument', 'A valid dispatch ID is required.');
@@ -270,6 +284,7 @@ export const getAuthorizedIncidentSources = onCall(
     enforceAppCheck: shouldEnforceAppCheck(process.env),
   },
   async (request) => {
+    requireBoundedCallablePayload(request.data);
     const incidentId = parseCallableResourceId(request.data, 'incidentId');
     if (!incidentId) {
       throw new HttpsError('invalid-argument', 'A valid incident ID is required.');
@@ -379,6 +394,7 @@ export const listPendingDuplicateCandidates = onCall(
     enforceAppCheck: shouldEnforceAppCheck(process.env),
   },
   async (request) => {
+    requireBoundedCallablePayload(request.data);
     const startedAt = Date.now();
     requireDuplicateReviewEnabled('queue.list');
     const actor = await requireDuplicateReviewActor(request.rawRequest.headers.authorization);
@@ -406,6 +422,7 @@ export const createDuplicateCandidate = onCall(
     enforceAppCheck: shouldEnforceAppCheck(process.env),
   },
   async (request) => {
+    requireBoundedCallablePayload(request.data);
     const startedAt = Date.now();
     requireDuplicateReviewEnabled('candidate.create');
     const data = request.data as Record<string, unknown> | null;
@@ -441,6 +458,7 @@ export const reviewDuplicateCandidate = onCall(
     enforceAppCheck: shouldEnforceAppCheck(process.env),
   },
   async (request) => {
+    requireBoundedCallablePayload(request.data);
     const startedAt = Date.now();
     requireDuplicateReviewEnabled('candidate.review');
     const data = request.data as Record<string, unknown> | null;
@@ -489,6 +507,7 @@ export const submitCitizenSos = onCall(
     enforceAppCheck: shouldEnforceAppCheck(process.env),
   },
   async (request) => {
+    requireBoundedCallablePayload(request.data);
     // Fail closed in every environment unless the owner explicitly enables
     // citizen intake after staging and policy review. This prevents an
     // accidental deployment from accepting live SOS reports by default.
@@ -582,6 +601,7 @@ function commandError(result: { ok: false; code: string }): never {
 export const executeAuthorizedIncidentCommand = onCall(
   { timeoutSeconds: 15, maxInstances: 10, enforceAppCheck: shouldEnforceAppCheck(process.env) },
   async (request) => {
+    requireBoundedCallablePayload(request.data);
     if (!isOperationalCommandsEnabled(process.env)) {
       throw new HttpsError('failed-precondition', 'Operational commands are disabled in this environment.');
     }
@@ -614,6 +634,7 @@ export const executeAuthorizedIncidentCommand = onCall(
 export const executeAuthorizedDispatchCommand = onCall(
   { timeoutSeconds: 15, maxInstances: 10, enforceAppCheck: shouldEnforceAppCheck(process.env) },
   async (request) => {
+    requireBoundedCallablePayload(request.data);
     if (!isOperationalCommandsEnabled(process.env)) {
       throw new HttpsError('failed-precondition', 'Operational commands are disabled in this environment.');
     }
