@@ -25,7 +25,7 @@ The policy returns true except when `FUNCTIONS_EMULATOR === 'true'`. This is sou
 | `listPendingDuplicateCandidates` | Read scoped duplicate-review queue | Default-off gate; verified staff context; dispatcher/admin role and scoped repository | `FIREBUDDY_DUPLICATE_REVIEW_ENABLED` |
 | `createDuplicateCandidate` | Create advisory duplicate candidate | Default-off gate; verified staff context; dispatcher/admin role; transaction policy | `FIREBUDDY_DUPLICATE_REVIEW_ENABLED` |
 | `reviewDuplicateCandidate` | Record human duplicate review | Default-off gate; verified staff context; dispatcher/admin role; transaction policy | `FIREBUDDY_DUPLICATE_REVIEW_ENABLED` |
-| `submitCitizenSos` | Persist citizen report only | Currently checks callable auth UID and rejects anonymous provider; does not call the shared revocation/disabled-user adapter | `FIREBUDDY_CITIZEN_SOS_INTAKE_ENABLED` |
+| `submitCitizenSos` | Persist citizen report only | Citizen-specific helper verifies ID token with revocation check, re-reads Auth user, rejects disabled/mismatched accounts and anonymous provider; does not require staff role or verified email | `FIREBUDDY_CITIZEN_SOS_INTAKE_ENABLED` |
 | `executeAuthorizedIncidentCommand` | Incident state mutation | Default-off gate; verified staff context; canonical membership; command policy | `FIREBUDDY_OPERATIONAL_COMMANDS_ENABLED` |
 | `executeAuthorizedDispatchCommand` | Dispatch state mutation | Default-off gate; verified staff context; canonical membership; command policy | `FIREBUDDY_OPERATIONAL_COMMANDS_ENABLED` |
 
@@ -39,10 +39,12 @@ The policy returns true except when `FUNCTIONS_EMULATOR === 'true'`. This is sou
 - Operational incident and dispatch mutations are protected by exact-string default-off environment gates.
 - Duplicate review callables are protected by a separate default-off gate.
 - Citizen SOS is also default-off and is described as report persistence, not dispatch.
+- Citizen authentication now uses a separate policy: token revocation is checked, the Auth user is re-read, disabled accounts are rejected, and anonymous sessions are rejected without imposing staff-only verified-email requirements.
+- Every callable applies bounded payload validation before endpoint-specific database access; see `functions/src/callablePayload.ts`.
 
 ## Findings and blockers
 
-1. **Citizen Auth parity is incomplete.** `submitCitizenSos` relies on callable auth context and rejects anonymous sign-in, but does not explicitly verify token revocation or re-read the Auth user disabled state. Do not enable its feature flag until a citizen-specific revocation/disabled-user check is implemented and tested.
+1. **Citizen authentication source controls are implemented.** The citizen-specific helper checks revocation, current Auth user status and anonymous provider, with synthetic tests. The SOS feature flag remains default-off; hosted behavior still needs isolated staging verification.
 2. **App Check is not a substitute for user authorization.** It protects callable invocation but does not establish department ownership, staff role or station scope.
 3. **Hosted enforcement is unverified.** Static source review cannot prove deployed function options or project environment values.
 4. **Supabase preview is not available on this PR.** GitHub's Supabase check reports preview branching disabled in project integration settings. The connector also previously returned permission denied for the project. No Supabase project changes were made.
@@ -50,7 +52,6 @@ The policy returns true except when `FUNCTIONS_EMULATOR === 'true'`. This is sou
 
 ## Required follow-up
 
-- Implement a citizen-specific authentication helper that verifies revocation and disabled-user state without incorrectly requiring staff-only email/provider policy.
-- Add callable-level tests for revoked citizen tokens, disabled citizen accounts, anonymous sessions and missing auth.
+- Verify the citizen authentication boundary through callable-level integration tests in isolated Firebase staging, including revoked tokens, disabled users, anonymous sessions and missing authorization headers.
 - Verify App Check in a separate staging Firebase project.
 - Keep citizen SOS and operational command gates disabled until the above controls and independent reviews pass.
