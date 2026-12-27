@@ -1,4 +1,4 @@
-import type { Firestore } from 'firebase-admin/firestore';
+import { FieldValue, type Firestore } from 'firebase-admin/firestore';
 import {
   claimOutboxDelivery,
   completeOutboxDelivery,
@@ -63,7 +63,13 @@ export class FirebaseAdminProviderOutboxRepository {
       const record = parseRecord(snapshot.data());
       if (!record) return null;
       const claimed = claimOutboxDelivery(record, workerId, now, leaseMs);
-      if (claimed) tx.update(ref, { ...claimed } as Record<string, unknown>);
+      if (claimed) tx.update(ref, {
+        state: claimed.state,
+        attemptCount: claimed.attemptCount,
+        leaseOwner: claimed.leaseOwner,
+        leaseExpiresAt: claimed.leaseExpiresAt,
+        updatedAt: claimed.updatedAt,
+      });
       return claimed;
     });
   }
@@ -76,7 +82,12 @@ export class FirebaseAdminProviderOutboxRepository {
       const record = parseRecord(snapshot.data());
       if (!record) return null;
       const completed = completeOutboxDelivery(record, workerId, now);
-      if (completed) tx.update(ref, { ...completed } as Record<string, unknown>);
+      if (completed) tx.update(ref, {
+        state: completed.state,
+        updatedAt: completed.updatedAt,
+        leaseOwner: FieldValue.delete(),
+        leaseExpiresAt: FieldValue.delete(),
+      });
       return completed;
     });
   }
@@ -94,7 +105,14 @@ export class FirebaseAdminProviderOutboxRepository {
       const record = parseRecord(snapshot.data());
       if (!record) return null;
       const updated = failOutboxDelivery(record, workerId, failure, now);
-      if (updated) tx.update(ref, { ...updated } as Record<string, unknown>);
+      if (updated) tx.update(ref, {
+        state: updated.state,
+        nextAttemptAt: updated.nextAttemptAt,
+        lastFailure: updated.lastFailure,
+        updatedAt: updated.updatedAt,
+        leaseOwner: FieldValue.delete(),
+        leaseExpiresAt: FieldValue.delete(),
+      });
       return updated;
     });
   }
