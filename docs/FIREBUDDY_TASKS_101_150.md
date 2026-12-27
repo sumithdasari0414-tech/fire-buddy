@@ -40,7 +40,7 @@
 
 ## C. Citizen report and status safety
 
-126. **NOT STARTED** — Add citizen SOS callable response parser and client contract tests.
+126. **DONE** — Add citizen SOS callable response parser and client contract tests.
 127. **NOT STARTED** — Add explicit consent UX for location precision and evidence attachments.
 128. **DONE** — Add citizen status lookup contract bound to authenticated citizen ownership.
 129. **DONE** — Add negative tests for cross-citizen incident status access.
@@ -88,3 +88,6 @@
 - Exact-head commit `c786548a9543b649685c92dfb9af96861021fb9d` passed CI (including Functions build/tests, TypeScript build/typecheck, trusted backend typecheck, ESLint, unit tests and bundle budget), dependency audit, full-history secret scan, Firestore rules emulator tests and browser smoke tests.
 - These are repository and emulator results only. No hosted Firebase project, production indexes, rules or functions were deployed. No live SOS or dispatch workflow was enabled.
 - Tasks 113–127 and 130–150 remain NOT STARTED or BLOCKED as individually labelled; do not treat this batch as fully complete or production-ready.
+
+
+- Task **126** now validates citizen SOS callable receipts with a strict incident-ID, persisted-status and replay-flag contract; malformed responses fail closed. A focused contract test was added.
