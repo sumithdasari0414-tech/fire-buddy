@@ -7,8 +7,11 @@
  * Until membership schema and jurisdiction ownership are formally approved,
  * callers must not grant the capability and unassigned reports stay hidden.
  */
-import type { DepartmentCapabilityGrant } from './staffAuthorization';
-import type { DepartmentOperationalCapability } from './staffAuthorization';
+import {
+  DEPARTMENT_OPERATIONAL_CAPABILITIES,
+  type DepartmentCapabilityGrant,
+  type DepartmentOperationalCapability,
+} from './staffAuthorization';
 
 export type DepartmentIntakeCapability = DepartmentOperationalCapability;
 
@@ -17,6 +20,7 @@ export interface DepartmentIntakeMembership {
   organizationId: string;
   status: 'active' | 'suspended' | 'revoked';
   capabilities: readonly DepartmentCapabilityGrant[];
+  stationIds: readonly string[];
 }
 
 export interface DepartmentIntakeIncident {
@@ -48,7 +52,7 @@ export function authorizeDepartmentCentralIntakeRead(input: {
   incident: DepartmentIntakeIncident;
   requiredCapability?: DepartmentIntakeCapability;
 }): DepartmentIntakeDecision {
-  const membership = input.membership;
+  const membership = input?.membership;
   if (!membership || typeof input.authenticatedUid !== 'string' ||
       membership.uid !== input.authenticatedUid) {
     return { allowed: false, reason: 'identity_mismatch' };
@@ -58,10 +62,25 @@ export function authorizeDepartmentCentralIntakeRead(input: {
   }
   if (!validId(membership.uid) || !validId(membership.organizationId) ||
       !Array.isArray(membership.capabilities) ||
-      membership.capabilities.some((grant) => !grant || typeof grant !== 'object')) {
+      !Array.isArray(membership.stationIds) ||
+      membership.stationIds.some((stationId) => !validId(stationId))) {
     return { allowed: false, reason: 'membership_invalid' };
   }
+  const seen = new Set<string>();
+  for (const grant of membership.capabilities) {
+    if (!grant || typeof grant !== 'object' || Array.isArray(grant) ||
+        Object.keys(grant).sort().join(',') !== 'capability,organizationId' ||
+        !DEPARTMENT_OPERATIONAL_CAPABILITIES.includes(grant.capability) ||
+        grant.organizationId !== membership.organizationId ||
+        seen.has(grant.capability)) {
+      return { allowed: false, reason: 'membership_invalid' };
+    }
+    seen.add(grant.capability);
+  }
   const requiredCapability = input.requiredCapability ?? 'citizen_sos_intake_view';
+  if (!DEPARTMENT_OPERATIONAL_CAPABILITIES.includes(requiredCapability)) {
+    return { allowed: false, reason: 'capability_missing' };
+  }
   if (!membership.capabilities.some((grant) =>
     grant.capability === requiredCapability &&
     grant.organizationId === membership.organizationId)) {
@@ -84,14 +103,21 @@ export function authorizeStationIncidentRead(input: {
   incident: DepartmentIntakeIncident;
   stationIds: readonly string[];
 }): boolean {
-  const membership = input.membership;
-  return !!membership &&
-    membership.uid === input.authenticatedUid &&
-    membership.status === 'active' &&
-    validId(membership.organizationId) &&
-    input.incident.organizationId === membership.organizationId &&
+  const membership = input?.membership;
+  if (!membership || membership.uid !== input.authenticatedUid ||
+      membership.status !== 'active' || !validId(membership.uid) ||
+      !validId(membership.organizationId) ||
+      !Array.isArray(membership.stationIds) ||
+      !membership.stationIds.every((stationId) => validId(stationId)) ||
+      !Array.isArray(input.stationIds) ||
+      !input.stationIds.every((stationId) =>
+        validId(stationId) && membership.stationIds.includes(stationId))) {
+    return false;
+  }
+  return input.incident.organizationId === membership.organizationId &&
     typeof input.incident.stationId === 'string' &&
     validId(input.incident.stationId) &&
+    membership.stationIds.includes(input.incident.stationId) &&
     input.stationIds.includes(input.incident.stationId);
 }
 
