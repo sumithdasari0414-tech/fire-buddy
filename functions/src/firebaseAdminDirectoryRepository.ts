@@ -46,8 +46,8 @@ function asRecord(value: unknown): Record<string, unknown> | null {
     ? value as Record<string, unknown> : null;
 }
 function validScope(scope: DirectoryScope): boolean {
-  return !!scope && SAFE_ID.test(scope.organizationId)
-    && ['viewer', 'responder', 'dispatcher', 'admin'].includes(scope.role)
+  return !!scope && typeof scope.organizationId === 'string' && SAFE_ID.test(scope.organizationId)
+    && typeof scope.role === 'string' && ['viewer', 'responder', 'dispatcher', 'admin'].includes(scope.role)
     && Array.isArray(scope.stationIds) && scope.stationIds.length <= MAX_STATIONS
     && scope.stationIds.every((id) => typeof id === 'string' && SAFE_ID.test(id))
     && (scope.role === 'admin' || scope.stationIds.length > 0);
@@ -89,7 +89,6 @@ export class FirebaseAdminDirectoryRepository {
     for (const doc of snapshot.docs) {
       const data = asRecord(doc.data());
       if (!data || !SAFE_ID.test(doc.id)) continue;
-      if (typeof data.name !== 'string' || data.name.trim().length === 0) continue;
       if (input.scope.role !== 'admin' && !input.scope.stationIds.includes(doc.id)) continue;
       items.push(toPublicStationSummary(doc.id, data));
     }
