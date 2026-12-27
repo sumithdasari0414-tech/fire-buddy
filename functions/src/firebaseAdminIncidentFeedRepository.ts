@@ -83,9 +83,10 @@ export class FirebaseAdminIncidentFeedRepository {
       const anchorData = anchor.exists ? record(anchor.data()) : null;
       if (!anchor.exists || !anchorData
         || anchorData.organizationId !== input.scope.organizationId
+        || typeof anchorData.stationId !== 'string'
+        || !SAFE_ID.test(anchorData.stationId)
         || (input.scope.role !== 'admin'
-          && (typeof anchorData.stationId !== 'string'
-            || !input.scope.stationIds.includes(anchorData.stationId)))) {
+          && !input.scope.stationIds.includes(anchorData.stationId))) {
         throw new Error('incident_feed_cursor_invalid');
       }
       query = query.startAfter(anchor);
