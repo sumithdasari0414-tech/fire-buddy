@@ -97,3 +97,6 @@
 
 - Task 76 is BLOCKED pending an owner-approved retention schedule and qualified privacy/legal review. The decision pack is drafted; selecting numeric periods or enabling deletion without approval would be an unsafe policy assumption.
 - Task 79 is BLOCKED pending an owner-controlled staging Firebase project and App Check registration. Static policy wiring exists; hosted enforcement cannot be established from repository tests.
+
+
+- **Task 98 update — 2026-12-27:** Shared provider resilience classification and Deno tests now cover quota, timeout, unavailable, malformed response and stale/future timestamps across the routing, route-matrix, nearby-services and FIRMS adapter foundations. Dedicated request-level negative tests for all six Edge Functions and hosted configuration review remain outstanding; task 98 stays IN PROGRESS.
