@@ -44,7 +44,7 @@ describe('transactional operational command boundary', () => {
     ]);
     const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => 'event-id-000000000001');
     const result = await service.executeIncidentCommand({
-      actor, incidentId: 'inc-1', expectedVersion: 1, action: 'verify', reason: 'Reviewed by dispatcher',
+      actor, incidentId: 'inc-1', expectedVersion: 1, idempotencyKey: 'test-incident-1', action: 'verify', reason: 'Reviewed by dispatcher',
     });
     expect(result).toMatchObject({ ok: true, id: 'inc-1', version: 2 });
     expect(records.get('incidents/inc-1')?.status).toBe('verified');
@@ -64,7 +64,7 @@ describe('transactional operational command boundary', () => {
       new MemoryTransactionRunner(records), () => 'event-canonical-00000001',
     );
     const result = await service.executeIncidentCommand({
-      actor, incidentId: 'inc-canonical', expectedVersion: 1,
+      actor, incidentId: 'inc-canonical', expectedVersion: 1, idempotencyKey: 'test-incident-2',
       action: 'verify', reason: 'Reviewed canonical intake record',
     });
     expect(result).toMatchObject({ ok: true, version: 2 });
@@ -78,7 +78,7 @@ describe('transactional operational command boundary', () => {
     ]);
     const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => 'event-id-000000000001');
     expect(await service.executeIncidentCommand({
-      actor, incidentId: 'inc-1', expectedVersion: 1, action: 'verify', reason: 'Reviewed by dispatcher',
+      actor, incidentId: 'inc-1', expectedVersion: 1, idempotencyKey: 'test-incident-3', action: 'verify', reason: 'Reviewed by dispatcher',
     })).toEqual({ ok: false, code: 'permission-denied' });
   });
 
@@ -93,7 +93,7 @@ describe('transactional operational command boundary', () => {
     ]);
     const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => 'event-id-000000000001');
     const result = await service.executeIncidentCommand({
-      actor, incidentId: 'inc-assign', expectedVersion: 1, action: 'assign',
+      actor, incidentId: 'inc-assign', expectedVersion: 1, idempotencyKey: 'test-incident-4', action: 'assign',
       reason: 'Assign to verified station responder', targetStationId: 'station-1',
       assigneeUid: 'responder-1',
     });
@@ -112,7 +112,7 @@ describe('transactional operational command boundary', () => {
     ]);
     const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => 'event-id-000000000001');
     expect(await service.executeIncidentCommand({
-      actor, incidentId: 'inc-assign', expectedVersion: 1, action: 'assign',
+      actor, incidentId: 'inc-assign', expectedVersion: 1, idempotencyKey: 'test-incident-5', action: 'assign',
       reason: 'Assign to verified station responder', targetStationId: 'station-1',
       assigneeUid: 'responder-1',
     })).toEqual({ ok: false, code: 'permission-denied' });
@@ -133,7 +133,7 @@ describe('transactional operational command boundary', () => {
     ]);
     const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => 'event-id-000000000001');
     expect(await service.executeIncidentCommand({
-      actor, incidentId: 'inc-assign', expectedVersion: 1, action: 'assign',
+      actor, incidentId: 'inc-assign', expectedVersion: 1, idempotencyKey: 'test-incident-6', action: 'assign',
       reason: 'Assign to verified station responder', targetStationId: 'station-1',
       assigneeUid: 'responder-1',
     })).toEqual({ ok: false, code: 'permission-denied' });
@@ -249,7 +249,7 @@ describe('transactional operational command boundary', () => {
     ]);
     const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => 'event-id-000000000012');
     expect(await service.executeIncidentCommand({
-      actor, incidentId: 'inc-stale', expectedVersion: 1,
+      actor, incidentId: 'inc-stale', expectedVersion: 1, idempotencyKey: 'test-incident-7',
       action: 'verify', reason: 'Reviewed by dispatcher',
     })).toEqual({ ok: false, code: 'conflict' });
     expect(records.get('incidents/inc-stale')).toEqual(original);
@@ -270,7 +270,7 @@ describe('transactional operational command boundary', () => {
     ]);
     const service = new TransactionalOperationalCommands(new MemoryTransactionRunner(records), () => eventId);
     await expect(service.executeIncidentCommand({
-      actor, incidentId: 'inc-audit-rollback', expectedVersion: 1,
+      actor, incidentId: 'inc-audit-rollback', expectedVersion: 1, idempotencyKey: 'test-incident-8',
       action: 'verify', reason: 'Reviewed by dispatcher',
     })).rejects.toThrow('already-exists');
     expect(records.get('incidents/inc-audit-rollback')).toEqual(original);
@@ -294,7 +294,7 @@ describe('transactional operational command boundary', () => {
     );
 
     await expect(service.executeIncidentCommand({
-      actor, incidentId: 'inc-rollback', expectedVersion: 1,
+      actor, incidentId: 'inc-rollback', expectedVersion: 1, idempotencyKey: 'test-incident-9',
       action: 'verify', reason: 'Reviewed by dispatcher',
     })).rejects.toThrow('already-exists');
 
