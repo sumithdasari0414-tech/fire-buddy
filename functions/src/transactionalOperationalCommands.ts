@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto';
+
 /**
  * Server-only transactional command service.
  *
@@ -79,6 +81,10 @@ function safeId(value: unknown): value is string {
   return typeof value === 'string' && ID.test(value);
 }
 
+function sha256RequestFingerprint(value: string): string {
+  return createHash('sha256').update(value, 'utf8').digest('hex');
+}
+
 function dispatchRequestFingerprint(input: {
   dispatchId: string;
   actorUid: string;
@@ -87,7 +93,7 @@ function dispatchRequestFingerprint(input: {
   action: 'request-approval' | 'approve' | 'cancel';
   reason: string;
 }): string {
-  return stableCandidateDigest(JSON.stringify({
+  return sha256RequestFingerprint(JSON.stringify({
     dispatchId: input.dispatchId,
     actorUid: input.actorUid,
     expectedDispatchVersion: input.expectedDispatchVersion,
@@ -134,7 +140,7 @@ export class TransactionalOperationalCommands {
         !Number.isSafeInteger(input.expectedVersion) || input.expectedVersion < 0 ||
         !reasonValid(input.reason)) return { ok: false, code: 'invalid-command' };
 
-    const requestFingerprint = stableCandidateDigest(JSON.stringify({
+    const requestFingerprint = sha256RequestFingerprint(JSON.stringify({
       actorUid: input.actor.uid,
       incidentId: input.incidentId,
       expectedVersion: input.expectedVersion,
