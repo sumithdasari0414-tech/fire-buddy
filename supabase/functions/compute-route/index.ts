@@ -86,7 +86,8 @@ Deno.serve(async (req) => {
     }
 
     const data = provider.data as Record<string, unknown>;
-    const route = data?.routes?.[0];
+    const routes = Array.isArray(data.routes) ? data.routes as Array<Record<string, unknown>> : [];
+    const route = routes[0];
     if (!route) return json({ error: 'No drivable route found between these coordinates' }, 404);
 
     const steps = (route.legs ?? []).flatMap((leg: Record<string, unknown>) =>
