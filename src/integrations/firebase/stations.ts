@@ -2,14 +2,7 @@
 // Stations are NOT invented here: only documents that actually exist in the
 // Firestore `stations` collection are used. If the collection is empty the UI
 // shows an honest empty state instead of fabricated stations.
-import {
-  GeoPoint,
-  Timestamp,
-  collection,
-  onSnapshot,
-  query,
-} from 'firebase/firestore';
-import { db, isFirebaseConfigured } from './client';
+import { GeoPoint, Timestamp } from 'firebase/firestore';
 
 export interface VerifiedStation {
   id: string;
