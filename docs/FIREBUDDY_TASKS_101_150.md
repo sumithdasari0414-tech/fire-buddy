@@ -57,7 +57,7 @@
 137. **DONE** — Add prevention-case audit projection and transition regression tests.
 138. **DONE** — Add building registry data contract with source, timestamp and quality metadata.
 139. **DONE** — Add validation for missing, stale and conflicting building observations.
-140. **NOT STARTED** — Add evidence-upload storage contract with size/type bounds and server authorization.
+140. **IN PROGRESS** — Add evidence-upload storage contract with size/type bounds and server authorization.
 141. **BLOCKED** — Approve evidence classification, malware/content scanning and retention controls.
 142. **BLOCKED** — Obtain qualified review and labelled data before evaluating predictive risk models.
 143. **BLOCKED** — Verify building registry and sensor integrations with authorized providers in staging.
@@ -67,7 +67,7 @@
 ## E. Operations, provider integrations and assurance
 
 146. **DONE** — Add source/freshness metadata contracts for map, weather and hotspot context.
-147. **NOT STARTED** — Add provider timeout, quota, malformed-response and stale-data tests for existing adapters.
+147. **IN PROGRESS** — Add provider timeout, quota, malformed-response and stale-data tests for existing adapters.
 148. **BLOCKED** — Resolve authorized Supabase project access and reconcile the conflicting checked-in/project IDs.
 149. **BLOCKED** — Perform owner-run backup/restore verification and document measured recovery objectives.
 150. **BLOCKED** — Obtain independent application-security and qualified emergency-response sign-offs before live workflows.
@@ -101,3 +101,7 @@
 - **146 DONE:** Added provider/source/timestamp/expiry/freshness contracts for map, weather and hotspot context, including explicit fresh/stale/unknown/future-dated states.
 - The latest code commit `874b624b7de282cde79020b7d5b903f6c38c1e8b` passed CI, dependency audit and full-history secret scan. Browser smoke and Firestore emulator checks were still running at the time of this update.
 - No provider adapter was connected to the new provenance contract; task 147 remains NOT STARTED. Hosted provider verification remains blocked.
+
+
+- **Task 140 IN PROGRESS:** Added a server-side citizen evidence-upload authorization policy contract requiring owner identity, explicit evidence consent, an owned citizen SOS record, allowlisted media types and a 10 MiB size ceiling, with unit tests. A Firebase Storage object creation/signing/scanning integration is not implemented or enabled.
+- **Task 147 IN PROGRESS:** Added and wired provider response classification into route-matrix, route computation, nearby services and FIRMS adapters. Added Deno tests for quota (429), timeout, server failure, malformed payload and stale/future timestamps. Exact-head Deno workflow verification is pending.
