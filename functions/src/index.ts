@@ -31,6 +31,7 @@ import { writeOperationalLog } from './structuredOperationalLogger';
 import { FirebaseFunctionsStructuredLogSink } from './firebaseFunctionsLogSink';
 import { IncidentIntakeService } from './incidentIntake';
 import { isCitizenSosIntakeEnabled, isOperationalCommandsEnabled } from './citizenSosFeatureFlag';
+import { authenticateFirebaseCitizenRequest, CitizenAuthenticationError } from './citizenAuthentication';
 
 
 
@@ -494,8 +495,17 @@ export const submitCitizenSos = onCall(
     if (!isCitizenSosIntakeEnabled(process.env)) {
       throw new HttpsError('failed-precondition', 'Citizen SOS intake is disabled in this environment.');
     }
-    if (!request.auth?.uid || request.auth.token.firebase?.sign_in_provider === 'anonymous') {
-      throw new HttpsError('unauthenticated', 'A non-anonymous signed-in citizen session is required.');
+    let citizen;
+    try {
+      citizen = await authenticateFirebaseCitizenRequest(
+        request.rawRequest.headers.authorization,
+        auth,
+      );
+    } catch (error) {
+      if (error instanceof CitizenAuthenticationError) {
+        throw new HttpsError('unauthenticated', 'A valid, active citizen sign-in is required.');
+      }
+      throw new HttpsError('unauthenticated', 'A valid, active citizen sign-in is required.');
     }
     const data = request.data as Record<string, unknown> | null;
     if (!data || typeof data !== 'object' || Array.isArray(data) ||
@@ -506,7 +516,7 @@ export const submitCitizenSos = onCall(
     const result = await citizenIncidentIntake.submit({
       requestId: data.requestId,
       source: 'citizen_sos',
-      actorUid: request.auth.uid,
+      actorUid: citizen.uid,
       draft: data.draft,
     });
     if (!result.ok) {
