@@ -19,11 +19,28 @@ vi.mock('@/integrations/firebase/client', () => ({
   isFirebaseConfigured: true,
 }));
 
-import { createStationAlert, subscribeAlerts, type VerifiedStation } from '@/integrations/firebase/stations';
+import { createStationAlert, subscribeAlerts, subscribeStations, type VerifiedStation } from '@/integrations/firebase/stations';
 
 describe('station alert browser access boundary', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+
+  it('does not subscribe to the unscoped stations collection', () => {
+    const onData = vi.fn();
+    const onError = vi.fn();
+
+    const unsubscribe = subscribeStations(onData, onError);
+
+    expect(onError).toHaveBeenCalledWith(
+      'Station feed unavailable: authorized staff access is not connected',
+    );
+    expect(onData).not.toHaveBeenCalled();
+    expect(firestoreMocks.collection).not.toHaveBeenCalled();
+    expect(firestoreMocks.query).not.toHaveBeenCalled();
+    expect(firestoreMocks.onSnapshot).not.toHaveBeenCalled();
+    expect(typeof unsubscribe).toBe('function');
   });
 
   it('does not subscribe to the unscoped alerts collection', () => {
