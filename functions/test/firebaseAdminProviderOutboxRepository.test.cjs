@@ -19,6 +19,7 @@ class FakeFirestore {
         if (working.has(ref.path)) throw new Error('already-exists');
         working.set(ref.path, structuredClone(value));
       },
+      set: (ref, value) => { working.set(ref.path, structuredClone(value)); },
       update: (ref, value) => {
         if (!working.has(ref.path)) throw new Error('not-found');
         working.set(ref.path, structuredClone(value));
