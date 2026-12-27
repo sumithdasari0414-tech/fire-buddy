@@ -80,3 +80,17 @@ test('Firestore adapter fails closed on malformed persisted outbox records', asy
   const repository = new FirebaseAdminProviderOutboxRepository(db);
   assert.equal(await repository.claim('idem-a', 'worker-a', 1000), null);
 });
+
+test('Firestore adapter rejects coerced fields and document/key identity mismatch', async () => {
+  const db = new FakeFirestore();
+  db.documents.set('providerOutbox/idem-a', {
+    ...record(), id: 42,
+  });
+  const repository = new FirebaseAdminProviderOutboxRepository(db);
+  assert.equal(await repository.claim('idem-a', 'worker-a', 1000), null);
+
+  db.documents.set('providerOutbox/idem-a', {
+    ...record(), idempotencyKey: 'idem-other',
+  });
+  assert.equal(await repository.claim('idem-a', 'worker-a', 1000), null);
+});
