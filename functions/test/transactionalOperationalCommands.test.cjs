@@ -329,3 +329,143 @@ test('incident audit failure rolls back state, event and idempotency receipt', a
   assert.equal(store.documents.has('incidentEvents/event-001'), false);
   assert.equal(store.documents.has('incidentCommandIdempotency/incident-command-key-001'), false);
 });
+
+
+// A serializable synthetic runner models Firestore's transaction commit ordering.
+// Each callback reads the latest committed snapshot; concurrent callers cannot
+// both commit writes based on the same stale snapshot.
+class SerializedTransactionRunner {
+  constructor(documents = []) {
+    this.documents = new Map(documents.map(([path, value]) => [path, structuredClone(value)]));
+    this.tail = Promise.resolve();
+  }
+
+  runTransaction(work) {
+    const execute = async () => {
+      const working = new Map([...this.documents].map(([path, value]) => [path, structuredClone(value)]));
+      const tx = {
+        get: async (path) => working.has(path) ? structuredClone(working.get(path)) : null,
+        findStaffMembershipsByUid: async () => [],
+        create: (path, value) => {
+          if (working.has(path)) throw new Error('document-already-exists');
+          working.set(path, structuredClone(value));
+        },
+        update: (path, patch) => {
+          if (!working.has(path)) throw new Error('document-not-found');
+          working.set(path, { ...working.get(path), ...structuredClone(patch) });
+        },
+      };
+      const result = await work(tx);
+      this.documents = working;
+      return result;
+    };
+    const pending = this.tail.then(execute, execute);
+    this.tail = pending.then(() => undefined, () => undefined);
+    return pending;
+  }
+}
+
+test('concurrent identical dispatch requests commit once and replay the same result', async () => {
+  const store = new SerializedTransactionRunner([
+    ['incidents/incident-a', { ...incident }],
+    ['dispatches/dispatch-a', dispatch()],
+  ]);
+  const service = createService(store);
+  const input = command(actorA, 'request-approval');
+  const [first, second] = await Promise.all([
+    service.executeDispatchCommand(input),
+    service.executeDispatchCommand(input),
+  ]);
+  assert.deepEqual(first, { ok: true, id: 'dispatch-a', version: 2 });
+  assert.deepEqual(second, { ok: true, id: 'dispatch-a', version: 2, idempotentReplay: true });
+  assert.equal(store.documents.get('dispatches/dispatch-a').version, 2);
+  assert.equal([...store.documents.keys()].filter((key) => key.startsWith('dispatchEvents/')).length, 1);
+  assert.equal([...store.documents.keys()].filter((key) => key.startsWith('auditLogs/')).length, 1);
+});
+
+test('concurrent commands with distinct keys and the same expected version cannot both commit', async () => {
+  const store = new SerializedTransactionRunner([
+    ['incidents/incident-a', { ...incident }],
+    ['dispatches/dispatch-a', dispatch()],
+  ]);
+  const service = createService(store);
+  const [first, second] = await Promise.all([
+    service.executeDispatchCommand(command(actorA, 'request-approval', {
+      idempotencyKey: 'concurrent-request-key-01',
+    })),
+    service.executeDispatchCommand(command(actorB, 'request-approval', {
+      idempotencyKey: 'concurrent-request-key-02',
+    })),
+  ]);
+  const outcomes = [first, second];
+  assert.equal(outcomes.filter((result) => result.ok).length, 1);
+  assert.equal(outcomes.filter((result) => !result.ok && result.code === 'conflict').length, 1);
+  assert.equal(store.documents.get('dispatches/dispatch-a').version, 2);
+  assert.equal([...store.documents.keys()].filter((key) => key.startsWith('dispatchEvents/')).length, 1);
+});
+
+test('organization and station isolation applies to every dispatch transition', async () => {
+  const outOfScopeActors = [
+    { ...actorB, organizationId: 'department-b' },
+    { ...actorB, stationIds: ['station-b'] },
+  ];
+  const cases = [
+    { action: 'request-approval', state: 'draft', version: 1, key: 'test-request' },
+    { action: 'approve', state: 'pending-approval', version: 2, approvalRequestedByUid: actorA.uid, key: 'test-approve' },
+    { action: 'cancel', state: 'pending-approval', version: 2, approvalRequestedByUid: actorA.uid, key: 'test-cancel' },
+  ];
+  for (const [actorIndex, outOfScopeActor] of outOfScopeActors.entries()) {
+    for (const item of cases) {
+      const store = seed({
+        status: item.state,
+        version: item.version,
+        ...(item.approvalRequestedByUid ? { approvalRequestedByUid: item.approvalRequestedByUid } : {}),
+      });
+      const result = await createService(store).executeDispatchCommand(command(outOfScopeActor, item.action, {
+        expectedDispatchVersion: item.version,
+        idempotencyKey: `scope-${actorIndex}-${item.key}`,
+      }));
+      assert.deepEqual(result, { ok: false, code: 'permission-denied' }, `${actorIndex}:${item.action}`);
+      assert.equal(store.documents.get('dispatches/dispatch-a').version, item.version, `${actorIndex}:${item.action}`);
+    }
+  }
+});
+
+test('dispatch audit records conform to the strict required-field schema', async () => {
+  const store = seed();
+  await createService(store).executeDispatchCommand(command(actorA, 'request-approval'));
+  const audit = store.documents.get('auditLogs/event-001');
+  assert.deepEqual(Object.keys(audit).sort(), [
+    'action', 'actorUid', 'eventId', 'occurredAt', 'organizationId',
+    'outcome', 'requestId', 'resourceId', 'resourceType', 'stationId',
+  ].sort());
+  assert.equal(audit.eventId, 'event-001');
+  assert.equal(audit.action, 'dispatch.request-approval');
+  assert.equal(audit.resourceType, 'dispatch');
+  assert.equal(audit.resourceId, 'dispatch-a');
+  assert.equal(audit.actorUid, actorA.uid);
+  assert.equal(audit.organizationId, 'department-a');
+  assert.equal(audit.stationId, 'station-a');
+  assert.equal(audit.outcome, 'allowed');
+  assert.equal(audit.requestId, audit.eventId);
+  assert.equal(Number.isNaN(Date.parse(audit.occurredAt)), false);
+});
+
+test('audit records are append-only at the transaction boundary: duplicate event IDs abort all writes', async () => {
+  const sentinel = {
+    eventId: 'event-001', action: 'immutable-existing-audit',
+    resourceType: 'test', resourceId: 'sentinel', actorUid: 'system',
+    organizationId: 'department-a', stationId: 'station-a',
+    outcome: 'allowed', occurredAt: '2026-01-01T00:00:00.000Z', requestId: 'event-001',
+  };
+  const store = seed();
+  store.documents.set('auditLogs/event-001', structuredClone(sentinel));
+  await assert.rejects(
+    createService(store).executeDispatchCommand(command(actorA, 'request-approval')),
+    /document-already-exists/,
+  );
+  assert.deepEqual(store.documents.get('auditLogs/event-001'), sentinel);
+  assert.equal(store.documents.get('dispatches/dispatch-a').status, 'draft');
+  assert.equal(store.documents.has('dispatchEvents/event-001'), false);
+  assert.equal(store.documents.has('dispatchIdempotency/dispatch-request-key-001'), false);
+});

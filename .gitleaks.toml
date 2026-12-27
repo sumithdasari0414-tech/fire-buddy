@@ -1,0 +1,11 @@
+title = "FireBuddy Gitleaks configuration"
+
+[[allowlists]]
+description = "Synthetic dispatch idempotency identifiers in the transactional command test fixture are not credentials."
+condition = "AND"
+paths = [
+  '''functions/test/transactionalOperationalCommands\.test\.cjs''',
+]
+regexes = [
+  '''scope-(request|approve|cancel)-key-001''',
+]
