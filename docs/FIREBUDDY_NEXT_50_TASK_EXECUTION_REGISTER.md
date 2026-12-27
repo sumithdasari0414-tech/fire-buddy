@@ -122,3 +122,6 @@ Stop and request owner review if any test would touch the production Firebase pr
 
 
 - **Task 36 IN PROGRESS:** Added an inert provider outbox state-machine contract with idempotency collision handling, single-worker leases, bounded retries, retryable/permanent failure classes and dead-letter transitions. Added synthetic tests. A durable Firestore transaction adapter, monitoring/operations workflow and any provider sender are intentionally not implemented or enabled; those require staging and owner approval.
+
+
+- **Task 49 update — 2026-12-27:** The source audit now records the shared provider resilience classification and Deno tests covering quota, timeout, unavailable and malformed responses for the route, route-matrix, nearby-services and FIRMS adapters. The audit remains IN PROGRESS: dedicated mocked handler-level tests for all six functions, the firebase-roles authority model and hosted configuration checks remain open.
