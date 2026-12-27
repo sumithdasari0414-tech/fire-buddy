@@ -63,7 +63,7 @@ export class FirebaseAdminProviderOutboxRepository {
       const record = parseRecord(snapshot.data());
       if (!record) return null;
       const claimed = claimOutboxDelivery(record, workerId, now, leaseMs);
-      if (claimed) tx.update(ref, claimed);
+      if (claimed) tx.update(ref, { ...claimed } as Record<string, unknown>);
       return claimed;
     });
   }
@@ -76,7 +76,7 @@ export class FirebaseAdminProviderOutboxRepository {
       const record = parseRecord(snapshot.data());
       if (!record) return null;
       const completed = completeOutboxDelivery(record, workerId, now);
-      if (completed) tx.update(ref, completed);
+      if (completed) tx.update(ref, { ...completed } as Record<string, unknown>);
       return completed;
     });
   }
@@ -94,7 +94,7 @@ export class FirebaseAdminProviderOutboxRepository {
       const record = parseRecord(snapshot.data());
       if (!record) return null;
       const updated = failOutboxDelivery(record, workerId, failure, now);
-      if (updated) tx.update(ref, updated);
+      if (updated) tx.update(ref, { ...updated } as Record<string, unknown>);
       return updated;
     });
   }
