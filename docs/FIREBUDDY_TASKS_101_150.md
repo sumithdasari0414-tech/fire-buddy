@@ -137,3 +137,8 @@
 
 
 - **Tasks 117, 119 and 122 DONE:** The bounded station and vehicle directory repositories, disabled-by-default staging-only callables, composite index definitions and query-contract tests passed exact-head CI and Firestore emulator verification on commit `39c717bfc6deaace080b592fff3eb0408b2f45a6`. Actual hosted staging schema verification remains task 123–124 and is still required before setting the feature flags.
+
+
+## Authoritative status reconciliation — 2026-12-27
+
+This section supersedes earlier progress snapshots in this file where they conflict with the numbered task statuses above. Current numbered status is **33 DONE / 0 IN PROGRESS / 17 BLOCKED**. Tasks 117–122 and 140 are DONE for their repository implementation/contract scope; tasks 123–125 and 141–145 remain blocked on owner-controlled staging, policy and qualified review. Tasks 148–150 remain blocked on authorized Supabase access, owner-run recovery evidence and independent sign-off. Exact-head PR #47 checks passed on commit `68d227f8cc0d23dbaf08829de0dec4c92aba9df0`; later repository commits will receive their own checks. No hosted deployment or operational activation is implied.
