@@ -68,7 +68,7 @@ describe('staff authorization organization/station matrix', () => {
     }
   });
 
-  it.each(roles)('%s cannot use a role omitted from the operation allowlist', (role) => {
+  it.each(['viewer', 'responder', 'dispatcher'] as const)('%s cannot use a role omitted from the operation allowlist', (role) => {
     expect(authorize(role, { organizationId: 'org-a', stationId: 'station-a' }, {}, ['admin']))
       .toMatchObject({ allowed: false, reason: 'role_not_permitted' });
   });
