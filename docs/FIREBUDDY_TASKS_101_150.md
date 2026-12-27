@@ -41,7 +41,7 @@
 ## C. Citizen report and status safety
 
 126. **DONE** — Add citizen SOS callable response parser and client contract tests.
-127. **NOT STARTED** — Add explicit consent UX for location precision and evidence attachments.
+127. **DONE** — Add explicit local-only consent UX preview for location precision and optional evidence attachments; choices are not persisted or transmitted.
 128. **DONE** — Add citizen status lookup contract bound to authenticated citizen ownership.
 129. **DONE** — Add negative tests for cross-citizen incident status access.
 130. **BLOCKED** — Approve citizen identity, consent, abuse-control, privacy and retention policy before enabling intake.
@@ -114,3 +114,7 @@
 
 
 - Tasks **117, 119, 121 and 122** are now explicitly **BLOCKED** rather than unstarted: a secure station/vehicle directory query and matching indexes cannot be safely specified until the owner confirms the collection ownership fields, station document identity model and approved staging schema. Existing client listeners are not an acceptable substitute for tenant-scoped server reads.
+
+
+- **Task 127 implementation added:** Citizen information portal now includes explicit no-location / approximate / precise location choices and optional evidence consent. The preview clearly states that it does not request location, select files, persist choices, upload evidence or submit an SOS. Added component tests for default-deny and user choice behavior. Exact-head CI verification is pending.
+- **Task 140 implementation boundary:** Added a server-side owner/consent/media/size authorization policy and negative tests. The task remains IN PROGRESS because the actual Storage integration, content scanning, retention policy and staging verification are not available; Storage rules remain deny-all.
