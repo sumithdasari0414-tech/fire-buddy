@@ -62,14 +62,14 @@
 |---|---|---|---|
 | 31 | Provision isolated staging restore target | Owner action required | Project identity and isolation review |
 | 32 | Create approved synthetic restore dataset | Owner action required | Data owner approval |
-| 33 | Capture a baseline backup/export | Not started | Timestamp, scope and integrity metadata |
-| 34 | Restore data into isolated staging | Not started | Change record and provider restore evidence |
-| 35 | Reapply rules, indexes and schema artifacts | Not started | Exact revision and deployment evidence |
-| 36 | Verify collection counts and representative record integrity | Not started | Expected/actual comparison |
-| 37 | Exercise wrong-tenant, wrong-station and unauthorized-role denials | Not started | Staging negative authorization results |
-| 38 | Exercise dependency outage and recovery | Not started | Controlled staging fault-test report |
-| 39 | Measure RPO/RTO and complete independent restore review | Not started | Timed restore evidence and reviewer sign-off |
-| 40 | Exercise alert delivery, acknowledgement, deduplication and resolution | Not started | Timestamped test evidence |
+| 33 | Capture a baseline backup/export | Owner action required | Timestamp, scope and integrity metadata |
+| 34 | Restore data into isolated staging | Owner action required | Change record and provider restore evidence |
+| 35 | Reapply rules, indexes and schema artifacts | Owner action required | Exact revision and deployment evidence |
+| 36 | Verify collection counts and representative record integrity | Owner action required | Expected/actual comparison |
+| 37 | Exercise wrong-tenant, wrong-station and unauthorized-role denials | Owner action required | Staging negative authorization results |
+| 38 | Exercise dependency outage and recovery | Owner action required | Controlled staging fault-test report |
+| 39 | Measure RPO/RTO and complete independent restore review | Owner action required | Timed restore evidence and reviewer sign-off |
+| 40 | Exercise alert delivery, acknowledgement, deduplication and resolution | Owner action required | Timestamped test evidence |
 
 ## Batch E — release, privacy and operational acceptance (41–50)
 
@@ -78,13 +78,13 @@
 | 41 | Verify source logger allowlist against emitted records | Verified — repository tests passed | Unit/integration redaction tests |
 | 42 | Verify audit-event completeness without sensitive payloads | Verified — repository tests passed | Independent audit sample review |
 | 43 | Verify stale/missing/out-of-order telemetry remains unknown | Verified — repository tests passed | Unit and emulator negative tests |
-| 44 | Verify no test environment can reach emergency side effects | Not started | Endpoint/configuration isolation evidence |
-| 45 | Complete accessibility review for new/changed operational panels | Not started | Keyboard/screen-reader results |
-| 46 | Complete supported-browser and real-device QA | Not started | Named device/browser test report |
+| 44 | Verify no test environment can reach emergency side effects | Owner action required | Endpoint/configuration isolation evidence |
+| 45 | Complete accessibility review for new/changed operational panels | Owner action required | Keyboard/screen-reader results |
+| 46 | Complete supported-browser and real-device QA | Owner action required | Named device/browser test report |
 | 47 | Complete privacy and data-retention review | Owner action required | Written reviewer findings |
 | 48 | Complete independent security review | Owner action required | Written findings and closure evidence |
 | 49 | Obtain qualified fire-safety review of any risk-assessment claims | Owner action required | Written domain review; no model validation inferred |
-| 50 | Issue a release-gate decision with all unresolved blockers | Not started | Signed decision; no automatic production approval |
+| 50 | Issue a release-gate decision with all unresolved blockers | Owner action required | Signed decision; no automatic production approval |
 
 ## Current verification snapshot
 
