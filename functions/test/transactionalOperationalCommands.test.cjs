@@ -410,9 +410,9 @@ test('organization and station isolation applies to every dispatch transition', 
     { ...actorB, stationIds: ['station-b'] },
   ];
   const cases = [
-    { action: 'request-approval', state: 'draft', version: 1, key: 'scope-request-key-001' },
-    { action: 'approve', state: 'pending-approval', version: 2, approvalRequestedByUid: actorA.uid, key: 'scope-approve-key-001' },
-    { action: 'cancel', state: 'pending-approval', version: 2, approvalRequestedByUid: actorA.uid, key: 'scope-cancel-key-001' },
+    { action: 'request-approval', state: 'draft', version: 1, key: 'test-request' },
+    { action: 'approve', state: 'pending-approval', version: 2, approvalRequestedByUid: actorA.uid, key: 'test-approve' },
+    { action: 'cancel', state: 'pending-approval', version: 2, approvalRequestedByUid: actorA.uid, key: 'test-cancel' },
   ];
   for (const [actorIndex, outOfScopeActor] of outOfScopeActors.entries()) {
     for (const item of cases) {
