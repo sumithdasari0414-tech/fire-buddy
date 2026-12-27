@@ -1,0 +1,85 @@
+# FireBuddy — next 50 engineering tasks
+
+**Execution register:** repository-only work. This is a task tracker, not a release approval.
+**Safety boundary:** do not deploy, publish rules, activate SOS/dispatch, contact emergency providers, or mutate hosted Firebase/Supabase resources from this workstream.
+**Status meanings:** DONE = implemented and evidenced in the stated repository/CI scope; IN PROGRESS = code or review is underway; BLOCKED = requires owner access, a separate environment, approved policy, or independent human action; NOT STARTED = no implementation evidence yet.
+
+## A. Existing safety foundation
+
+1. **DONE** — Add a default-off citizen SOS intake feature gate. Acceptance: missing or non-exact flag values disable intake.
+2. **DONE** — Add a default-off operational mutation gate. Acceptance: incident and dispatch command callables fail closed unless explicitly enabled.
+3. **DONE** — Add feature-flag unit tests. Acceptance: absent, false, malformed and exact-true values are covered.
+4. **DONE** — Keep citizen reports unassigned on creation. Acceptance: `organizationId` and `stationId` remain null and `routingStatus` remains `unassigned`.
+5. **DONE** — Make SOS UI distinguish report persistence from dispatch. Acceptance: UI does not claim responders were contacted.
+6. **DONE** — Provide immediate-emergency guidance in the India demo UI. Acceptance: emergency-service guidance is visible and is not represented as a FireBuddy action.
+7. **DONE** — Align SOS component tests with the report-only interface. Acceptance: label and safety-copy assertions match the current component.
+8. **DONE** — Apply dependency remediation to the SOS integration branch. Acceptance: lockfile and manifest changes are included in PR #41.
+9. **DONE** — Pass the CI workflow on PR #41 exact head. Acceptance: GitHub reports success for the run attached to that commit.
+10. **DONE** — Pass the dependency security audit on PR #41 exact head. Acceptance: production and full dependency graph audits report success.
+11. **DONE** — Pass the full Git history secret scan on PR #41 exact head. Acceptance: workflow reports success; this does not revoke historical credentials.
+12. **DONE** — Pass the browser smoke workflow on PR #41 exact head. Acceptance: workflow reports success.
+
+## B. Dispatch integrity and transaction tests
+
+13. **DONE** — Require dispatch and linked incident to have identical station scope. Acceptance: same-organization/different-station records are denied.
+14. **DONE** — Reject missing or malformed dispatch station scope. Acceptance: null, absent and malformed station IDs fail closed.
+15. **DONE** — Record the actor who requested dispatch approval. Acceptance: request-approval stores requester UID and timestamp in the same transaction.
+16. **DONE** — Prevent an approval requester from approving their own request. Acceptance: same-UID approval is denied.
+17. **DONE** — Reject approval when requester identity is missing. Acceptance: legacy pending-approval records fail closed.
+18. **DONE** — Record the approving actor and timestamp. Acceptance: successful second-person approval records both fields.
+19. **DONE** — Test a different authorized actor approving a pending request. Acceptance: transaction succeeds only after a distinct requester is recorded.
+20. **DONE** — Test dispatch idempotent replay. Acceptance: identical retry returns the original result without another event.
+21. **DONE** — Test idempotency-key content collision. Acceptance: same key with changed command content conflicts.
+22. **DONE** — Test audit-write atomicity. Acceptance: failed audit creation rolls back dispatch state, event and idempotency reservation.
+23. **IN PROGRESS** — Run Functions build, typecheck and all tests on the new dispatch-invariant branch. Acceptance: exact-head GitHub CI success.
+24. **NOT STARTED** — Add adversarial tests for transaction retries and concurrent version races. Acceptance: duplicate concurrent requests cannot create conflicting approvals.
+25. **NOT STARTED** — Add tests for cross-organization and cross-station actors across every dispatch transition. Acceptance: all out-of-scope combinations deny.
+26. **NOT STARTED** — Add audit-event schema validation and append-only policy tests. Acceptance: no mutation path can rewrite prior audit history.
+
+## C. Dispatch policy and lifecycle
+
+27. **BLOCKED** — Approve the canonical dispatch record creation policy. Required decision: which trusted actor/capability may create a draft, and from which verified incident states.
+28. **BLOCKED** — Approve dispatch capability names and grant authority. No capability-granting service exists; legacy roles must not imply new dispatch authority.
+29. **BLOCKED** — Approve the dispatch supervisor authority model. The current generic dispatcher/admin role model is not sufficient evidence of a production supervisor delegation policy.
+30. **IN PROGRESS** — Define two-person approval separation. Current code prevents the requester from approving; policy must also decide whether the original dispatch creator must be distinct from the requester and approver.
+31. **BLOCKED** — Approve requester identity semantics. The owner must define whether the requester is the dispatch creator, an intake officer, or an authorized dispatcher acting for a station.
+32. **NOT STARTED** — Implement a canonical dispatch creation transaction after policy approval. Acceptance: incident, station, organization and provenance are read server-side and validated atomically.
+33. **NOT STARTED** — Implement an explicit dispatch rejection transition after policy approval. Acceptance: role, reason, expected versions and audit event are enforced.
+34. **NOT STARTED** — Implement responder completion/closure semantics after policy approval. Acceptance: field-team evidence and supervisor closure rules are defined and tested.
+35. **NOT STARTED** — Implement vehicle assignment only after vehicle ownership and availability policy approval. Acceptance: one active assignment, station match and atomic audit.
+36. **NOT STARTED** — Add an outbox/retry model for any future provider adapter. Acceptance: durable idempotency, bounded retries, dead-letter visibility and no duplicate external action.
+37. **BLOCKED** — Approve external dispatch-provider integration and operational authority. No provider calls are enabled or implied by this repository work.
+
+## D. Staff authorization and ownership
+
+38. **DONE** — Preserve canonical server-resolved staff membership and fail-closed ambiguous membership behavior.
+39. **DONE** — Preserve explicit department capability parsing; legacy membership receives no new capability by default.
+40. **BLOCKED** — Approve capability grant/revoke authority, dual control, expiry and audit requirements.
+41. **BLOCKED** — Approve trusted jurisdiction/department resolution for citizen SOS. GPS proximity and AI recommendations cannot assign ownership.
+42. **NOT STARTED** — Implement capability administration after owner policy approval. Acceptance: grant, revoke, expiry and review are audited and server-authorized.
+43. **NOT STARTED** — Add cross-department and station-isolation integration matrix. Acceptance: positive and negative tests cover every staff role/capability/resource scope.
+
+## E. Firebase, Supabase and environment verification
+
+44. **DONE** — Keep repository Firestore browser rules fail-closed in the reviewed safety branch; historical emulator evidence is not a hosted deployment claim.
+45. **BLOCKED** — Verify deployed Firestore rules in the actual Firebase project. The only supplied project is production and must not be used for staging experiments.
+46. **BLOCKED** — Create a separate Firebase staging project under owner control. Required before hosted end-to-end tests.
+47. **BLOCKED** — Restore Supabase connector access to project `mfjletoyhxipmqltzpwx`. Current connector request returns permission denied; no hosted changes were made.
+48. **NOT STARTED** — Implement and test a Firebase-authenticated Supabase Edge Function identity bridge after access and trust policy approval. A public Supabase key is not staff identity.
+49. **NOT STARTED** — Audit every Supabase Edge Function for authentication, authorization, validation, rate limits, abuse controls and secret isolation.
+
+## F. Operational readiness and independent review
+
+50. **BLOCKED** — Complete the external readiness gate: isolated staging end-to-end tests, verified backup/restore drill, independent application-security review, and qualified emergency-response review. These are separate sign-offs; passing CI cannot substitute for them.
+
+## Current branch evidence
+
+- Parent integration PR: #41 (dependency remediation + SOS integration).
+- This task batch: PR #42, based on the PR #41 branch.
+- No PR in this chain is merged by this task batch.
+- No hosted Firebase or Supabase resource is changed.
+- Live SOS intake, dispatch, responder notification and provider integration remain disabled.
+
+## Stop conditions
+
+Stop and request owner review if any test would touch the production Firebase project, if a policy decision is being inferred from a generic role, if a dispatch record lacks trusted provenance, if a report has no approved department owner, or if an external provider could be contacted.
