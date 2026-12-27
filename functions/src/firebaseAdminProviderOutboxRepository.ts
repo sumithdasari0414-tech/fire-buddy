@@ -4,6 +4,7 @@ import {
   completeOutboxDelivery,
   enqueueOutbox,
   failOutboxDelivery,
+  createOutboxRecord,
   type EnqueueResult,
   type OutboxFailureClass,
   type ProviderOutboxRecord,
@@ -15,14 +16,20 @@ const FAILURES: readonly OutboxFailureClass[] = [
 function parseRecord(value: unknown): ProviderOutboxRecord | null {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
   const r = value as Record<string, unknown>;
-  const requiredStrings = ['id', 'idempotencyKey', 'requestFingerprint', 'provider', 'action', 'resourceId'];
-  if (requiredStrings.some((key) => typeof r[key] !== 'string')
-    || !['maps', 'places', 'translation', 'firms', 'notification'].includes(String(r.provider))
-    || !['pending', 'leased', 'delivered', 'dead-letter'].includes(String(r.state))
+  const base = createOutboxRecord({
+    id: String(r.id ?? ''),
+    idempotencyKey: String(r.idempotencyKey ?? ''),
+    requestFingerprint: String(r.requestFingerprint ?? ''),
+    provider: r.provider as ProviderOutboxRecord['provider'],
+    action: String(r.action ?? ''),
+    resourceId: String(r.resourceId ?? ''),
+    now: Number(r.createdAt),
+    maxAttempts: Number(r.maxAttempts),
+  });
+  if (!base || !['pending', 'leased', 'delivered', 'dead-letter'].includes(String(r.state))
     || !Number.isSafeInteger(r.attemptCount) || Number(r.attemptCount) < 0
-    || !Number.isSafeInteger(r.maxAttempts) || Number(r.maxAttempts) < 1 || Number(r.maxAttempts) > 8
     || Number(r.attemptCount) > Number(r.maxAttempts)
-    || !Number.isFinite(r.nextAttemptAt) || !Number.isFinite(r.createdAt) || !Number.isFinite(r.updatedAt)
+    || !Number.isFinite(r.nextAttemptAt) || !Number.isFinite(r.updatedAt)
     || (r.lastFailure !== undefined && !FAILURES.includes(r.lastFailure as OutboxFailureClass))) return null;
   if (r.state === 'leased' && (typeof r.leaseOwner !== 'string' || !Number.isFinite(r.leaseExpiresAt))) return null;
   if (r.state !== 'leased' && (r.leaseOwner !== undefined || r.leaseExpiresAt !== undefined)) return null;
