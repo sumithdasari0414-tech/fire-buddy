@@ -43,10 +43,10 @@
 29. **BLOCKED** — Approve the dispatch supervisor authority model. The current generic dispatcher/admin role model is not sufficient evidence of a production supervisor delegation policy.
 30. **BLOCKED** — Finalize two-person approval separation. Current code prevents the requester from approving; the accountable dispatch policy owner must decide whether the dispatch creator must also be distinct from requester and approver before this policy can be finalized.
 31. **BLOCKED** — Approve requester identity semantics. The owner must define whether the requester is the dispatch creator, an intake officer, or an authorized dispatcher acting for a station.
-32. **NOT STARTED** — Implement a canonical dispatch creation transaction after policy approval. Acceptance: incident, station, organization and provenance are read server-side and validated atomically.
-33. **NOT STARTED** — Implement an explicit dispatch rejection transition after policy approval. Acceptance: role, reason, expected versions and audit event are enforced.
-34. **NOT STARTED** — Implement responder completion/closure semantics after policy approval. Acceptance: field-team evidence and supervisor closure rules are defined and tested.
-35. **NOT STARTED** — Implement vehicle assignment only after vehicle ownership and availability policy approval. Acceptance: one active assignment, station match and atomic audit.
+32. **BLOCKED** — Implement a canonical dispatch creation transaction after policy approval. Acceptance: incident, station, organization and provenance are read server-side and validated atomically.
+33. **BLOCKED** — Implement an explicit dispatch rejection transition after policy approval. Acceptance: role, reason, expected versions and audit event are enforced.
+34. **BLOCKED** — Implement responder completion/closure semantics after policy approval. Acceptance: field-team evidence and supervisor closure rules are defined and tested.
+35. **BLOCKED** — Implement vehicle assignment only after vehicle ownership and availability policy approval. Acceptance: one active assignment, station match and atomic audit.
 36. **NOT STARTED** — Add an outbox/retry model for any future provider adapter. Acceptance: durable idempotency, bounded retries, dead-letter visibility and no duplicate external action.
 37. **BLOCKED** — Approve external dispatch-provider integration and operational authority. No provider calls are enabled or implied by this repository work.
 
@@ -56,8 +56,8 @@
 39. **DONE** — Preserve explicit department capability parsing; legacy membership receives no new capability by default.
 40. **BLOCKED** — Approve capability grant/revoke authority, dual control, expiry and audit requirements.
 41. **BLOCKED** — Approve trusted jurisdiction/department resolution for citizen SOS. GPS proximity and AI recommendations cannot assign ownership.
-42. **NOT STARTED** — Implement capability administration after owner policy approval. Acceptance: grant, revoke, expiry and review are audited and server-authorized.
-43. **NOT STARTED** — Add cross-department and station-isolation integration matrix. Acceptance: positive and negative tests cover every staff role/capability/resource scope.
+42. **BLOCKED** — Implement capability administration after owner policy approval. Acceptance: grant, revoke, expiry and review are audited and server-authorized.
+43. **IN PROGRESS** — Add cross-department and station-isolation integration matrix. Acceptance: positive and negative tests cover every staff role/capability/resource scope.
 
 ## E. Firebase, Supabase and environment verification
 
@@ -65,7 +65,7 @@
 45. **BLOCKED** — Verify deployed Firestore rules in the actual Firebase project. The only supplied project is production and must not be used for staging experiments.
 46. **BLOCKED** — Create a separate Firebase staging project under owner control. Required before hosted end-to-end tests.
 47. **BLOCKED** — Restore Supabase connector access to project `mfjletoyhxipmqltzpwx`. Current connector request returns permission denied; no hosted changes were made.
-48. **NOT STARTED** — Implement and test a Firebase-authenticated Supabase Edge Function identity bridge after access and trust policy approval. A public Supabase key is not staff identity.
+48. **BLOCKED** — Implement and test a Firebase-authenticated Supabase Edge Function identity bridge after access and trust policy approval. A public Supabase key is not staff identity.
 49. **IN PROGRESS** — Static source inventory and review of all six Edge Functions is documented in `docs/SUPABASE_EDGE_FUNCTION_SECURITY_AUDIT.md`; handler-level negative tests and hosted configuration verification remain outstanding.
 
 ## F. Operational readiness and independent review
@@ -114,3 +114,8 @@ Stop and request owner review if any test would touch the production Firebase pr
 - PR #44 head `85bc52a5ea8747bd73d4e792387f3d021189b555` passed CI, dependency security audit, full Git-history secret scan and cross-browser smoke tests.
 - The initial secret scan findings were two synthetic idempotency labels in the test fixture inherited from the PR base commit. The fixture now uses low-entropy test labels, and `.gitleaks.toml` contains a narrowly scoped path+regex allowlist for those exact legacy fixture strings only. The full-history scan now passes; no production credential was exposed by these test strings.
 - Tasks 24–26 are complete at the repository-test level. Hosted Firestore concurrency, deployed append-only enforcement and independent operational review remain separate release gates (task 50).
+
+
+- **Tasks 32–35 and 42 BLOCKED:** Their implementations depend on signed-off dispatch lifecycle and capability policies (tasks 27–31 and 40–41). No role authority or transition semantics are inferred.
+- **Task 43 IN PROGRESS:** A synthetic cross-organization/station role matrix has been added in `src/test/firebaseAuthorizationMatrix.test.ts`; exact-head CI verification is pending.
+- **Task 48 BLOCKED:** Firebase-authenticated Supabase identity bridge work requires the confirmed Supabase project, restored connector access and owner-approved trust boundary. The current connected account has no visible project access.
