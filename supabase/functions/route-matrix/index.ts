@@ -7,6 +7,7 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { authorizeStaff } from '../_shared/firebaseAuth.ts';
 import { EDGE_FUNCTION_POLICIES } from '../_shared/edgeFunctionPolicy.ts';
+import { readProviderJson, classifyProviderException } from '../_shared/providerResilience.ts';
 
 const GATEWAY_URL = 'https://connector-gateway.lovable.dev/google_maps';
 const MAX_ORIGINS = 15;
@@ -91,12 +92,13 @@ Deno.serve(async (req) => {
       }),
     });
 
-    if (!res.ok) {
-      console.error(`Route matrix failed [${res.status}]`);
-      return json({ error: 'Routing request failed', status: res.status }, res.status);
+    const provider = await readProviderJson(res);
+    if (!provider.ok) {
+      console.error(`Route matrix provider failed [${provider.reason}]`);
+      return json({ error: 'Routing provider response unavailable', reason: provider.reason }, provider.httpStatus);
     }
 
-    const rows = (await res.json()) as Array<Record<string, unknown>>;
+    const rows = Array.isArray(provider.data) ? provider.data as Array<Record<string, unknown>> : [];
     const results = (Array.isArray(rows) ? rows : []).flatMap((row) => {
       const idx = Number(row.originIndex);
       const origin = routable[idx];
@@ -111,8 +113,8 @@ Deno.serve(async (req) => {
 
     return json({ results, computedAt: new Date().toISOString() });
   } catch (error) {
-    const errorName = error instanceof Error ? error.name : 'UnknownError';
-    console.error(`route-matrix failed [${errorName}]`);
-    return json({ error: 'Route matrix service is temporarily unavailable' }, 502);
+    const failure = classifyProviderException(error);
+    console.error(`route-matrix failed [${failure}]`);
+    return json({ error: 'Route matrix service is temporarily unavailable', reason: failure }, failure === 'timeout' ? 504 : 502);
   }
 });
