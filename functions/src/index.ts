@@ -30,6 +30,7 @@ import { toDuplicateReviewActor } from './duplicateReviewAuthorization';
 import { writeOperationalLog } from './structuredOperationalLogger';
 import { FirebaseFunctionsStructuredLogSink } from './firebaseFunctionsLogSink';
 import { IncidentIntakeService } from './incidentIntake';
+import { isCitizenSosIntakeEnabled } from './citizenSosFeatureFlag';
 
 
 
@@ -490,7 +491,7 @@ export const submitCitizenSos = onCall(
     // Fail closed in every environment unless the owner explicitly enables
     // citizen intake after staging and policy review. This prevents an
     // accidental deployment from accepting live SOS reports by default.
-    if (process.env.FIREBUDDY_CITIZEN_SOS_INTAKE_ENABLED !== 'true') {
+    if (!isCitizenSosIntakeEnabled(process.env)) {
       throw new HttpsError('failed-precondition', 'Citizen SOS intake is disabled in this environment.');
     }
     if (!request.auth?.uid || request.auth.token.firebase?.sign_in_provider === 'anonymous') {
