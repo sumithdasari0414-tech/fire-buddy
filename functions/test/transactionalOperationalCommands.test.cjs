@@ -251,3 +251,81 @@ test('stale dispatch or incident versions cannot mutate dispatch state', async (
     { ok: false, code: 'conflict' },
   );
 });
+
+
+function incidentCommand(actor, overrides = {}) {
+  return {
+    actor,
+    incidentId: 'incident-a',
+    expectedVersion: 1,
+    idempotencyKey: 'incident-command-key-001',
+    action: 'verify',
+    reason: 'Reviewed report evidence',
+    ...overrides,
+  };
+}
+
+test('incident command replays the exact committed result without a second event', async () => {
+  const store = new InMemoryTransactionRunner([
+    ['incidents/incident-a', {
+      provenance: 'verified-backend', organizationId: 'department-a',
+      stationId: 'station-a', status: 'reported', responseStatus: 'reported', version: 1,
+    }],
+  ]);
+  const service = createService(store);
+  const input = incidentCommand(actorA);
+  const first = await service.executeIncidentCommand(input);
+  const replay = await service.executeIncidentCommand(input);
+  assert.deepEqual(first, { ok: true, id: 'incident-a', version: 2 });
+  assert.deepEqual(replay, {
+    ok: true, id: 'incident-a', version: 2, idempotentReplay: true,
+  });
+  assert.equal([...store.documents.keys()].filter((key) => key.startsWith('incidentEvents/')).length, 1);
+  assert.equal([...store.documents.keys()].filter((key) => key.startsWith('auditLogs/')).length, 1);
+});
+
+test('incident command idempotency key cannot be reused for different content or actor', async () => {
+  const store = new InMemoryTransactionRunner([
+    ['incidents/incident-a', {
+      provenance: 'verified-backend', organizationId: 'department-a',
+      stationId: 'station-a', status: 'reported', responseStatus: 'reported', version: 1,
+    }],
+  ]);
+  const service = createService(store);
+  await service.executeIncidentCommand(incidentCommand(actorA));
+  assert.deepEqual(await service.executeIncidentCommand(incidentCommand(actorA, {
+    reason: 'Different reviewed report evidence',
+  })), { ok: false, code: 'conflict' });
+  assert.deepEqual(await service.executeIncidentCommand(incidentCommand(actorB)), {
+    ok: false, code: 'conflict',
+  });
+});
+
+test('incident command requires a valid idempotency key', async () => {
+  const store = new InMemoryTransactionRunner([
+    ['incidents/incident-a', {
+      provenance: 'verified-backend', organizationId: 'department-a',
+      stationId: 'station-a', status: 'reported', responseStatus: 'reported', version: 1,
+    }],
+  ]);
+  assert.deepEqual(await createService(store).executeIncidentCommand(
+    incidentCommand(actorA, { idempotencyKey: '../invalid' }),
+  ), { ok: false, code: 'invalid-command' });
+});
+
+test('incident audit failure rolls back state, event and idempotency receipt', async () => {
+  const store = new InMemoryTransactionRunner([
+    ['incidents/incident-a', {
+      provenance: 'verified-backend', organizationId: 'department-a',
+      stationId: 'station-a', status: 'reported', responseStatus: 'reported', version: 1,
+    }],
+  ]);
+  store.failPath = 'auditLogs/event-001';
+  await assert.rejects(
+    createService(store).executeIncidentCommand(incidentCommand(actorA)),
+    /synthetic transaction write failure/,
+  );
+  assert.equal(store.documents.get('incidents/incident-a').version, 1);
+  assert.equal(store.documents.has('incidentEvents/event-001'), false);
+  assert.equal(store.documents.has('incidentCommandIdempotency/incident-command-key-001'), false);
+});
