@@ -389,6 +389,13 @@ export class TransactionalOperationalCommands {
       if (incident.provenance !== 'verified-backend' || incident.organizationId !== dispatch.organizationId) {
         return { ok: false, code: 'invalid-command' } as const;
       }
+      // A dispatch is station-scoped only when its linked incident is in the
+      // exact same station. Organization equality alone is insufficient.
+      if (typeof dispatch.stationId !== 'string' ||
+          !safeId(dispatch.stationId) ||
+          incident.stationId !== dispatch.stationId) {
+        return { ok: false, code: 'permission-denied' } as const;
+      }
       if (incident.version !== input.expectedIncidentVersion ||
           dispatch.incidentVersion !== input.expectedIncidentVersion ||
           dispatch.version !== input.expectedDispatchVersion) {
@@ -405,6 +412,14 @@ export class TransactionalOperationalCommands {
         ? transitions[dispatch.status]?.[input.action]
         : undefined;
       if (!nextState) return { ok: false, code: 'invalid-transition' } as const;
+      // Approval is a two-person control: a dispatcher/admin who requested
+      // approval cannot approve the same dispatch. Missing legacy metadata
+      // fails closed rather than silently allowing self-approval.
+      if (input.action === 'approve' &&
+          (typeof dispatch.approvalRequestedByUid !== 'string' ||
+           dispatch.approvalRequestedByUid === input.actor.uid)) {
+        return { ok: false, code: 'permission-denied' } as const;
+      }
 
       const now = new Date().toISOString();
       const eventId = this.createEventId();
@@ -413,6 +428,15 @@ export class TransactionalOperationalCommands {
       tx.update(dispatchPath, {
         status: nextState, version: resultingVersion,
         incidentVersion: input.expectedIncidentVersion,
+        ...(input.action === 'request-approval'
+          ? { approvalRequestedByUid: input.actor.uid, approvalRequestedAt: now }
+          : {}),
+        ...(input.action === 'approve'
+          ? { approvedByUid: input.actor.uid, approvedAt: now }
+          : {}),
+        ...(input.action === 'cancel'
+          ? { cancelledByUid: input.actor.uid, cancelledAt: now }
+          : {}),
         updatedAt: now, updatedBy: input.actor.uid,
       });
       tx.create(`dispatchEvents/${eventId}`, {
