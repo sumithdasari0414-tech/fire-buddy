@@ -2,8 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { AuthorizedIncidentFeedPanel } from '@/components/dashboard/AuthorizedIncidentFeedPanel';
 
-const reload = vi.fn();
-const loadMore = vi.fn();
+const { reload, loadMore } = vi.hoisted(() => ({ reload: vi.fn(), loadMore: vi.fn() }));
 vi.mock('@/hooks/useAuthorizedIncidentFeed', () => ({
   useAuthorizedIncidentFeed: () => ({
     items: [{ id: 'inc-1', title: 'Warehouse report', city: 'Hyderabad', status: 'reported', severity: 'medium', incidentDate: '2026-12-27T10:00:00.000Z' }],
