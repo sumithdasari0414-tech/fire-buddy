@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button';
 import { submitCitizenSos, type SosCategory } from '@/integrations/firebase/incidentIntake';
 
 /**
- * Citizen SOS intake. Success is displayed only after the trusted Firebase
- * callable confirms the canonical incident, idempotency receipt and audit write.
+ * Citizen SOS report intake. Success confirms backend persistence only; it does
+ * not contact emergency services, dispatch responders, or guarantee a response.
  */
 export function SosEmergencyButton() {
   const [open, setOpen] = useState(false);
@@ -31,8 +31,8 @@ export function SosEmergencyButton() {
       requestIdRef.current = null;
       setOpen(false);
       setDescription('');
-      toast.success(result.replayed ? 'SOS report already received.' : 'SOS report saved.', {
-        description: `Incident ID: ${result.incidentId}. Backend persistence confirmed.`,
+      toast.success(result.replayed ? 'SOS report already received.' : 'SOS report saved—not dispatched.', {
+        description: `Incident ID: ${result.incidentId}. Backend persistence confirmed; no responder was contacted.`,
       });
     } catch (cause) {
       const message = cause instanceof Error ? cause.message : 'SOS could not be submitted.';
@@ -53,20 +53,19 @@ export function SosEmergencyButton() {
         className="gap-2 bg-destructive text-destructive-foreground hover:bg-destructive/90"
       >
         <Siren className="h-4 w-4" aria-hidden="true" />
-        SOS
+        SOS REPORT
       </Button>
       <Dialog open={open} onOpenChange={(next) => { if (!submitting) setOpen(next); }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <Siren className="h-5 w-5 text-destructive" />
-              Confirm emergency report
+              Submit emergency report
             </DialogTitle>
           </DialogHeader>
           <div className="space-y-3">
             <p className="text-sm text-muted-foreground">
-              Confirming requests your current device location and submits an incident report.
-              No emergency dispatch or public broadcast is triggered.
+              This submits an incident report to FireBuddy when intake is enabled. It does not contact emergency services, dispatch responders, or guarantee a response. For an immediate emergency in India, call 112.
             </p>
             <label className="block text-sm font-medium">
               Emergency category
@@ -105,7 +104,7 @@ export function SosEmergencyButton() {
               </Button>
               <Button type="button" disabled={submitting} onClick={submit}>
                 {submitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {submitting ? 'Submitting…' : retryLocked ? 'Retry same report' : 'Confirm SOS'}
+                {submitting ? 'Submitting…' : retryLocked ? 'Retry same report' : 'Submit report'}
               </Button>
             </div>
           </div>
