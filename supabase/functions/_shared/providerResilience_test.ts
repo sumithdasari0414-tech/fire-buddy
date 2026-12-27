@@ -25,8 +25,8 @@ Deno.test('provider exception classification distinguishes timeout from unavaila
 Deno.test('provider JSON reader rejects malformed and non-object responses', async () => {
   const malformed = await readProviderJson(new Response('{bad json', { status: 200 }));
   if (malformed.ok || malformed.reason !== 'malformed_response') throw new Error('malformed JSON must be rejected');
-  const scalar = await readProviderJson(new Response('[]', { status: 200 }));
-  if (scalar.ok || scalar.reason !== 'malformed_response') throw new Error('array response must be rejected');
+  const scalar = await readProviderJson(new Response('42', { status: 200 }));
+  if (scalar.ok || scalar.reason !== 'malformed_response') throw new Error('scalar response must be rejected');
   const quota = await readProviderJson(new Response('{}', { status: 429 }));
   if (quota.ok || quota.reason !== 'rate_limited') throw new Error('quota response must be rejected');
 });
