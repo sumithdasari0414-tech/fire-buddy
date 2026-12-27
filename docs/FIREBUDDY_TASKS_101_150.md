@@ -29,9 +29,9 @@
 ## B. Station and vehicle read projections
 
 117. **NOT STARTED** — Add bounded station directory pagination from canonical organization scope.
-118. **NOT STARTED** — Add station DTO parser and privacy allowlist tests.
+118. **DONE** — Add station DTO parser and privacy allowlist tests.
 119. **NOT STARTED** — Add bounded vehicle directory pagination from canonical station scope.
-120. **NOT STARTED** — Add vehicle DTO parser and tests excluding live coordinates, crew and routes.
+120. **DONE** — Add vehicle DTO parser and tests excluding live coordinates, crew and routes.
 121. **NOT STARTED** — Add explicit empty/error/stale states for station and vehicle directories.
 122. **NOT STARTED** — Add Firestore index and query-contract tests for station/vehicle feeds.
 123. **BLOCKED** — Verify station and vehicle collection ownership/schema against owner-approved staging data.
@@ -105,3 +105,6 @@
 
 - **Task 140 IN PROGRESS:** Added a server-side citizen evidence-upload authorization policy contract requiring owner identity, explicit evidence consent, an owned citizen SOS record, allowlisted media types and a 10 MiB size ceiling, with unit tests. A Firebase Storage object creation/signing/scanning integration is not implemented or enabled.
 - **Task 147 IN PROGRESS:** Added and wired provider response classification into route-matrix, route computation, nearby services and FIRMS adapters. Added Deno tests for quota (429), timeout, server failure, malformed payload and stale/future timestamps. Exact-head Deno workflow verification is pending.
+
+
+- **Tasks 118 and 120 DONE:** Existing station and vehicle single-record DTO parsers enforce field allowlists and bounded labels/status vocabularies; their contract tests cover malformed and privacy-sensitive extra fields. These are item-level contracts only, not paginated directory feeds.
