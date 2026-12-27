@@ -7,24 +7,60 @@ type Message = { role: 'assistant' | 'user'; content: string };
 const initialMessages: Message[] = [
   {
     role: 'assistant',
-    content: `🔥 **FireWatch AI Assistant — Online**\n\nI'm here to help with emergency guidance. I can assist with:\n\n- 🏥 **First aid procedures** for burn injuries\n- 🚪 **Evacuation routes** and emergency exits\n- 🧯 **Fire suppression** techniques before firefighters arrive\n- 🧘 **Mental health support** to stay calm during emergencies\n- 📋 **Safety checklists** for different scenarios\n\nHow can I help you right now?`,
+    content: `LOCAL SAFETY GUIDE — NOT CONNECTED
+
+This is a local demonstration with general safety information. It is not an AI service, does not know your building layout or location, and does not contact emergency services or responders.
+
+If you are in immediate danger, move to a safer place if you can and contact your local emergency service directly. Do not rely on this demo for emergency response.`,
   },
 ];
 
 const responses: Record<string, string> = {
-  burn: `🩹 **First Aid for Burns:**\n\n1. **Cool the burn** under cool running water for at least 10 minutes\n2. **Remove** jewelry or clothing near the burn (unless stuck)\n3. **Cover** with a clean, non-fluffy material — cling film works well\n4. **Do NOT** apply ice, butter, toothpaste or adhesive bandages\n5. **Do NOT** break blisters\n6. For severe burns, **call emergency services immediately**\n\n⚠️ Seek medical help if the burn is larger than your hand, on the face/joints, or appears white/charred.`,
-  exit: `🚪 **Emergency Exits — Current Building:**\n\n**Ground Floor:**\n- Main entrance (North side)\n- Service exit (East wing)\n- Fire escape stairwell A\n\n**1st-3rd Floor:**\n- Stairwell A (North)\n- Stairwell B (South)\n- Fire escape ladder (West — 1st floor only)\n\n**Roof access** available from 3rd floor stairwell A.\n\n⚠️ **DO NOT use elevators.** Follow illuminated exit signs. Stay low if smoke is present.`,
-  fire: `🧯 **Fire Suppression Before Firefighters Arrive:**\n\n1. **Small fires only** — do NOT attempt large fires\n2. If available, use a fire extinguisher: **P.A.S.S. method**\n   - **P**ull the pin\n   - **A**im at the base of fire\n   - **S**queeze the handle\n   - **S**weep side to side\n3. **Smother** small fires with a heavy blanket\n4. **Close doors** to contain the fire\n5. **Turn off** gas and electricity if safely accessible\n\n🚫 Never use water on electrical or grease fires!`,
-  calm: `🧘 **Staying Calm in Emergency:**\n\nIt's completely natural to feel scared right now. Here's what will help:\n\n1. **Breathe slowly**: In for 4 counts, hold for 4, out for 4\n2. **You are not alone** — emergency services are on their way\n3. **Focus on one thing at a time** — what's the next safe step?\n4. **Ground yourself**: Name 5 things you can see right now\n\nRemember: **Panic is the enemy, not the fire.** You're doing the right thing by seeking help.\n\n💚 I'm here with you. What do you need help with next?`,
-  default: `I understand your concern. Let me help you with the most important steps right now:\n\n1. **Ensure your safety first** — move away from danger\n2. **Alert others** around you about the emergency\n3. **Follow evacuation routes** to the nearest exit\n4. **Stay low** if there's smoke\n\nWould you like specific guidance on:\n- First aid for injuries?\n- Finding emergency exits?\n- Fire suppression techniques?\n- Calming techniques?`,
+  exit: `I cannot see your building's floor plan or identify its exits.
+
+If you need to leave:
+• Follow the building's posted exit signs and instructions from emergency personnel.
+• Do not use elevators during a fire.
+• Do not enter a smoke-filled or otherwise unsafe route.
+• Once outside, move away from the building and do not re-enter.
+• Contact local emergency services from a safe place.
+
+This guide cannot identify a specific exit for you.`,
+  fire: `If there is a real fire:
+• Leave the area promptly using a safe, clearly marked route.
+• Do not attempt to fight the fire.
+• Warn others only if you can do so without delaying your own safety.
+• Once at a safe location, contact local emergency services.
+• Do not re-enter the building.
+
+This demo does not detect fires or notify responders.`,
+  injury: `If someone is injured:
+• First make sure the area is safe to approach.
+• Get help from a trusted adult or nearby responsible person.
+• Contact local emergency services for urgent or serious injuries.
+• Follow instructions from qualified emergency or medical personnel.
+
+This guide cannot assess an injury or replace professional care.`,
+  calm: `Focus on the next safe step:
+• Move away from immediate danger if you can.
+• Contact someone nearby who can help.
+• Call local emergency services if urgent help is needed.
+• Follow instructions from emergency personnel.
+
+This chat is a local demo. It cannot see your situation or contact help for you.`,
+  default: `I can share general safety reminders, but I cannot assess a live emergency.
+
+If you may be in danger, move to a safer place if possible and contact your local emergency service directly. Follow instructions from qualified emergency personnel.
+
+I cannot provide building-specific exits, detect a fire, assess injuries, or send an SOS alert.`,
 };
 
 function getResponse(input: string): string {
   const lower = input.toLowerCase();
-  if (lower.includes('burn') || lower.includes('first aid') || lower.includes('injury')) return responses.burn;
   if (lower.includes('exit') || lower.includes('escape') || lower.includes('evacuate') || lower.includes('way out')) return responses.exit;
-  if (lower.includes('fire') || lower.includes('extinguish') || lower.includes('suppress') || lower.includes('stop')) return responses.fire;
-  if (lower.includes('calm') || lower.includes('scared') || lower.includes('panic') || lower.includes('help') || lower.includes('afraid') || lower.includes('stress') || lower.includes('mental')) return responses.calm;
+  if (lower.includes('injury') || lower.includes('injured') || lower.includes('burn') || lower.includes('first aid')) return responses.injury;
+  if (lower.includes('fire') || lower.includes('smoke') || lower.includes('extinguish') || lower.includes('suppress')) return responses.fire;
+  if (lower.includes('calm') || lower.includes('scared') || lower.includes('panic') || lower.includes('help') || lower.includes('afraid') || lower.includes('stress')) return responses.calm;
   return responses.default;
 }
 
@@ -33,22 +69,32 @@ export function EmergencyChat() {
   const [input, setInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+  const responseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isTyping]);
 
+  useEffect(() => {
+    return () => {
+      if (responseTimerRef.current !== null) window.clearTimeout(responseTimerRef.current);
+    };
+  }, []);
+
   const send = () => {
-    if (!input.trim()) return;
-    const userMsg: Message = { role: 'user', content: input.trim() };
+    const trimmed = input.trim();
+    if (!trimmed || isTyping) return;
+
+    const userMsg: Message = { role: 'user', content: trimmed };
     setMessages(prev => [...prev, userMsg]);
     setInput('');
     setIsTyping(true);
 
-    setTimeout(() => {
-      setIsTyping(false);
+    responseTimerRef.current = window.setTimeout(() => {
       setMessages(prev => [...prev, { role: 'assistant', content: getResponse(userMsg.content) }]);
-    }, 1200);
+      setIsTyping(false);
+      responseTimerRef.current = null;
+    }, 500);
   };
 
   return (
@@ -58,14 +104,18 @@ export function EmergencyChat() {
           <Shield className="w-4 h-4 text-primary" />
         </div>
         <div>
-          <h2 className="text-sm font-bold tracking-tight">AI EMERGENCY ASSISTANT</h2>
-          <p className="text-[10px] text-success font-mono flex items-center gap-1">
-            <span className="w-1.5 h-1.5 rounded-full bg-success" /> OFFLINE MODE — READY
+          <h2 className="text-sm font-bold tracking-tight">LOCAL EMERGENCY GUIDANCE</h2>
+          <p className="text-[10px] text-warning font-mono flex items-center gap-1">
+            <span className="w-1.5 h-1.5 rounded-full bg-warning" /> LOCAL DEMO • NOT CONNECTED
           </p>
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto p-4 space-y-4">
+      <div className="px-4 py-2 text-[11px] text-muted-foreground border-b border-border" role="note">
+        Not an AI service. No live detection, location tracking, SOS delivery, or responder contact.
+      </div>
+
+      <div className="flex-1 overflow-y-auto p-4 space-y-4" role="log" aria-live="polite" aria-relevant="additions">
         <AnimatePresence>
           {messages.map((msg, i) => (
             <motion.div
@@ -100,7 +150,7 @@ export function EmergencyChat() {
             <div className="w-7 h-7 rounded-full bg-primary/20 flex items-center justify-center">
               <Bot className="w-3.5 h-3.5 text-primary" />
             </div>
-            <div className="bg-secondary rounded-xl px-4 py-3 rounded-bl-sm">
+            <div className="bg-secondary rounded-xl px-4 py-3 rounded-bl-sm" aria-label="Preparing local guidance">
               <div className="flex gap-1">
                 {[0, 1, 2].map(i => (
                   <motion.span
@@ -123,22 +173,24 @@ export function EmergencyChat() {
             value={input}
             onChange={e => setInput(e.target.value)}
             onKeyDown={e => e.key === 'Enter' && send()}
-            placeholder="Describe your emergency or ask for help..."
+            placeholder="Ask for general safety guidance..."
+            aria-label="Ask for general safety guidance"
             className="flex-1 bg-secondary border border-border rounded-lg px-3 py-2 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary"
           />
           <button
             onClick={send}
-            disabled={!input.trim()}
+            disabled={!input.trim() || isTyping}
+            aria-label="Send message"
             className="px-3 py-2 bg-primary text-primary-foreground rounded-lg hover:opacity-90 disabled:opacity-30 transition-opacity"
           >
             <Send className="w-4 h-4" />
           </button>
         </div>
         <div className="flex gap-2 mt-2 overflow-x-auto">
-          {['First aid for burns', 'Find emergency exits', 'How to stay calm', 'Suppress small fire'].map(q => (
+          {['How do I leave safely?', 'Someone is injured', 'There is a fire', 'I feel overwhelmed'].map(q => (
             <button
               key={q}
-              onClick={() => { setInput(q); }}
+              onClick={() => setInput(q)}
               className="px-2.5 py-1 text-[10px] bg-secondary border border-border rounded-full text-muted-foreground hover:text-foreground hover:border-primary/30 transition-colors whitespace-nowrap"
             >
               {q}
