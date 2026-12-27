@@ -32,9 +32,9 @@
 21. **DONE** — Test idempotency-key content collision. Acceptance: same key with changed command content conflicts.
 22. **DONE** — Test audit-write atomicity. Acceptance: failed audit creation rolls back dispatch state, event and idempotency reservation.
 23. **DONE** — Run Functions build, typecheck and all tests on the new dispatch-invariant branch. Acceptance: exact-head GitHub CI reports success. Acceptance: exact-head GitHub CI success.
-24. **NOT STARTED** — Add adversarial tests for transaction retries and concurrent version races. Acceptance: duplicate concurrent requests cannot create conflicting approvals.
-25. **NOT STARTED** — Add tests for cross-organization and cross-station actors across every dispatch transition. Acceptance: all out-of-scope combinations deny.
-26. **NOT STARTED** — Add audit-event schema validation and append-only policy tests. Acceptance: no mutation path can rewrite prior audit history.
+24. **IN PROGRESS** — PR #44 adds synthetic serialized-runner tests for concurrent replay and stale-version races; hosted Firestore concurrency verification remains outstanding. Acceptance: duplicate concurrent requests cannot create conflicting approvals.
+25. **IN PROGRESS** — PR #44 adds synthetic organization/station isolation cases for request-approval, approve and cancel; hosted and broader transition-matrix verification remains outstanding. Acceptance: all out-of-scope combinations deny.
+26. **IN PROGRESS** — PR #44 adds audit schema and duplicate-event atomicity tests; the synthetic test double is not proof of deployed append-only enforcement. Acceptance: no mutation path can rewrite prior audit history.
 
 ## C. Dispatch policy and lifecycle
 
@@ -66,7 +66,7 @@
 46. **BLOCKED** — Create a separate Firebase staging project under owner control. Required before hosted end-to-end tests.
 47. **BLOCKED** — Restore Supabase connector access to project `mfjletoyhxipmqltzpwx`. Current connector request returns permission denied; no hosted changes were made.
 48. **NOT STARTED** — Implement and test a Firebase-authenticated Supabase Edge Function identity bridge after access and trust policy approval. A public Supabase key is not staff identity.
-49. **NOT STARTED** — Audit every Supabase Edge Function for authentication, authorization, validation, rate limits, abuse controls and secret isolation.
+49. **IN PROGRESS** — Static source inventory and review of all six Edge Functions is documented in `docs/SUPABASE_EDGE_FUNCTION_SECURITY_AUDIT.md`; handler-level negative tests and hosted configuration verification remain outstanding.
 
 ## F. Operational readiness and independent review
 
@@ -93,3 +93,12 @@ Stop and request owner review if any test would touch the production Firebase pr
 - Task 49 is **IN PROGRESS**: source inventory and static review have begun; handler-level negative tests, project access and hosted verification remain outstanding.
 - Task 47 remains **BLOCKED**: the checked-in Supabase project ID (`kamqkdgstmftravigdhn`) differs from the previously identified intended project (`mfjletoyhxipmqltzpwx`); owner confirmation and connector permission are required.
 - No hosted resource has been changed. No production workflow has been activated.
+
+
+## Verification update — 2026-12-27
+
+- PR #44 exact head `8e6e3de565d46b8f9e490406a90b06aaf5f8b8da`: CI, dependency audit and browser smoke passed; full Git-history secret scan failed. Tasks 24–26 remain IN PROGRESS until the scan failure is diagnosed and the concurrency/audit guarantees are verified beyond the synthetic runner.
+- PR #45 exact head `03c84ca3aaca8e1a3dcac60140b98f50dfaa665d`: CI, dependency audit, full-history secret scan, browser smoke and Supabase Edge policy tests all passed.
+- PR #45 adds canonical active Firestore membership validation to five shared-middleware Supabase Edge Functions and includes the source-level audit document.
+- Connected Supabase account lists zero projects; both candidate project lookups return permission denied. No hosted project was modified.
+- PR #46 begins feature completion with a separate information-only citizen portal at `/citizen`; its checks are running.
