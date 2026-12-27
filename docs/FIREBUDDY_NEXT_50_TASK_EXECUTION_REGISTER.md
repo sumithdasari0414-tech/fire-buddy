@@ -31,7 +31,7 @@
 20. **DONE** — Test dispatch idempotent replay. Acceptance: identical retry returns the original result without another event.
 21. **DONE** — Test idempotency-key content collision. Acceptance: same key with changed command content conflicts.
 22. **DONE** — Test audit-write atomicity. Acceptance: failed audit creation rolls back dispatch state, event and idempotency reservation.
-23. **IN PROGRESS** — Run Functions build, typecheck and all tests on the new dispatch-invariant branch. Acceptance: exact-head GitHub CI success.
+23. **DONE** — Run Functions build, typecheck and all tests on the new dispatch-invariant branch. Acceptance: exact-head GitHub CI reports success. Acceptance: exact-head GitHub CI success.
 24. **NOT STARTED** — Add adversarial tests for transaction retries and concurrent version races. Acceptance: duplicate concurrent requests cannot create conflicting approvals.
 25. **NOT STARTED** — Add tests for cross-organization and cross-station actors across every dispatch transition. Acceptance: all out-of-scope combinations deny.
 26. **NOT STARTED** — Add audit-event schema validation and append-only policy tests. Acceptance: no mutation path can rewrite prior audit history.
