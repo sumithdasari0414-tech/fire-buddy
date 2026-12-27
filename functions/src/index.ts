@@ -18,6 +18,9 @@ import { toPublicAlertSummary } from './alertSummary';
 import { toPublicDispatchSummary } from './dispatchSummary';
 import { toPublicIncidentSources } from './incidentSources';
 import { FirebaseAdminIncidentSourceRepository } from './firebaseAdminIncidentSourceRepository';
+import { FirebaseAdminIncidentFeedRepository } from './firebaseAdminIncidentFeedRepository';
+import { FirebaseAdminDirectoryRepository } from './firebaseAdminDirectoryRepository';
+import { areDirectoryFeedsEnabled } from './directoryFeedFeatureFlag';
 import { resolveAuthenticatedStaffContext } from './staffContext';
 import { toPublicActiveStaffContext } from './staffContextResponse';
 import { parseCallableResourceId } from './callableInput';
@@ -30,6 +33,7 @@ import { toDuplicateReviewActor } from './duplicateReviewAuthorization';
 import { writeOperationalLog } from './structuredOperationalLogger';
 import { FirebaseFunctionsStructuredLogSink } from './firebaseFunctionsLogSink';
 import { IncidentIntakeService } from './incidentIntake';
+import { canReadCitizenIncidentStatus } from './citizenIncidentStatus';
 import { isCitizenSosIntakeEnabled, isOperationalCommandsEnabled } from './citizenSosFeatureFlag';
 import { authenticateFirebaseCitizenRequest, CitizenAuthenticationError } from './citizenAuthentication';
 import { isBoundedCallablePayload } from './callablePayload';
@@ -664,5 +668,232 @@ export const executeAuthorizedDispatchCommand = onCall(
     });
     if (!result.ok) commandError(result);
     return { dispatchId: result.id, version: result.version, status: 'committed' };
+  },
+);
+
+
+const incidentFeed = new FirebaseAdminIncidentFeedRepository(getFirestore(app));
+const directoryRepository = new FirebaseAdminDirectoryRepository(getFirestore(app));
+const directoryFeedsEnabled = areDirectoryFeedsEnabled(process.env);
+
+/**
+ * Bounded, read-only incident feed. Scope comes only from the verified token
+ * and canonical Firestore membership. Null-organization intake records are
+ * excluded by the repository query and cannot appear in station queues.
+ */
+export const listAuthorizedIncidents = onCall(
+  {
+    timeoutSeconds: 15,
+    maxInstances: 5,
+    enforceAppCheck: shouldEnforceAppCheck(process.env),
+  },
+  async (request) => {
+    requireBoundedCallablePayload(request.data);
+    const data = request.data as Record<string, unknown> | null;
+    if (!data || typeof data !== 'object' || Array.isArray(data)
+      || Object.keys(data).some((key) => !['limit', 'cursor'].includes(key))
+      || (data.limit !== undefined && (!Number.isSafeInteger(data.limit)
+        || Number(data.limit) < 1 || Number(data.limit) > 50))
+      || (data.cursor !== undefined && data.cursor !== null
+        && (typeof data.cursor !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(data.cursor)))) {
+      throw new HttpsError('invalid-argument', 'Invalid incident feed request.');
+    }
+
+    let context;
+    try {
+      context = await resolveAuthenticatedStaffContext(
+        request.rawRequest.headers.authorization,
+        auth,
+        memberships,
+      );
+    } catch (error) {
+      if (error instanceof StaffAuthenticationError) {
+        throw new HttpsError('unauthenticated', 'A verified staff sign-in is required.');
+      }
+      throw new HttpsError('permission-denied', 'Canonical staff membership could not be verified.');
+    }
+
+    const membership = context.membership;
+    if (!context.identity?.uid || membership.found !== true
+      || membership.membership.status !== 'active'
+      || membership.membership.uid !== context.identity.uid
+      || !['viewer', 'responder', 'dispatcher', 'admin'].includes(membership.membership.role)
+      || !Array.isArray(membership.membership.stationIds)
+      || membership.membership.stationIds.length > 30
+      || (membership.membership.role !== 'admin' && membership.membership.stationIds.length === 0)) {
+      throw new HttpsError('permission-denied', 'Active staff membership is required.');
+    }
+
+    try {
+      return await incidentFeed.list({
+        scope: {
+          organizationId: membership.membership.organizationId,
+          role: membership.membership.role,
+          stationIds: membership.membership.stationIds,
+        },
+        limit: data.limit === undefined ? 25 : Number(data.limit),
+        ...(typeof data.cursor === 'string' ? { cursor: data.cursor } : {}),
+      });
+    } catch {
+      throw new HttpsError('permission-denied', 'Incident feed could not be loaded.');
+    }
+  },
+);
+
+
+/**
+ * Paginated station directory. Reads the proposed organization-scoped station
+ * subcollection and derives all scope from canonical staff membership.
+ * Disabled unless explicitly enabled in an approved staging environment.
+ */
+export const listAuthorizedStations = onCall(
+  {
+    timeoutSeconds: 15,
+    maxInstances: 5,
+    enforceAppCheck: shouldEnforceAppCheck(process.env),
+  },
+  async (request) => {
+    requireBoundedCallablePayload(request.data);
+    if (!directoryFeedsEnabled) {
+      throw new HttpsError('failed-precondition', 'Station directory is disabled in this environment.');
+    }
+    const data = request.data as Record<string, unknown> | null;
+    if (!data || typeof data !== 'object' || Array.isArray(data)
+      || Object.keys(data).some((key) => !['limit', 'cursor'].includes(key))
+      || (data.limit !== undefined && (!Number.isSafeInteger(data.limit)
+        || Number(data.limit) < 1 || Number(data.limit) > 50))
+      || (data.cursor !== undefined && data.cursor !== null
+        && (typeof data.cursor !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(data.cursor)))) {
+      throw new HttpsError('invalid-argument', 'Invalid station directory request.');
+    }
+    let context;
+    try {
+      context = await resolveAuthenticatedStaffContext(request.rawRequest.headers.authorization, auth, memberships);
+    } catch (error) {
+      if (error instanceof StaffAuthenticationError) throw new HttpsError('unauthenticated', 'A verified staff sign-in is required.');
+      throw new HttpsError('permission-denied', 'Canonical staff membership could not be verified.');
+    }
+    const membership = context.membership;
+    if (!context.identity?.uid || !membership.found || membership.membership.status !== 'active'
+      || membership.membership.uid !== context.identity.uid
+      || !['viewer', 'responder', 'dispatcher', 'admin'].includes(membership.membership.role)
+      || !Array.isArray(membership.membership.stationIds) || membership.membership.stationIds.length > 30
+      || (membership.membership.role !== 'admin' && membership.membership.stationIds.length === 0)) {
+      throw new HttpsError('permission-denied', 'Active staff membership is required.');
+    }
+    try {
+      return await directoryRepository.listStations({
+        scope: {
+          organizationId: membership.membership.organizationId,
+          role: membership.membership.role,
+          stationIds: membership.membership.stationIds,
+        },
+        limit: data.limit === undefined ? 25 : Number(data.limit),
+        ...(typeof data.cursor === 'string' ? { cursor: data.cursor } : {}),
+      });
+    } catch {
+      throw new HttpsError('permission-denied', 'Station directory could not be loaded.');
+    }
+  },
+);
+
+/**
+ * Paginated vehicle directory. Only minimal labels/status are returned;
+ * coordinates, crew, route and live assignment details remain excluded.
+ * Disabled unless explicitly enabled in an approved staging environment.
+ */
+export const listAuthorizedVehicles = onCall(
+  {
+    timeoutSeconds: 15,
+    maxInstances: 5,
+    enforceAppCheck: shouldEnforceAppCheck(process.env),
+  },
+  async (request) => {
+    requireBoundedCallablePayload(request.data);
+    if (!directoryFeedsEnabled) {
+      throw new HttpsError('failed-precondition', 'Vehicle directory is disabled in this environment.');
+    }
+    const data = request.data as Record<string, unknown> | null;
+    if (!data || typeof data !== 'object' || Array.isArray(data)
+      || Object.keys(data).some((key) => !['limit', 'cursor'].includes(key))
+      || (data.limit !== undefined && (!Number.isSafeInteger(data.limit)
+        || Number(data.limit) < 1 || Number(data.limit) > 50))
+      || (data.cursor !== undefined && data.cursor !== null
+        && (typeof data.cursor !== 'string' || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(data.cursor)))) {
+      throw new HttpsError('invalid-argument', 'Invalid vehicle directory request.');
+    }
+    let context;
+    try {
+      context = await resolveAuthenticatedStaffContext(request.rawRequest.headers.authorization, auth, memberships);
+    } catch (error) {
+      if (error instanceof StaffAuthenticationError) throw new HttpsError('unauthenticated', 'A verified staff sign-in is required.');
+      throw new HttpsError('permission-denied', 'Canonical staff membership could not be verified.');
+    }
+    const membership = context.membership;
+    if (!context.identity?.uid || !membership.found || membership.membership.status !== 'active'
+      || membership.membership.uid !== context.identity.uid
+      || !['viewer', 'responder', 'dispatcher', 'admin'].includes(membership.membership.role)
+      || !Array.isArray(membership.membership.stationIds) || membership.membership.stationIds.length > 30
+      || (membership.membership.role !== 'admin' && membership.membership.stationIds.length === 0)) {
+      throw new HttpsError('permission-denied', 'Active staff membership is required.');
+    }
+    try {
+      return await directoryRepository.listVehicles({
+        scope: {
+          organizationId: membership.membership.organizationId,
+          role: membership.membership.role,
+          stationIds: membership.membership.stationIds,
+        },
+        limit: data.limit === undefined ? 25 : Number(data.limit),
+        ...(typeof data.cursor === 'string' ? { cursor: data.cursor } : {}),
+      });
+    } catch {
+      throw new HttpsError('permission-denied', 'Vehicle directory could not be loaded.');
+    }
+  },
+);
+
+
+/**
+ * A signed-in citizen may read only the minimal status of their own citizen SOS.
+ * It does not reveal exact location, narrative, caller details or staff routing.
+ */
+export const getMyCitizenIncidentStatus = onCall(
+  {
+    timeoutSeconds: 10,
+    maxInstances: 5,
+    enforceAppCheck: shouldEnforceAppCheck(process.env),
+  },
+  async (request) => {
+    requireBoundedCallablePayload(request.data);
+    const incidentId = parseCallableResourceId(request.data, 'incidentId');
+    if (!incidentId) {
+      throw new HttpsError('invalid-argument', 'A valid incident ID is required.');
+    }
+
+    let citizen;
+    try {
+      citizen = await authenticateFirebaseCitizenRequest(
+        request.rawRequest.headers.authorization,
+        auth,
+      );
+    } catch {
+      throw new HttpsError('unauthenticated', 'A valid, active citizen sign-in is required.');
+    }
+
+    let incident;
+    try {
+      incident = await operationalResources.findById('incidents', incidentId);
+    } catch {
+      throw new HttpsError('not-found', 'Incident status is unavailable.');
+    }
+    if (!incident || !canReadCitizenIncidentStatus(citizen.uid, incident.data)) {
+      // Same response for absent and non-owned IDs prevents record enumeration.
+      throw new HttpsError('not-found', 'Incident status is unavailable.');
+    }
+    if (!incident.data || typeof incident.data !== 'object' || Array.isArray(incident.data)) {
+      throw new HttpsError('not-found', 'Incident status is unavailable.');
+    }
+    return toPublicIncidentSummary(incidentId, incident.data as Record<string, unknown>);
   },
 );

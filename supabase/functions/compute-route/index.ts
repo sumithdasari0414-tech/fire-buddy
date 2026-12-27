@@ -5,6 +5,7 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { authorizeStaff } from '../_shared/firebaseAuth.ts';
 import { EDGE_FUNCTION_POLICIES } from '../_shared/edgeFunctionPolicy.ts';
+import { readProviderJson, classifyProviderException } from '../_shared/providerResilience.ts';
 
 const GATEWAY_URL = 'https://connector-gateway.lovable.dev/google_maps';
 
@@ -78,16 +79,19 @@ Deno.serve(async (req) => {
       }),
     });
 
-    if (!res.ok) {
-      console.error(`Routes API failed [${res.status}]`);
-      return json({ error: 'Routing request failed', status: res.status }, res.status);
+    const provider = await readProviderJson(res);
+    if (!provider.ok) {
+      console.error(`Routes provider failed [${provider.reason}]`);
+      return json({ error: 'Routing provider response unavailable', reason: provider.reason }, provider.httpStatus);
     }
 
-    const data = await res.json();
-    const route = data?.routes?.[0];
+    const data = provider.data as Record<string, unknown>;
+    const routes = Array.isArray(data.routes) ? data.routes as Array<Record<string, unknown>> : [];
+    const route = routes[0];
     if (!route) return json({ error: 'No drivable route found between these coordinates' }, 404);
 
-    const steps = (route.legs ?? []).flatMap((leg: Record<string, unknown>) =>
+    const legs = Array.isArray(route.legs) ? route.legs as Array<Record<string, unknown>> : [];
+    const steps = legs.flatMap((leg: Record<string, unknown>) =>
       ((leg.steps ?? []) as Array<Record<string, unknown>>)
         .map((s) => {
           const nav = s.navigationInstruction as Record<string, unknown> | undefined;
@@ -102,17 +106,19 @@ Deno.serve(async (req) => {
     );
 
     const durationSeconds = Number(String(route.duration ?? '').replace('s', '')) || 0;
+    const polyline = route.polyline && typeof route.polyline === 'object'
+      ? route.polyline as Record<string, unknown> : null;
 
     return json({
       distanceMeters: Number(route.distanceMeters) || 0,
       durationSeconds,
-      polyline: route.polyline?.encodedPolyline ?? null,
+      polyline: typeof polyline?.encodedPolyline === 'string' ? polyline.encodedPolyline : null,
       steps,
       computedAt: new Date().toISOString(),
     });
   } catch (error) {
-    const errorName = error instanceof Error ? error.name : 'UnknownError';
-    console.error(`compute-route failed [${errorName}]`);
-    return json({ error: 'Routing service is temporarily unavailable' }, 502);
+    const failure = classifyProviderException(error);
+    console.error(`compute-route failed [${failure}]`);
+    return json({ error: 'Routing service is temporarily unavailable', reason: failure }, failure === 'timeout' ? 504 : 502);
   }
 });

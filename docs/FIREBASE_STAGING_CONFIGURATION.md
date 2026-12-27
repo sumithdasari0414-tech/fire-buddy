@@ -56,3 +56,12 @@ fall back to the local demo project.
 
 Until those prerequisites are explicitly satisfied, keep the branch
 undeployed and the application non-operational.
+
+
+## Disabled-by-default directory feed opt-in
+
+The station/vehicle paginated directory callables require both server-side environment values to match exactly:
+- `FIREBUDDY_DIRECTORY_FEEDS_ENABLED=true`
+- `FIREBUDDY_BACKEND_ENV=staging`
+
+They remain disabled in production and when either value is missing or malformed. Do not set these values until the owner confirms the actual Firestore collection paths and indexes against the isolated staging schema and approves the read-only directory data.

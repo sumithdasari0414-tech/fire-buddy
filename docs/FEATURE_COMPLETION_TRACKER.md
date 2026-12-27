@@ -16,8 +16,8 @@ A feature is complete only when its user interface, trusted backend contract, au
 | SOS intake | Backend callable foundation and report-only form exist; default-off | Validate on isolated staging, abuse/retention controls, authorized owner acceptance |
 | Citizen location | Geolocation and provenance contracts exist | Consent UX, precision minimization, staging/device testing |
 | Evidence upload | Not operationally integrated | Storage authorization, malware/content validation, size limits, retention and access audit |
-| Citizen incident status | Not complete | Server-authorized, privacy-minimized status projection and ownership checks |
-| Command centre | Dashboard UI and read foundations exist; current incident feed fails closed | Trusted paginated feed, live freshness, filters, operator workflow and route protection |
+| Citizen incident status | Owner-only status callable, client wrapper and cross-citizen denial tests implemented in PR #47 | Add status UI and verify in isolated staging; no hosted deployment |
+| Command centre | PR #47 adds a Firebase Admin paginated incident-feed callable, canonical organization/station scoping, privacy-minimized DTO, cursor validation and client hook; dashboard remains unconnected | Add authenticated read-only dashboard UI, freshness display and route protection; verify in isolated staging |
 | Fire detection | Randomized visual simulation only | Approved sensor/camera adapter, signed provenance, validation and qualified human verification |
 | Building risk intelligence | Explainable synthetic rules prototype | Building registry, source-labelled observations, owner-authorized telemetry, maintenance workflow, external validation |
 | Duplicate incident review | Backend foundation and review UI | Staging validation, reviewer role policy, conflict and audit integration |
@@ -110,3 +110,58 @@ A feature may be marked complete only when:
 - External owners/reviewers sign off where required.
 
 No feature is considered operational merely because its panel renders or its repository tests pass.
+
+
+## PR #47 verification update — 2026-12-27
+
+- The trusted incident-feed repository/callable and typed client hook are implemented on branch `chatgpt/tasks101-150-readonly-feed`.
+- Station users are constrained to canonical station IDs; all users are constrained to canonical organization scope. Unassigned records with null organization are excluded, and partially routed records with a station missing fail closed.
+- Cursor anchors are re-read and validated against the same organization/station scope before pagination.
+- Citizen status reads require an authenticated UID matching `createdByUid` on a `citizen_sos` record; responses use the existing minimal summary allowlist.
+- Exact-head automated checks passed on commit `c786548a9543b649685c92dfb9af96861021fb9d`. The documentation update is repository-only and does not imply a deployment.
+- The staff dashboard now has a separate read-only incident-feed panel backed by the trusted callable and typed hook. It exposes no assignment or dispatch actions and does not claim live source freshness. No live status, dispatch or notification workflow is enabled.
+
+
+## PR #47 additional read-only UI and provenance evidence — 2026-12-27
+
+- Added a separate staff-authorized incident feed tab backed by the trusted Firebase callable and typed feed hook.
+- The panel supports bounded cursor pagination and explicit loading, empty, unavailable and error states. It never substitutes demo records and exposes no assignment, dispatch or mutation controls.
+- The panel labels the server timestamp as query observation time, not source freshness. The current incident summary contract does not include a trusted source-update timestamp, so freshness is not claimed.
+- Added prevention-case provenance/audit contracts and building-observation registry validation contracts. These remain domain contracts, not hosted persistence or a verified building registry.
+- Added external context provenance/freshness contracts for map, weather and hotspot source metadata. Existing provider adapters are not yet wired to those contracts.
+- Paginated station/vehicle directory repositories, disabled-by-default staff callables, cursor checks, DTO projections, indexes and query-contract tests are implemented in PR #47 against the proposed ownership model. They remain disabled pending owner-approved staging schema verification (tasks 123–124).
+
+
+## Provider resilience and evidence-policy progress — 2026-12-27
+
+- Routing, nearby-services and FIRMS adapters now share explicit provider failure classification for quota, timeout, unavailable and malformed responses; FIRMS detections carry a freshness classification relative to the requested lookback window.
+- Added a Deno test suite for provider HTTP failure classes, malformed JSON, and fresh/stale/future/unknown timestamps. Exact-head workflow verification is pending.
+- Added a server-side citizen evidence-upload policy contract with owner binding, explicit consent, media-type allowlist and 10 MiB maximum. This is not a Storage upload endpoint and does not create signed URLs or store evidence.
+
+
+- Provider resilience classification and tests are now verified on PR #47: the Supabase Edge Function Deno type-check and provider resilience tests passed. This does not establish live provider credentials, hosted project access, or real-world provider freshness.
+
+
+## Citizen consent and evidence contract update — 2026-12-27
+
+- Citizen portal now contains a local-only consent preview with explicit no-location / approximate / precise choices and optional evidence consent. The UI explicitly states that choices are not recorded, no location is requested, no file is selected or uploaded, and no SOS is submitted.
+- Component tests cover default-deny selections and local interaction.
+- Evidence upload policy now includes runtime input validation and a server-generated storage-object descriptor; caller-controlled filenames and paths are rejected.
+- Evidence remains disabled at the Storage boundary: no signed URL, object write, content scanning, retention or deletion job is enabled pending owner/privacy/security approval.
+
+
+## Station and vehicle directory implementation — 2026-12-27
+
+- Added server-side paginated directory repository and staff callables for stations and vehicles using the proposed canonical organization/station ownership model.
+- Callables are disabled by default behind `FIREBUDDY_DIRECTORY_FEEDS_ENABLED`; they accept only pagination controls and derive all tenant/station scope from canonical staff membership.
+- Added cursor authorization, DTO minimization, composite index definitions and repository tests.
+- Added a reusable tested UI state shell for loading, empty, stale and unavailable directory states.
+- Staging schema verification is still required before enabling these feeds. No directory endpoint is deployed or enabled.
+
+
+## Latest exact-head status — 2026-12-27
+
+- PR #47 exact head `68d227f8cc0d23dbaf08829de0dec4c92aba9df0` passed CI, dependency audit, full-history secret scan, Firestore emulator rules tests, Supabase Edge shared policy tests and browser smoke tests. The PR remains draft and unmerged.
+- The provider outbox repository/state machine is now implemented and covered by synthetic tests. It remains inert: no worker, sender, callable or external provider action is enabled.
+- Station/vehicle directory endpoints remain default-off until actual owner-controlled staging schema and indexes are verified.
+- All hosted and production release gates remain unchanged.

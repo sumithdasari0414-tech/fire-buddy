@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import CitizenConsentPreview from "@/components/citizen/CitizenConsentPreview";
 import { AlertTriangle, ArrowLeft, BookOpen, PhoneCall, ShieldCheck } from "lucide-react";
 
 const guidance = [
@@ -57,6 +58,8 @@ export default function CitizenPortal() {
             </article>
           ))}
         </section>
+
+        <CitizenConsentPreview />
 
         <section className="rounded-lg border border-border p-4">
           <h2 className="text-sm font-semibold">About this portal</h2>

@@ -22,6 +22,24 @@ export class CitizenSosError extends Error {
 
 const pendingDrafts = new Map<string, Record<string, unknown>>();
 
+export function parseCitizenSosResult(value: unknown): CitizenSosResult {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new CitizenSosError('The server response could not be verified.', 'server');
+  }
+  const result = value as Record<string, unknown>;
+  if (typeof result.incidentId !== 'string'
+    || !/^[A-Za-z0-9][A-Za-z0-9._:-]{0,127}$/.test(result.incidentId)
+    || result.status !== 'persisted'
+    || typeof result.replayed !== 'boolean') {
+    throw new CitizenSosError('The server response could not be verified.', 'server');
+  }
+  return {
+    incidentId: result.incidentId,
+    status: 'persisted',
+    replayed: result.replayed,
+  };
+}
+
 function getCurrentPosition(): Promise<GeolocationPosition> {
   if (typeof navigator === 'undefined' || !navigator.geolocation) {
     return Promise.reject(new CitizenSosError('Location is not available on this device.', 'location-unavailable'));
@@ -73,14 +91,12 @@ export async function submitCitizenSos(input: {
   try {
     const callable = httpsCallable<
       { requestId: string; draft: Record<string, unknown> },
-      CitizenSosResult
+      unknown
     >(getFunctions(firebaseApp), 'submitCitizenSos');
     const response = await callable({ requestId: input.requestId, draft });
-    if (!response.data?.incidentId || response.data.status !== 'persisted') {
-      throw new CitizenSosError('The server did not confirm incident persistence.', 'server');
-    }
+    const result = parseCitizenSosResult(response.data);
     pendingDrafts.delete(input.requestId);
-    return response.data;
+    return result;
   } catch (error) {
     if (error instanceof CitizenSosError) throw error;
     const code = typeof error === 'object' && error !== null && 'code' in error
