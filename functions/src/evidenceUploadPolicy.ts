@@ -21,6 +21,13 @@ export interface EvidenceUploadRequest {
   sizeBytes: number;
   evidenceConsent: boolean;
 }
+export interface CitizenEvidenceStorageObject {
+  objectPath: string;
+  contentType: string;
+  sizeBytes: number;
+  incidentId: string;
+}
+
 export type EvidenceUploadDecision =
   | { allowed: true; incidentId: string; contentType: string; sizeBytes: number }
   | { allowed: false; reason: 'actor_invalid' | 'incident_not_owned' | 'incident_invalid' | 'consent_required' | 'content_type_unsupported' | 'size_invalid' };
@@ -34,7 +41,8 @@ export function authorizeCitizenEvidenceUpload(
   if (!actor || typeof actor.uid !== 'string' || !SAFE_ID.test(actor.uid)) {
     return { allowed: false, reason: 'actor_invalid' };
   }
-  if (!incident || !SAFE_ID.test(incident.id) || incident.source !== 'citizen_sos'
+  if (!request || typeof request !== 'object' || !SAFE_ID.test(request.incidentId)
+    || !incident || !SAFE_ID.test(incident.id) || incident.source !== 'citizen_sos'
     || typeof incident.createdByUid !== 'string' || !SAFE_ID.test(incident.createdByUid)) {
     return { allowed: false, reason: 'incident_invalid' };
   }
@@ -54,5 +62,26 @@ export function authorizeCitizenEvidenceUpload(
     incidentId: incident.id,
     contentType: request.contentType.toLowerCase(),
     sizeBytes: request.sizeBytes,
+  };
+}
+
+
+/**
+ * Creates a server-side object descriptor after policy authorization.
+ * Never uses a caller-supplied filename or path. This does not upload data,
+ * issue a signed URL, or relax Firebase Storage Security Rules.
+ */
+export function createCitizenEvidenceStorageObject(
+  decision: EvidenceUploadDecision,
+  evidenceId: string,
+): CitizenEvidenceStorageObject | null {
+  if (!decision.allowed || typeof evidenceId !== 'string' || !SAFE_ID.test(evidenceId)) {
+    return null;
+  }
+  return {
+    objectPath: `citizen-evidence/${decision.incidentId}/${evidenceId}`,
+    contentType: decision.contentType,
+    sizeBytes: decision.sizeBytes,
+    incidentId: decision.incidentId,
   };
 }
