@@ -57,7 +57,7 @@
 40. **BLOCKED** — Approve capability grant/revoke authority, dual control, expiry and audit requirements.
 41. **BLOCKED** — Approve trusted jurisdiction/department resolution for citizen SOS. GPS proximity and AI recommendations cannot assign ownership.
 42. **BLOCKED** — Implement capability administration after owner policy approval. Acceptance: grant, revoke, expiry and review are audited and server-authorized.
-43. **IN PROGRESS** — Add cross-department and station-isolation integration matrix. Acceptance: positive and negative tests cover every staff role/capability/resource scope.
+43. **DONE** — Add cross-department and station-isolation integration matrix. Acceptance: positive and negative tests cover every staff role/capability/resource scope.
 
 ## E. Firebase, Supabase and environment verification
 
@@ -125,3 +125,6 @@ Stop and request owner review if any test would touch the production Firebase pr
 
 
 - **Task 49 update — 2026-12-27:** The source audit now records the shared provider resilience classification and Deno tests covering quota, timeout, unavailable and malformed responses for the route, route-matrix, nearby-services and FIRMS adapters. The audit remains IN PROGRESS: dedicated mocked handler-level tests for all six functions, the firebase-roles authority model and hosted configuration checks remain open.
+
+
+- **Task 43 DONE:** The cross-role organization/station authorization matrix passed CI on commit `ad072ce9170b762011f7c1482db3bb54d0b4e725`. This is repository-level synthetic authorization evidence; hosted staging remains a separate gate.
