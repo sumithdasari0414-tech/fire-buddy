@@ -1,12 +1,11 @@
 import { useAuthorizedIncidentFeed } from '@/hooks/useAuthorizedIncidentFeed';
 import { RefreshCw, ShieldCheck, Clock3, AlertTriangle, ChevronDown } from 'lucide-react';
 
-function freshnessLabel(observedAt: string | null): string {
-  if (!observedAt) return 'Freshness unknown';
-  const age = Date.now() - Date.parse(observedAt);
-  if (!Number.isFinite(age) || age < 0) return 'Timestamp unverified';
-  if (age > 5 * 60_000) return 'STALE SNAPSHOT';
-  return 'Snapshot recently observed';
+function queryObservationLabel(observedAt: string | null): string {
+  if (!observedAt) return 'Query time unavailable';
+  const parsed = Date.parse(observedAt);
+  if (!Number.isFinite(parsed) || parsed > Date.now() + 5 * 60_000) return 'Query timestamp unverified';
+  return `Query observed ${new Date(parsed).toLocaleString()}`;
 }
 
 /** Read-only operational projection. It intentionally has no assignment or dispatch controls. */
@@ -31,12 +30,12 @@ export function AuthorizedIncidentFeedPanel() {
       <div className="space-y-3 p-4">
         <div role="note" className="flex items-center gap-2 rounded border border-amber-500/30 bg-amber-500/5 p-3 text-xs text-amber-200">
           <AlertTriangle className="h-4 w-4 shrink-0" />
-          This feed requires an authenticated staff membership. It is not a live dispatch console.
+          This feed requires an authenticated staff membership. Query time is not source freshness; no live operational status is claimed.
         </div>
 
         <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-muted-foreground">
           <span>{feed.items.length} records in this page</span>
-          <span className="inline-flex items-center gap-1"><Clock3 className="h-3 w-3" />{freshnessLabel(feed.observedAt)}</span>
+          <span className="inline-flex items-center gap-1"><Clock3 className="h-3 w-3" />{queryObservationLabel(feed.observedAt)}</span>
         </div>
 
         {feed.status === 'loading' && <p role="status" className="py-10 text-center text-sm text-muted-foreground">Loading authorized incident summaries…</p>}
