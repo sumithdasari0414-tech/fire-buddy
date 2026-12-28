@@ -46,7 +46,7 @@ Supabase provides `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to Edge Functio
 
 Deploy `sos-alerts` only after the migration succeeds. It accepts Firebase ID tokens, rejects request bodies larger than 16 KiB, records SOS requests, returns staff-only alert lists, and enforces status transitions by verified staff role. It does not contact an emergency service.
 
-All provider-backed Edge Functions should return HTTP 401 for invalid Firebase identity before checking provider configuration or calling an upstream API. CI type-checks every function entrypoint so shared auth and request-handling changes are reviewed across the full backend.
+All provider-backed Edge Functions should return HTTP 401 for invalid Firebase identity before checking provider configuration or calling an upstream API. JSON request bodies are bounded before parsing (16 KiB for most endpoints, 20 KB for role management, and 72 KB for translation batches). CI type-checks every function entrypoint so shared auth and request-handling changes are reviewed across the full backend.
 
 ## 5. Establish staff roles safely
 
