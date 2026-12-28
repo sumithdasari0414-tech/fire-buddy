@@ -9,8 +9,11 @@ From the repository root:
 ```sh
 npm ci
 npm test
+npm run test:rules
 npm run lint
 npm run build
+deno test --node-modules-dir=auto supabase/functions/_shared/bounded-json_test.ts
+deno check --node-modules-dir=auto supabase/functions/sos-alerts/index.ts
 ```
 
 Deploy only after all commands pass and the changed SOS flow has been exercised in a non-production Supabase project.
@@ -39,7 +42,7 @@ Deploy the Firebase-authenticated functions from `supabase/functions`. Existing 
 
 Supabase provides `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to Edge Functions. Keep those values in Supabase’s server-side secret store; never place the service role key in a `VITE_` variable or client bundle. Set `FIREBASE_PROJECT_ID` only if the token verifier should use a project ID other than its current default.
 
-Deploy `sos-alerts` only after the migration succeeds. It accepts Firebase ID tokens, records SOS requests, returns staff-only alert lists, and enforces status transitions by verified staff role. It does not contact an emergency service.
+Deploy `sos-alerts` only after the migration succeeds. It accepts Firebase ID tokens, rejects request bodies larger than 16 KiB, records SOS requests, returns staff-only alert lists, and enforces status transitions by verified staff role. It does not contact an emergency service.
 
 ## 5. Establish staff roles safely
 
@@ -47,7 +50,7 @@ Create the first staff account with email verification enabled. Set `FIREBASE_BO
 
 ## 6. Harden Firestore and dispatch
 
-`firestore.rules.proposed` is a review draft. Test it with the Firebase Emulator Suite against each app write path before publishing it. In particular, verify the incident lifecycle, station alert creation, vehicle updates, dispatch approvals, and append-only audit writes. Keep the live rules unchanged until all intended client writers pass and unauthorized callers fail.
+`firestore.rules.proposed` is a review draft. Run `npm run test:rules` to check it with the Firebase Emulator Suite. The suite covers the incident lifecycle, station alert creation and acknowledgement, vehicle GPS ownership and bounds, dispatch approval and completion, append-only audit writes, cached emergency services, and owner-only emergency contacts. Keep the live rules unchanged until the deployed app paths are confirmed in staging and unauthorized callers fail.
 
 The external dispatch adapter remains intentionally unconfigured. A real dispatch provider, credentials, sandbox, operator workflow, and approval policy are still needed. Until that integration is authorized and verified, the app must not claim that a fire service was contacted or a vehicle was dispatched.
 
