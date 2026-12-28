@@ -23,6 +23,10 @@ service cloud.firestore {
     function changed()        { return request.resource.data.diff(resource.data).affectedKeys(); }
     function onlyChanges(ks)  { return changed().hasOnly(ks); }
     function isNum(v)         { return v is int || v is float; }
+    function shortString(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+    function optionalText(d, key, max) {
+      return !(key in d) || d[key] == null || (d[key] is string && d[key].size() <= max);
+    }
     function from()           { return resource.data.status; }
     function to()             { return request.resource.data.status; }
 
@@ -84,11 +88,24 @@ service cloud.firestore {
     match /alerts/{id} {
       allow read: if isViewer();
       allow create: if isDispatcher()
+        && request.resource.data.keys().hasAll(['incident id', 'station id', 'station name', 'location',
+                                                 'status', 'acknowledged', 'created at'])
+        && request.resource.data.keys().hasOnly(['incident id', 'station id', 'station name', 'location',
+                                                  'location name', 'severity', 'status', 'acknowledged', 'created at'])
+        && shortString(request.resource.data['incident id'], 128)
+        && shortString(request.resource.data['station id'], 128)
+        && shortString(request.resource.data['station name'], 120)
+        && (!('location name' in request.resource.data) || shortString(request.resource.data['location name'], 240))
+        && (!('severity' in request.resource.data) || request.resource.data.severity in ['low', 'medium', 'high', 'critical'])
+        && id == request.resource.data['incident id'] + '__' + request.resource.data['station id']
         && request.resource.data.status == 'notified'
         && request.resource.data.acknowledged == false
         && request.resource.data.location is latlng
         && request.resource.data['created at'] == request.time;
-      allow update: if isResponder() && onlyChanges(['acknowledged', 'status']);
+      allow update: if isResponder()
+        && onlyChanges(['acknowledged', 'status'])
+        && request.resource.data.acknowledged == true
+        && request.resource.data.status == 'acknowledged';
       allow delete: if false;
     }
 
@@ -98,8 +115,18 @@ service cloud.firestore {
       allow create, update: if isResponder()
         && request.resource.data.keys().hasOnly(['place id', 'name', 'category', 'address', 'phone',
                                                  'maps uri', 'location', 'seen at', 'incident ids'])
-        && request.resource.data.name is string && request.resource.data.name.size() <= 200
-        && request.resource.data.location is latlng;
+        && request.resource.data.keys().hasAll(['place id', 'name', 'category', 'address', 'phone',
+                                                 'maps uri', 'location', 'seen at'])
+        && shortString(request.resource.data['place id'], 200)
+        && shortString(request.resource.data.name, 200)
+        && shortString(request.resource.data.category, 80)
+        && optionalText(request.resource.data, 'address', 500)
+        && optionalText(request.resource.data, 'phone', 40)
+        && optionalText(request.resource.data, 'maps uri', 1000)
+        && request.resource.data.location is latlng
+        && request.resource.data['seen at'] == request.time
+        && (!('incident ids' in request.resource.data)
+          || (request.resource.data['incident ids'] is list && request.resource.data['incident ids'].size() <= 100));
       allow delete: if isAdmin();
     }
 
@@ -109,11 +136,36 @@ service cloud.firestore {
     match /dispatches/{id} {
       allow read: if isViewer();
       allow create: if isResponder()
+        && request.resource.data.keys().hasAll(['incident id', 'incident location', 'station id', 'station name',
+          'vehicle id', 'vehicle callsign', 'status', 'dispatcher action', 'dispatcher id', 'requested by',
+          'requested at', 'decided at', 'decision note', 'external reference', 'history'])
+        && request.resource.data.keys().hasOnly(['incident id', 'incident location', 'station id', 'station name',
+          'vehicle id', 'vehicle callsign', 'status', 'dispatcher action', 'dispatcher id', 'requested by',
+          'requested at', 'decided at', 'decision note', 'external reference', 'history'])
+        && shortString(request.resource.data['incident id'], 128)
+        && (request.resource.data['incident location'] == null || request.resource.data['incident location'] is latlng)
+        && shortString(request.resource.data['station id'], 128)
+        && shortString(request.resource.data['station name'], 120)
+        && (request.resource.data['vehicle id'] == null || shortString(request.resource.data['vehicle id'], 128))
+        && (request.resource.data['vehicle callsign'] == null || shortString(request.resource.data['vehicle callsign'], 80))
         && request.resource.data.status == 'pending_approval'
+        && request.resource.data['dispatcher action'] == 'requested'
         && request.resource.data['requested by'] == request.auth.uid
         && request.resource.data['dispatcher id'] == null
+        && request.resource.data['decided at'] == null
+        && (request.resource.data['decision note'] == null
+          || (request.resource.data['decision note'] is string && request.resource.data['decision note'].size() <= 1000))
         && request.resource.data['external reference'] == null
-        && request.resource.data['requested at'] == request.time;
+        && request.resource.data['requested at'] == request.time
+        && request.resource.data.history is list
+        && request.resource.data.history.size() == 1
+        && request.resource.data.history[0] is map
+        && request.resource.data.history[0].keys().hasOnly(['action', 'actor', 'at', 'note'])
+        && request.resource.data.history[0].action == 'requested'
+        && request.resource.data.history[0].actor == request.auth.uid
+        && request.resource.data.history[0].at is timestamp
+        && request.resource.data.history[0].note is string
+        && request.resource.data.history[0].note.size() <= 1000;
       allow update: if isDispatcher()
         && onlyChanges(['status', 'dispatcher action', 'dispatcher id', 'decided at', 'decision note', 'history'])
         && (
@@ -132,9 +184,16 @@ service cloud.firestore {
     match /auditLogs/{id} {
       allow read: if isDispatcher();
       allow create: if isViewer()
+        && request.resource.data.keys().hasAll(['action', 'actor', 'entity type', 'entity id', 'detail', 'metadata', 'created at'])
+        && request.resource.data.keys().hasOnly(['action', 'actor', 'entity type', 'entity id', 'detail', 'metadata', 'created at'])
         && request.resource.data.actor == request.auth.uid
         && request.resource.data['created at'] == request.time
-        && request.resource.data.keys().hasOnly(['action', 'actor', 'entity type', 'entity id', 'detail', 'metadata', 'created at']);
+        && shortString(request.resource.data.action, 120)
+        && request.resource.data['entity type'] in ['incident', 'dispatch', 'vehicle', 'station', 'alert']
+        && shortString(request.resource.data['entity id'], 200)
+        && request.resource.data.detail is string && request.resource.data.detail.size() <= 2000
+        && request.resource.data.metadata is map
+        && request.resource.data.metadata.keys().size() <= 20;
       allow update, delete: if false;
     }
 

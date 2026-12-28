@@ -165,8 +165,87 @@ describe('proposed Firestore security rules', () => {
       acknowledged: true,
       status: 'acknowledged',
     }));
+    await seed('alerts', 'incident-2__station-1', {
+      'incident id': 'incident-2',
+      'station id': 'station-1',
+      'station name': 'Station 1',
+      location: new GeoPoint(12.9, 77.6),
+      status: 'notified',
+      acknowledged: false,
+      'created at': new Date('2026-01-01T00:00:00Z'),
+    });
+    await assertFails(updateDoc(doc(responderDb, 'alerts', 'incident-2__station-1'), {
+      status: 'paged',
+    }));
     await assertFails(setDoc(doc(responderDb, 'alerts', 'other-alert'), {
       status: 'notified', acknowledged: false, location: new GeoPoint(0, 0), 'created at': serverTimestamp(),
+    }));
+  });
+
+  it('rejects extra dispatch fields and audit records with forged actors', async () => {
+    const dispatcherDb = staff('dispatcher');
+    const viewerDb = staff('viewer');
+    const dispatchData = {
+      'incident id': 'incident-1',
+      'incident location': new GeoPoint(12.9, 77.6),
+      'station id': 'station-1',
+      'station name': 'Station 1',
+      'vehicle id': null,
+      'vehicle callsign': null,
+      status: 'pending_approval',
+      'dispatcher action': 'requested',
+      'dispatcher id': null,
+      'requested by': 'dispatcher-1',
+      'requested at': serverTimestamp(),
+      'decided at': null,
+      'decision note': null,
+      'external reference': null,
+      history: [{ action: 'requested', actor: 'dispatcher-1', at: new Date(), note: '' }],
+    };
+
+    await assertFails(setDoc(doc(dispatcherDb, 'dispatches', 'dispatch-extra'), {
+      ...dispatchData,
+      privileged: true,
+    }));
+    await assertSucceeds(setDoc(doc(viewerDb, 'auditLogs', 'audit-1'), {
+      action: 'incident.viewed',
+      actor: 'viewer-1',
+      'entity type': 'incident',
+      'entity id': 'incident-1',
+      detail: 'Opened incident record',
+      metadata: {},
+      'created at': serverTimestamp(),
+    }));
+    await assertFails(setDoc(doc(viewerDb, 'auditLogs', 'audit-forged'), {
+      action: 'dispatch.approved',
+      actor: 'dispatcher-1',
+      'entity type': 'dispatch',
+      'entity id': 'dispatch-1',
+      detail: 'Forged action',
+      metadata: {},
+      'created at': serverTimestamp(),
+    }));
+    await assertFails(updateDoc(doc(viewerDb, 'auditLogs', 'audit-1'), { detail: 'Changed later' }));
+  });
+
+  it('validates cached emergency service fields and denies extra data', async () => {
+    const responderDb = staff('responder');
+    const service = {
+      'place id': 'place-1',
+      name: 'Fire Station',
+      category: 'fire_station',
+      address: null,
+      phone: null,
+      'maps uri': null,
+      location: new GeoPoint(12.9, 77.6),
+      'seen at': serverTimestamp(),
+    };
+
+    await assertSucceeds(setDoc(doc(responderDb, 'emergencyServices', 'place-1'), service));
+    await assertFails(setDoc(doc(responderDb, 'emergencyServices', 'place-2'), {
+      ...service,
+      'place id': 'place-2',
+      secret: 'unexpected',
     }));
   });
 });
