@@ -6,9 +6,13 @@ Deno.serve(async (req) => {
   const json = (b: unknown, s = 200) =>
     new Response(JSON.stringify(b), { status: s, headers: { ...firebaseCorsHeaders, 'Content-Type': 'application/json' } });
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
-
   try {
     await requireFirebaseIdentity(req);
+  } catch {
+    return json({ error: 'A valid sign-in is required.' }, 401);
+  }
+
+  try {
     const key = Deno.env.get('GOOGLE_TRANSLATE_API_KEY');
     if (!key) return json({ unavailable: true, reason: 'Translation provider not configured' });
     const { texts, target } = await req.json();

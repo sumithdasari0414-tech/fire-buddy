@@ -23,6 +23,7 @@ interface PlaceResult {
   primaryTypeDisplayName?: { text?: string };
   nationalPhoneNumber?: string;
   websiteUri?: string;
+  googleMapsUri?: string;
 }
 
 interface PlacesResponse {
@@ -52,9 +53,13 @@ Deno.serve(async (req) => {
     });
 
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
-
   try {
     await requireFirebaseIdentity(req);
+  } catch {
+    return json({ error: 'A valid sign-in is required.' }, 401);
+  }
+
+  try {
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     const GOOGLE_MAPS_API_KEY = Deno.env.get('GOOGLE_MAPS_API_KEY');
     if (!LOVABLE_API_KEY || !GOOGLE_MAPS_API_KEY) {
@@ -126,7 +131,9 @@ Deno.serve(async (req) => {
           address: p?.formattedAddress ?? null,
           typeLabel: p?.primaryTypeDisplayName?.text ?? null,
           phone: p?.nationalPhoneNumber ?? null,
-          mapsUri: p?.googleMapsUri ?? null,
+          mapsUri: typeof p?.googleMapsUri === 'string' && p.googleMapsUri.startsWith('https://')
+            ? p.googleMapsUri
+            : null,
           location: { lat, lng },
         });
       }
