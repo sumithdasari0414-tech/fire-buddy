@@ -1,5 +1,5 @@
 
-CREATE TABLE public.sos_alerts (
+CREATE TABLE IF NOT EXISTS public.sos_alerts (
   id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   caller_name text,
   caller_phone text,
@@ -18,17 +18,11 @@ CREATE TABLE public.sos_alerts (
 
 ALTER TABLE public.sos_alerts ENABLE ROW LEVEL SECURITY;
 
-CREATE POLICY "Anyone can create SOS alerts"
-  ON public.sos_alerts FOR INSERT
-  WITH CHECK (true);
-
-CREATE POLICY "Anyone can view SOS alerts"
-  ON public.sos_alerts FOR SELECT
-  USING (true);
-
-CREATE POLICY "Anyone can update SOS alerts"
-  ON public.sos_alerts FOR UPDATE
-  USING (true);
+-- Client traffic goes through a Firebase-authenticated Edge Function that uses
+-- the server-side service role. Do not grant direct client access or add public
+-- policies here; the follow-up migration adds caller identity and safeguards.
+REVOKE ALL ON TABLE public.sos_alerts FROM PUBLIC, anon, authenticated;
+GRANT SELECT, INSERT, UPDATE ON TABLE public.sos_alerts TO service_role;
 
 CREATE OR REPLACE FUNCTION public.update_updated_at_column()
 RETURNS TRIGGER AS $$
@@ -38,9 +32,9 @@ BEGIN
 END;
 $$ LANGUAGE plpgsql SET search_path = public;
 
+DROP TRIGGER IF EXISTS update_sos_alerts_updated_at ON public.sos_alerts;
 CREATE TRIGGER update_sos_alerts_updated_at
   BEFORE UPDATE ON public.sos_alerts
   FOR EACH ROW EXECUTE FUNCTION public.update_updated_at_column();
 
 ALTER TABLE public.sos_alerts REPLICA IDENTITY FULL;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.sos_alerts;
