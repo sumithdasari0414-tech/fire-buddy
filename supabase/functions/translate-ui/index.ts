@@ -5,6 +5,8 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: firebaseCorsHeaders });
   const json = (b: unknown, s = 200) =>
     new Response(JSON.stringify(b), { status: s, headers: { ...firebaseCorsHeaders, 'Content-Type': 'application/json' } });
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+
   try {
     await requireFirebaseIdentity(req);
     const key = Deno.env.get('GOOGLE_TRANSLATE_API_KEY');
