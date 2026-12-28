@@ -2,7 +2,7 @@
 // Computes a real driving route (distance, duration, polyline, navigation steps)
 // between two verified coordinates using the Google Maps Routes API through the
 // Lovable connector gateway. The API key never reaches the browser.
-import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { firebaseCorsHeaders, requireFirebaseIdentity } from '../_shared/firebase-auth.ts';
 
 const GATEWAY_URL = 'https://connector-gateway.lovable.dev/google_maps';
 
@@ -20,15 +20,16 @@ function parsePoint(raw: unknown): LatLng | null {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: firebaseCorsHeaders });
 
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
       status,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      headers: { ...firebaseCorsHeaders, 'Content-Type': 'application/json' },
     });
 
   try {
+    await requireFirebaseIdentity(req);
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     const GOOGLE_MAPS_API_KEY = Deno.env.get('GOOGLE_MAPS_API_KEY');
     if (!LOVABLE_API_KEY || !GOOGLE_MAPS_API_KEY) {
