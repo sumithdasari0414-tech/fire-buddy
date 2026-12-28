@@ -36,6 +36,10 @@ jobs:
         with:
           deno-version: v2.x
       - run: deno test --node-modules-dir=auto supabase/functions/_shared/bounded-json_test.ts
-      - run: deno check --node-modules-dir=auto supabase/functions/sos-alerts/index.ts
+      - name: Type-check all Edge Functions
+        run: |
+          for entrypoint in supabase/functions/*/index.ts; do
+            deno check --node-modules-dir=auto "$entrypoint"
+          done
 
 
