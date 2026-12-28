@@ -2,7 +2,7 @@
 // Recomputes automatically whenever the origin or destination coordinates change
 // (e.g. a vehicle reports a new GPS fix). Nothing is estimated client-side.
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { invokeFirebaseFunction } from '@/integrations/firebase/edgeFunctions';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 
 export interface RouteStep {
@@ -46,7 +46,7 @@ export function formatDuration(seconds: number): string {
 }
 
 export async function computeRoute(origin: Point, destination: Point): Promise<RouteResult> {
-  const { data, error } = await supabase.functions.invoke('compute-route', {
+  const { data, error } = await invokeFirebaseFunction('compute-route', {
     body: { origin, destination },
   });
   if (error) {
