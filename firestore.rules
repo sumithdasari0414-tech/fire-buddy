@@ -1,29 +1,234 @@
 rules_version = '2';
-// Paste into Firebase console > Firestore > Rules. Requires Anonymous sign-in enabled.
+// FireBuddy — least-privilege rules. Publish only after trusted staff role provisioning is ready.
+//
+// Roles come from Firebase Auth custom claims (token.role), set only by a trusted
+// backend / admin script — never by the client. Anonymous users get NO operational role.
+//   role: 'viewer' | 'responder' | 'dispatcher' | 'admin'
+//   responders also carry token.vehicleId (the one vehicle they may report GPS for)
+// Server-side writers (FIRMS ingestion, audit writer) use the Admin SDK in a trusted
+// backend, which bypasses these rules by design.
 service cloud.firestore {
   match /databases/{database}/documents {
-    function signedIn() { return request.auth != null; }
 
-    match /incidents/{id}         { allow read: if true; allow write: if signedIn(); }
-    match /sources/{id}           { allow read: if true; }
-    match /stations/{id}          { allow read: if true; }
-    match /vehicles/{id}          { allow read: if true; allow write: if signedIn(); }
-    match /alerts/{id}            { allow read: if true; allow write: if signedIn(); }
-    match /emergencyServices/{id} { allow read: if true; allow write: if signedIn(); }
-    match /dispatches/{id}        { allow read: if true; allow create, update: if signedIn(); allow delete: if false; }
-    match /auditLogs/{id}         { allow read: if true; allow create: if signedIn(); allow update, delete: if false; }
+    // ---------- helpers ----------
+    function signedIn()   { return request.auth != null; }
+    function isAnon()     { return signedIn() && request.auth.token.firebase.sign_in_provider == 'anonymous'; }
+    function staff()      { return signedIn() && !isAnon() && request.auth.token.email_verified == true; }
+    function role()       { return staff() ? request.auth.token.role : null; }
+    function isViewer()   { return role() in ['viewer', 'responder', 'dispatcher', 'admin']; }
+    function isResponder(){ return role() in ['responder', 'dispatcher', 'admin']; }
+    function isDispatcher(){ return role() in ['dispatcher', 'admin']; }
+    function isAdmin()    { return role() == 'admin'; }
 
-    match /emergencyContacts/{id} {
-      allow read, delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
-      allow create: if signedIn()
-        && request.resource.data.ownerUid == request.auth.uid
-        && request.resource.data.keys().hasOnly(['ownerUid','name','phone','relation','source','createdAt','updatedAt'])
-        && request.resource.data.name is string && request.resource.data.name.size() <= 80
-        && request.resource.data.phone.matches('^\\+?[0-9]{6,15}$');
-      allow update: if signedIn()
-        && resource.data.ownerUid == request.auth.uid
-        && request.resource.data.ownerUid == resource.data.ownerUid
-        && request.resource.data.phone.matches('^\\+?[0-9]{6,15}$');
+    function changed()        { return request.resource.data.diff(resource.data).affectedKeys(); }
+    function onlyChanges(ks)  { return changed().hasOnly(ks); }
+    function isNum(v)         { return v is int || v is float; }
+    function shortString(v, max) { return v is string && v.size() > 0 && v.size() <= max; }
+    function optionalText(d, key, max) {
+      return !(key in d) || d[key] == null || (d[key] is string && d[key].size() <= max);
     }
+    function from()           { return resource.data.status; }
+    function to()             { return request.resource.data.status; }
+
+    // ---------- incidents ----------
+    // Created only by the trusted FIRMS ingestion backend (Admin SDK).
+    // Responders may move: unverified→acknowledged, dispatched→en_route→arrived.
+    // Dispatchers additionally: acknowledged→verified, verified→dispatch_ready,
+    // dispatch_ready→verified (rejection), dispatch_ready→dispatched (approval), arrived→resolved.
+    match /incidents/{id} {
+      allow read: if isViewer();
+      allow create, delete: if false;
+      allow update: if onlyChanges(['status', 'status updated at', 'acknowledged at', 'resolved at',
+                                    'acknowledged by station', 'acknowledged by station name'])
+        && request.resource.data['status updated at'] == request.time
+        && (
+          (isResponder() && (
+               (from() == 'unverified' && to() == 'acknowledged')
+            || (from() == 'dispatched' && to() == 'en_route')
+            || (from() == 'en_route'   && to() == 'arrived')))
+          ||
+          (isDispatcher() && (
+               (from() == 'acknowledged'   && to() == 'verified')
+            || (from() == 'verified'       && to() == 'dispatch_ready')
+            || (from() == 'dispatch_ready' && to() in ['verified', 'dispatched'])
+            || (from() == 'arrived'        && to() == 'resolved')))
+        );
+    }
+
+    // ---------- provenance sources (backend-managed) ----------
+    match /sources/{id} {
+      allow read: if isViewer();
+      allow write: if false;
+    }
+
+    // ---------- stations (verified registry, admin-managed) ----------
+    match /stations/{id} {
+      allow read: if isViewer();
+      allow write: if isAdmin();
+    }
+
+    // ---------- vehicles ----------
+    // Registry managed by admins. A responder may only report GPS for their own vehicle
+    // (token.vehicleId). Vehicle status changes to 'dispatched' only by dispatchers.
+    match /vehicles/{vehicleId} {
+      allow read: if isViewer();
+      allow create, delete: if isAdmin();
+      allow update: if
+        (isResponder() && request.auth.token.vehicleId == vehicleId
+          && onlyChanges(['location', 'speed kmh', 'updated at'])
+          && request.resource.data.location is latlng
+          && request.resource.data['updated at'] == request.time
+          && (!('speed kmh' in request.resource.data) || (isNum(request.resource.data['speed kmh'])
+                && request.resource.data['speed kmh'] >= 0 && request.resource.data['speed kmh'] < 300)))
+        || (isDispatcher()
+          && onlyChanges(['status', 'updated at', 'assigned incident'])
+          && request.resource.data['updated at'] == request.time
+          && (!('status' in request.resource.data)
+            || request.resource.data.status in ['unverified', 'acknowledged', 'verified', 'dispatch_ready',
+                                                'dispatched', 'en_route', 'arrived', 'resolved'])
+          && (!('assigned incident' in request.resource.data)
+            || request.resource.data['assigned incident'] == null
+            || shortString(request.resource.data['assigned incident'], 128)))
+        || isAdmin();
+    }
+
+    // ---------- station alerts ----------
+    match /alerts/{id} {
+      allow read: if isViewer();
+      allow create: if isDispatcher()
+        && request.resource.data.keys().hasAll(['incident id', 'station id', 'station name', 'location',
+                                                 'status', 'acknowledged', 'created at'])
+        && request.resource.data.keys().hasOnly(['incident id', 'station id', 'station name', 'location',
+                                                  'location name', 'severity', 'status', 'acknowledged', 'created at'])
+        && shortString(request.resource.data['incident id'], 128)
+        && shortString(request.resource.data['station id'], 128)
+        && shortString(request.resource.data['station name'], 120)
+        && (!('location name' in request.resource.data) || shortString(request.resource.data['location name'], 240))
+        && (!('severity' in request.resource.data) || request.resource.data.severity in ['low', 'medium', 'high', 'critical'])
+        && id == request.resource.data['incident id'] + '__' + request.resource.data['station id']
+        && request.resource.data.status == 'notified'
+        && request.resource.data.acknowledged == false
+        && request.resource.data.location is latlng
+        && request.resource.data['created at'] == request.time;
+      allow update: if isResponder()
+        && onlyChanges(['acknowledged', 'status'])
+        && request.resource.data.acknowledged == true
+        && request.resource.data.status == 'acknowledged';
+      allow delete: if false;
+    }
+
+    // ---------- cached Google Places facilities (public business data) ----------
+    match /emergencyServices/{placeId} {
+      allow read: if isViewer();
+      allow create, update: if isResponder()
+        && request.resource.data.keys().hasOnly(['place id', 'name', 'category', 'address', 'phone',
+                                                 'maps uri', 'location', 'seen at', 'incident ids'])
+        && request.resource.data.keys().hasAll(['place id', 'name', 'category', 'address', 'phone',
+                                                 'maps uri', 'location', 'seen at'])
+        && shortString(request.resource.data['place id'], 200)
+        && shortString(request.resource.data.name, 200)
+        && shortString(request.resource.data.category, 80)
+        && optionalText(request.resource.data, 'address', 500)
+        && optionalText(request.resource.data, 'phone', 40)
+        && optionalText(request.resource.data, 'maps uri', 1000)
+        && request.resource.data.location is latlng
+        && request.resource.data['seen at'] == request.time
+        && (!('incident ids' in request.resource.data)
+          || (request.resource.data['incident ids'] is list && request.resource.data['incident ids'].size() <= 100));
+      allow delete: if isAdmin();
+    }
+
+    // ---------- dispatches (approval layer) ----------
+    // Responders may raise a request for themselves; only dispatchers decide.
+    // 'dispatcher id' must equal the caller's uid — no impersonation.
+    match /dispatches/{id} {
+      allow read: if isViewer();
+      allow create: if isResponder()
+        && request.resource.data.keys().hasAll(['incident id', 'incident location', 'station id', 'station name',
+          'vehicle id', 'vehicle callsign', 'status', 'dispatcher action', 'dispatcher id', 'requested by',
+          'requested at', 'decided at', 'decision note', 'external reference', 'history'])
+        && request.resource.data.keys().hasOnly(['incident id', 'incident location', 'station id', 'station name',
+          'vehicle id', 'vehicle callsign', 'status', 'dispatcher action', 'dispatcher id', 'requested by',
+          'requested at', 'decided at', 'decision note', 'external reference', 'history'])
+        && shortString(request.resource.data['incident id'], 128)
+        && (request.resource.data['incident location'] == null || request.resource.data['incident location'] is latlng)
+        && shortString(request.resource.data['station id'], 128)
+        && shortString(request.resource.data['station name'], 120)
+        && (request.resource.data['vehicle id'] == null || shortString(request.resource.data['vehicle id'], 128))
+        && (request.resource.data['vehicle callsign'] == null || shortString(request.resource.data['vehicle callsign'], 80))
+        && request.resource.data.status == 'pending_approval'
+        && request.resource.data['dispatcher action'] == 'requested'
+        && request.resource.data['requested by'] == request.auth.uid
+        && request.resource.data['dispatcher id'] == null
+        && request.resource.data['decided at'] == null
+        && (request.resource.data['decision note'] == null
+          || (request.resource.data['decision note'] is string && request.resource.data['decision note'].size() <= 1000))
+        && request.resource.data['external reference'] == null
+        && request.resource.data['requested at'] == request.time
+        && request.resource.data.history is list
+        && request.resource.data.history.size() == 1
+        && request.resource.data.history[0] is map
+        && request.resource.data.history[0].keys().hasOnly(['action', 'actor', 'at', 'note'])
+        && request.resource.data.history[0].action == 'requested'
+        && request.resource.data.history[0].actor == request.auth.uid
+        && request.resource.data.history[0].at is timestamp
+        && request.resource.data.history[0].note is string
+        && request.resource.data.history[0].note.size() <= 1000;
+      allow update: if isDispatcher()
+        && onlyChanges(['status', 'dispatcher action', 'dispatcher id', 'decided at', 'decision note', 'history'])
+        && (
+             (resource.data.status == 'pending_approval'
+               && request.resource.data.status in ['approved', 'rejected', 'cancelled']
+               && request.resource.data['dispatcher id'] == request.auth.uid)
+          || (resource.data.status == 'approved'
+               && request.resource.data.status == 'completed'
+               && resource.data['dispatcher id'] != null)
+        );
+      // 'external reference' is written only by the future authorized integration backend.
+      allow delete: if false;
+    }
+
+    // ---------- audit logs (append-only, staff-only read) ----------
+    match /auditLogs/{id} {
+      allow read: if isDispatcher();
+      allow create: if isViewer()
+        && request.resource.data.keys().hasAll(['action', 'actor', 'entity type', 'entity id', 'detail', 'metadata', 'created at'])
+        && request.resource.data.keys().hasOnly(['action', 'actor', 'entity type', 'entity id', 'detail', 'metadata', 'created at'])
+        && request.resource.data.actor == request.auth.uid
+        && request.resource.data['created at'] == request.time
+        && shortString(request.resource.data.action, 120)
+        && request.resource.data['entity type'] in ['incident', 'dispatch', 'vehicle', 'station', 'alert']
+        && shortString(request.resource.data['entity id'], 200)
+        && request.resource.data.detail is string && request.resource.data.detail.size() <= 2000
+        && request.resource.data.metadata is map
+        && request.resource.data.metadata.keys().size() <= 20;
+      allow update, delete: if false;
+    }
+
+    // ---------- personal emergency contacts (owner only, incl. anonymous owner) ----------
+    match /emergencyContacts/{id} {
+      function validContact(d) {
+        return d.keys().hasOnly(['ownerUid', 'name', 'phone', 'relation', 'source', 'createdAt', 'updatedAt'])
+          && d.name is string && d.name.size() > 0 && d.name.size() <= 80
+          && d.phone is string && d.phone.matches('^\\+?[0-9]{6,15}$')
+          && (!('relation' in d) || (d.relation is string && d.relation.size() <= 40))
+          && d.source in ['picker', 'manual']
+          && d.createdAt is timestamp && d.updatedAt is timestamp;
+      }
+      allow read, delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
+      allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid
+        && validContact(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if signedIn() && resource.data.ownerUid == request.auth.uid
+        && request.resource.data.ownerUid == resource.data.ownerUid
+        && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
+        && validContact(request.resource.data);
+    }
+
+    // Everything else denied.
+    match /{document=**} { allow read, write: if false; }
   }
 }
+
