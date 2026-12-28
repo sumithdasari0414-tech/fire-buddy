@@ -54,7 +54,7 @@ export async function requireFirebaseIdentity(req: Request): Promise<FirebaseIde
       issuer: `https://securetoken.google.com/${firebaseProjectId}`,
       audience: firebaseProjectId,
       clockTolerance: 5,
-      maxTokenAge: '1 hour',
+      maxTokenAge: 3600,
     });
 
     const now = Math.floor(Date.now() / 1000);
