@@ -31,6 +31,8 @@ Deno.serve(async (req) => {
       headers: { ...firebaseCorsHeaders, 'Content-Type': 'application/json' },
     });
 
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+
   try {
     await requireFirebaseIdentity(req);
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
