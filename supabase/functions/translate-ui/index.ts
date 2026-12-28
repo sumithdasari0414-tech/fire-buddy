@@ -1,11 +1,12 @@
 // Secure proxy to Google Cloud Translation v2. Key stays server-side.
-import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { firebaseCorsHeaders, requireFirebaseIdentity } from '../_shared/firebase-auth.ts';
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: firebaseCorsHeaders });
   const json = (b: unknown, s = 200) =>
-    new Response(JSON.stringify(b), { status: s, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+    new Response(JSON.stringify(b), { status: s, headers: { ...firebaseCorsHeaders, 'Content-Type': 'application/json' } });
   try {
+    await requireFirebaseIdentity(req);
     const key = Deno.env.get('GOOGLE_TRANSLATE_API_KEY');
     if (!key) return json({ unavailable: true, reason: 'Translation provider not configured' });
     const { texts, target } = await req.json();
