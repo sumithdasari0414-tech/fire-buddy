@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:rules": "firebase emulators:exec --config firebase.test.json --project demo-firebuddy-rules --only firestore \"vitest run src/test/firestoreRules.test.ts\""
+    "test:rules": "firebase emulators:exec --config firebase.test.json --project demo-firebuddy-rules --only firestore \"vitest run --config vitest.rules.config.ts src/test/firestoreRules.test.ts\""
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",
@@ -102,4 +102,3 @@
     "vitest": "^3.2.4"
   }
 }
-
