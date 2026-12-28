@@ -1,7 +1,7 @@
 import { supabase } from '@/integrations/supabase/client';
 import { auth, ensureUser } from './contacts';
 
-type FunctionInvokeOptions = NonNullable<Parameters<typeof supabase.functions.invoke>[1]>;
+type FunctionInvokeOptions = { body?: unknown };
 
 /** Invoke a Supabase Edge Function with a verified Firebase identity token. */
 export async function invokeFirebaseFunction<T = unknown>(
