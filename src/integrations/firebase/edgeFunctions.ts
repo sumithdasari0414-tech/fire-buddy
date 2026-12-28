@@ -17,3 +17,4 @@ export async function invokeFirebaseFunction<T = unknown>(
   return supabase.functions.invoke<T>(functionName, { ...options, headers });
 }
 
+

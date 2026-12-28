@@ -13,3 +13,4 @@ export function parsePublicIncidentSummary(value: unknown, expectedIncidentId: s
   return { incidentId: expectedIncidentId, status: record.status };
 }
 
+

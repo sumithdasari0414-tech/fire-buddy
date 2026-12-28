@@ -57,3 +57,4 @@ In a staging environment, verify: anonymous SOS creation with and without locati
 
 Production release still requires deployment, secrets, emulator and staging results, review of Firebase rules, and an operator-approved dispatch integration if real dispatch is required.
 
+

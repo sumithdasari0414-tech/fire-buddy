@@ -48,3 +48,4 @@ describe("Firestore incident mapping", () => {
   });
 });
 
+

@@ -96,3 +96,4 @@ export async function ingestFirmsDetections(days = 1) {
   return { detections, warnings, fetchedAt, created, skipped };
 }
 
+

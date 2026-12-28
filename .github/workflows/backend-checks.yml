@@ -32,3 +32,4 @@ jobs:
           deno-version: v2.x
       - run: deno check --node-modules-dir=auto supabase/functions/sos-alerts/index.ts
 
+

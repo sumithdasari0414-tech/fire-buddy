@@ -20,3 +20,4 @@ DROP POLICY IF EXISTS "Anyone can update SOS alerts" ON public.sos_alerts;
 REVOKE ALL ON TABLE public.sos_alerts FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE ON TABLE public.sos_alerts TO service_role;
 
+
