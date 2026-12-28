@@ -1,6 +1,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import { z } from 'npm:zod@3';
 import { firebaseCorsHeaders, requireFirebaseIdentity } from '../_shared/firebase-auth.ts';
+import { readBoundedJson } from '../_shared/bounded-json.ts';
 
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status,
@@ -57,7 +58,11 @@ Deno.serve(async (req) => {
     return json({ error: 'A valid Firebase sign-in is required.' }, 401);
   }
 
-  const parsed = Body.safeParse(await req.json().catch(() => null));
+  const requestBody = await readBoundedJson(req, 16_384);
+  if (!requestBody.ok) {
+    return json({ error: requestBody.status === 413 ? 'Request is too large.' : 'Invalid request.' }, requestBody.status);
+  }
+  const parsed = Body.safeParse(requestBody.value);
   if (!parsed.success) return json({ error: 'Invalid request.' }, 400);
   const body = parsed.data;
   const role = getRole(identity.role);
