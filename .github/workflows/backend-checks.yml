@@ -17,9 +17,14 @@ jobs:
         with:
           node-version: 24
           cache: npm
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
       - run: npm ci
       - run: npx tsc --noEmit -p tsconfig.app.json
       - run: npm test
+      - run: npm run test:rules
       - run: npm run lint
       - run: npm run build
 
@@ -31,5 +36,6 @@ jobs:
         with:
           deno-version: v2.x
       - run: deno check --node-modules-dir=auto supabase/functions/sos-alerts/index.ts
+
 
 
