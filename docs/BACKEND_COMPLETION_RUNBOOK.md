@@ -13,7 +13,9 @@ npm run test:rules
 npm run lint
 npm run build
 deno test --node-modules-dir=auto supabase/functions/_shared/bounded-json_test.ts
-deno check --node-modules-dir=auto supabase/functions/sos-alerts/index.ts
+for entrypoint in supabase/functions/*/index.ts; do
+  deno check --node-modules-dir=auto "$entrypoint"
+done
 ```
 
 Deploy only after all commands pass and the changed SOS flow has been exercised in a non-production Supabase project.
@@ -43,6 +45,8 @@ Deploy the Firebase-authenticated functions from `supabase/functions`. Existing 
 Supabase provides `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to Edge Functions. Keep those values in Supabase’s server-side secret store; never place the service role key in a `VITE_` variable or client bundle. Set `FIREBASE_PROJECT_ID` only if the token verifier should use a project ID other than its current default.
 
 Deploy `sos-alerts` only after the migration succeeds. It accepts Firebase ID tokens, rejects request bodies larger than 16 KiB, records SOS requests, returns staff-only alert lists, and enforces status transitions by verified staff role. It does not contact an emergency service.
+
+All provider-backed Edge Functions should return HTTP 401 for invalid Firebase identity before checking provider configuration or calling an upstream API. CI type-checks every function entrypoint so shared auth and request-handling changes are reviewed across the full backend.
 
 ## 5. Establish staff roles safely
 
