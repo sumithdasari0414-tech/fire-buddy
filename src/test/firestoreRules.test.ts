@@ -108,6 +108,29 @@ describe('proposed Firestore security rules', () => {
     }));
   });
 
+  it('allows a dispatcher to complete an approved dispatch', async () => {
+    await seed('dispatches', 'dispatch-2', {
+      'incident id': 'incident-1',
+      'station id': 'station-1',
+      status: 'approved',
+      'requested by': 'responder-1',
+      'dispatcher id': 'dispatcher-1',
+      'external reference': null,
+      'requested at': new Date('2026-01-01T00:00:00Z'),
+      'dispatcher action': 'approved',
+      'decided at': new Date('2026-01-01T00:01:00Z'),
+      'decision note': null,
+      history: [],
+    });
+    const dispatcherDb = staff('dispatcher');
+
+    await assertSucceeds(updateDoc(doc(dispatcherDb, 'dispatches', 'dispatch-2'), {
+      status: 'completed',
+      'dispatcher action': 'completed',
+      history: [{ action: 'completed', actor: 'dispatcher-1' }],
+    }));
+  });
+
   it('keeps emergency contacts private to their owner and protects ownerUid', async () => {
     const ownerDb = testEnv.authenticatedContext('citizen-1').firestore();
     const otherDb = testEnv.authenticatedContext('citizen-2').firestore();
@@ -147,4 +170,3 @@ describe('proposed Firestore security rules', () => {
     }));
   });
 });
-

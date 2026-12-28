@@ -115,11 +115,14 @@ service cloud.firestore {
         && request.resource.data['external reference'] == null
         && request.resource.data['requested at'] == request.time;
       allow update: if isDispatcher()
-        && request.resource.data['dispatcher id'] == request.auth.uid
         && onlyChanges(['status', 'dispatcher action', 'dispatcher id', 'decided at', 'decision note', 'history'])
         && (
-             (resource.data.status == 'pending_approval' && request.resource.data.status in ['approved', 'rejected', 'cancelled'])
-          || (resource.data.status == 'approved'         && request.resource.data.status == 'completed')
+             (resource.data.status == 'pending_approval'
+               && request.resource.data.status in ['approved', 'rejected', 'cancelled']
+               && request.resource.data['dispatcher id'] == request.auth.uid)
+          || (resource.data.status == 'approved'
+               && request.resource.data.status == 'completed'
+               && resource.data['dispatcher id'] != null)
         );
       // 'external reference' is written only by the future authorized integration backend.
       allow delete: if false;
