@@ -4,15 +4,17 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Button } from '@/components/ui/button';
 import { Siren, ShieldAlert, CheckCircle2, XCircle, AlertTriangle, Clock } from 'lucide-react';
 import { toast } from 'sonner';
+import { invokeFirebaseFunction } from '@/integrations/firebase/edgeFunctions';
 
 /**
  * SOS Emergency Button + Confirmation Flow
  * -----------------------------------------
- * Frontend-only implementation (React state). No backend/Supabase yet.
+ * Firebase-authenticated SOS request. The Edge Function records the alert;
+ * it does not contact or dispatch an emergency service.
  *
  * FLOW:
  *  1. Press SOS button -> opens confirmation dialog with 10s countdown.
- *  2. "CONFIRM SOS" before 0  -> status CONFIRMED, simulates alert sent.
+ *  2. "CONFIRM SOS" before 0  -> records an SOS alert through the backend.
  *  3. "CANCEL"               -> resets, no alert.
  *  4. Countdown hits 0         -> FALSE ALARM, no alert.
  *
@@ -21,10 +23,6 @@ import { toast } from 'sonner';
  *  - Repeated SOS clicks ignored while dialog is open.
  *  - Timer cleared on confirm, cancel, timeout, and unmount.
  *
- * BACKEND INTEGRATION POINTS (marked with // BACKEND below):
- *  - On confirm: insert into sos_alerts table / call edge function.
- *  - On confirm: push realtime notification to responder dashboards.
- *  - Optionally capture geolocation here before sending.
  */
 
 type SosStatus = 'idle' | 'counting' | 'confirmed' | 'cancelled' | 'false_alarm';
@@ -93,23 +91,34 @@ export function SosEmergencyButton() {
   }, [dialogOpen, status, startCountdown]);
 
   // CONFIRM SOS — pressed before the countdown reaches 0.
-  const handleConfirm = useCallback(() => {
+  const handleConfirm = useCallback(async () => {
     clearTimer();
     setStatus('confirmed');
     setDialogOpen(false);
-    toast.success('SOS Confirmed. Emergency alert activated.', {
-      description: 'Simulated alert dispatched to nearest responders.',
-    });
+    let coordinates: { latitude: number; longitude: number; accuracy: number } | null = null;
+    if (navigator.geolocation) {
+      coordinates = await new Promise((resolve) => {
+        navigator.geolocation.getCurrentPosition(
+          ({ coords }) => resolve({ latitude: coords.latitude, longitude: coords.longitude, accuracy: coords.accuracy }),
+          () => resolve(null),
+          { enableHighAccuracy: true, timeout: 4_000, maximumAge: 15_000 },
+        );
+      });
+    }
 
-    // // BACKEND: Insert SOS alert into the database, e.g.
-    // // await supabase.from('sos_alerts').insert({
-    // //   emergency_type: 'fire',
-    // //   status: 'active',
-    // //   latitude, longitude, address, city,
-    // //   created_at: new Date().toISOString(),
-    // // });
-    // // BACKEND: Trigger realtime broadcast to responder dashboards.
-    // // BACKEND: Optionally fire an edge function for auto-call / SMS / radio.
+    try {
+      const { data, error } = await invokeFirebaseFunction<{ alert: { id: string } }>('sos-alerts', {
+        body: { action: 'create', emergency_type: 'general', ...(coordinates ?? {}) },
+      });
+      if (error || !data?.alert?.id) throw error ?? new Error('Missing SOS record');
+      toast.success('SOS alert recorded.', {
+        description: 'Authorized staff can see the alert. This app does not contact emergency services.',
+      });
+    } catch {
+      toast.error('SOS was not sent.', {
+        description: 'The alert service could not save your request. Contact local emergency services directly.',
+      });
+    }
 
     // Reset to idle so the user can trigger SOS again later.
     window.setTimeout(() => {
@@ -241,3 +250,4 @@ export function SosEmergencyButton() {
     </>
   );
 }
+

@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import type { Incident } from '@/data/mockData';
 import { useIncidents } from '@/hooks/useIncidents';
 import { fetchSourcesForIncident, type IncidentSource } from '@/integrations/firebase/sources';
-import { StatusBadge } from './StatusBadge';
+import { StatusBadge, type BadgeVariant } from './StatusBadge';
 import { IncidentsLoading, IncidentsError, IncidentsEmpty } from './IncidentsDataState';
 import { LifecycleControls } from './LifecycleControls';
 import { MapPin, Clock, Building, Maximize2, AlertTriangle, Link2, ExternalLink, Loader2 } from 'lucide-react';
@@ -40,7 +40,7 @@ export function IncidentPanel({ selectedId, onSelect }: {
               >
                 <div className="flex items-start justify-between mb-1.5">
                   <span className="font-mono text-xs font-bold">{inc.id}</span>
-                  <StatusBadge variant={inc.severity as any} pulse={inc.severity === 'critical'}>
+                  <StatusBadge variant={inc.severity as BadgeVariant} pulse={inc.severity === 'critical'}>
                     {inc.severity}
                   </StatusBadge>
                 </div>
@@ -78,7 +78,7 @@ function IncidentDetail({ incident, onBack }: { incident: Incident; onBack: () =
       <div>
         <div className="flex items-center justify-between mb-2">
           <span className="font-mono text-lg font-bold">{incident.id}</span>
-          <StatusBadge variant={incident.severity as any} pulse={incident.severity === 'critical'}>
+          <StatusBadge variant={incident.severity as BadgeVariant} pulse={incident.severity === 'critical'}>
             {incident.severity}
           </StatusBadge>
         </div>
@@ -202,3 +202,4 @@ function InfoCard({ label, value, sub }: { label: string; value: string; sub: st
     </div>
   );
 }
+

@@ -3,7 +3,7 @@ import { getNotifications, getCityConfig } from '@/data/mockData';
 import { useVehicles } from '@/hooks/useVehicles';
 import { useIncidents } from '@/hooks/useIncidents';
 import { IncidentsLoading, IncidentsError, IncidentsEmpty } from './IncidentsDataState';
-import { StatusBadge } from './StatusBadge';
+import { StatusBadge, type BadgeVariant } from './StatusBadge';
 import { IncidentMap } from './IncidentMap';
 import { SosEmergencyButton } from './SosEmergencyButton';
 import { Flame, Truck, Bell, Shield, Phone, MapPin, Activity, Zap, Camera, Building, FileText, Navigation } from 'lucide-react';
@@ -115,7 +115,7 @@ export function CommandOverview({ onSelectIncident, onNavigate }: {
                 className="w-full flex items-center justify-between p-3 bg-secondary rounded-lg border border-border hover:border-primary/30 transition-colors text-left"
               >
                 <div className="flex items-center gap-3">
-                  <StatusBadge variant={inc.severity as any} pulse={inc.severity === 'critical'}>
+                  <StatusBadge variant={inc.severity as BadgeVariant} pulse={inc.severity === 'critical'}>
                     {inc.severity}
                   </StatusBadge>
                   <div>
@@ -131,3 +131,4 @@ export function CommandOverview({ onSelectIncident, onNavigate }: {
     </div>
   );
 }
+

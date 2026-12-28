@@ -3,7 +3,7 @@
 // feed is empty the panel shows an honest empty state.
 import { motion } from 'framer-motion';
 import { FileText, Download, Clock, MapPin } from 'lucide-react';
-import { StatusBadge } from './StatusBadge';
+import { StatusBadge, type BadgeVariant } from './StatusBadge';
 import { useIncidents } from '@/hooks/useIncidents';
 import { IncidentsLoading, IncidentsError, IncidentsEmpty } from './IncidentsDataState';
 
@@ -102,7 +102,7 @@ export function IncidentHistoryPanel() {
                     </div>
                   </div>
                   <div className="flex gap-1.5 flex-shrink-0">
-                    <StatusBadge variant={inc.severity as any}>{inc.severity}</StatusBadge>
+                    <StatusBadge variant={inc.severity as BadgeVariant}>{inc.severity}</StatusBadge>
                     <StatusBadge variant={statusVariant[inc.status] ?? 'info'}>
                       {inc.status.replace('_', ' ')}
                     </StatusBadge>
@@ -117,3 +117,4 @@ export function IncidentHistoryPanel() {
     </div>
   );
 }
+

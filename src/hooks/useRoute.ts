@@ -46,7 +46,7 @@ export function formatDuration(seconds: number): string {
 }
 
 export async function computeRoute(origin: Point, destination: Point): Promise<RouteResult> {
-  const { data, error } = await invokeFirebaseFunction('compute-route', {
+  const { data, error } = await invokeFirebaseFunction<RouteResult>('compute-route', {
     body: { origin, destination },
   });
   if (error) {
@@ -113,3 +113,4 @@ export function useRoute(origin: Point | null | undefined, destination: Point | 
 
   return { route, loading, error, retry };
 }
+

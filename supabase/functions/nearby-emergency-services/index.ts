@@ -15,6 +15,20 @@ const CATEGORIES: Record<string, string[]> = {
   other: ['pharmacy', 'doctor'],
 };
 
+interface PlaceResult {
+  id?: string;
+  location?: { latitude?: number; longitude?: number };
+  displayName?: { text?: string };
+  formattedAddress?: string;
+  primaryTypeDisplayName?: { text?: string };
+  nationalPhoneNumber?: string;
+  websiteUri?: string;
+}
+
+interface PlacesResponse {
+  places?: PlaceResult[];
+}
+
 interface LatLng { lat: number; lng: number }
 
 function parsePoint(raw: unknown): LatLng | null {
@@ -100,8 +114,8 @@ Deno.serve(async (req) => {
         continue;
       }
 
-      const data = await res.json();
-      for (const p of (data?.places ?? []) as Array<Record<string, any>>) {
+      const data = await res.json() as PlacesResponse;
+      for (const p of data.places ?? []) {
         const lat = Number(p?.location?.latitude);
         const lng = Number(p?.location?.longitude);
         if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
@@ -133,3 +147,4 @@ Deno.serve(async (req) => {
     return json({ error: err instanceof Error ? err.message : 'Unexpected error' }, 500);
   }
 });
+

@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { getCallers, getGoogleMapsLink, EmergencyCaller } from '@/data/mockData';
-import { StatusBadge } from './StatusBadge';
+import { StatusBadge, type BadgeVariant } from './StatusBadge';
 import { Phone, MapPin, Clock, ExternalLink, Copy, Navigation, Radio, Signal, User, AlertTriangle } from 'lucide-react';
 import { toast } from 'sonner';
 
@@ -199,7 +199,7 @@ export function CallerTrackingPanel() {
               <AlertTriangle className="w-3 h-3" /> SEVERITY ASSESSMENT
             </h3>
             <div className="flex items-center gap-2 mb-2">
-              <StatusBadge variant={activeCaller.severity as any} pulse={activeCaller.severity === 'critical'}>
+              <StatusBadge variant={activeCaller.severity as BadgeVariant} pulse={activeCaller.severity === 'critical'}>
                 {activeCaller.severity.toUpperCase()}
               </StatusBadge>
               <span className="text-xs">
@@ -241,3 +241,4 @@ export function CallerTrackingPanel() {
     </div>
   );
 }
+

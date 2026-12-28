@@ -53,7 +53,7 @@ export function useNearbyServices(center?: { lat: number; lng: number } | null, 
     let cancelled = false;
     setLoading(true);
     setError(null);
-    invokeFirebaseFunction('nearby-emergency-services', {
+    invokeFirebaseFunction<{ services: NearbyService[] }>('nearby-emergency-services', {
         body: { center: { lat: center.lat, lng: center.lng }, radiusMeters },
       })
       .then(async ({ data, error: err }) => {
@@ -74,3 +74,4 @@ export function useNearbyServices(center?: { lat: number; lng: number } | null, 
 
   return { services, loading, error, reload: () => setAttempt((a) => a + 1) };
 }
+

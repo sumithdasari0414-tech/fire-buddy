@@ -37,7 +37,7 @@ export function severityFromFrp(frp: number | null, confidence: string): 'low' |
 
 /** Call the secure backend function and return deduplicated detections. */
 export async function fetchFirmsDetections(days = 1): Promise<FirmsFetchResult> {
-  const { data, error } = await invokeFirebaseFunction('fetch-firms-fires', { body: { days } });
+  const { data, error } = await invokeFirebaseFunction<FirmsFetchResult>('fetch-firms-fires', { body: { days } });
   if (error) throw new Error(error.message || 'NASA FIRMS request failed');
   if (!data || !Array.isArray(data.detections)) throw new Error('NASA FIRMS returned no usable data');
   return {
@@ -95,3 +95,4 @@ export async function ingestFirmsDetections(days = 1) {
   const { created, skipped } = await storeDetections(detections);
   return { detections, warnings, fetchedAt, created, skipped };
 }
+

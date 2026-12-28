@@ -60,7 +60,7 @@ export function useRouteMatrix(
     let cancelled = false;
     setLoading(true);
     setError(null);
-    invokeFirebaseFunction('route-matrix', {
+    invokeFirebaseFunction<{ results: Array<MatrixEntry & { key: string }> }>('route-matrix', {
         body: {
           destination: { lat: destination.lat, lng: destination.lng },
           origins: usable.map((o) => ({ key: o.key, point: o.point })),
@@ -97,3 +97,4 @@ export function useRouteMatrix(
 
   return { entries, loading, error };
 }
+

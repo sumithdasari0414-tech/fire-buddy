@@ -60,13 +60,17 @@ export function FireDetectionPanel({ onFireDetected, demoMode }: {
           try {
             oscillator.stop();
             ctx.close();
-          } catch {}
+          } catch {
+            // Web Audio may be unavailable or blocked by the browser.
+          }
           setAlarmPlaying(false);
         }
       };
 
       setTimeout(() => alarmRef.current?.stop(), 5000);
-    } catch {}
+    } catch {
+      // Sound is optional; incident data remains usable without it.
+    }
   }, [alarmPlaying]);
 
   const stopAlarm = useCallback(() => {
@@ -369,3 +373,4 @@ function MetricCard({ label, value, bar, color }: { label: string; value: string
     </div>
   );
 }
+

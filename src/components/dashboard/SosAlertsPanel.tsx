@@ -1,9 +1,9 @@
-import { useEffect, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { useCallback, useEffect, useState } from 'react';
+import { invokeFirebaseFunction } from '@/integrations/firebase/edgeFunctions';
 import { useI18n } from '@/i18n/I18nProvider';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
-import { Siren, MapPin, Phone, User, Loader2, CheckCircle2, Truck, AlertTriangle } from 'lucide-react';
+import { Siren, MapPin, Phone, User, Loader2, CheckCircle2, AlertTriangle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { toast } from 'sonner';
 
@@ -41,52 +41,52 @@ export function SosAlertsPanel() {
   const [loading, setLoading] = useState(true);
   const [accessError, setAccessError] = useState<string | null>(null);
 
+  const refreshAlerts = useCallback(async () => {
+    const { data, error } = await invokeFirebaseFunction<{ alerts: SosAlert[] }>('sos-alerts', {
+      body: { action: 'list' },
+    });
+    if (error) throw error;
+    setAlerts(data?.alerts ?? []);
+    setAccessError(null);
+  }, []);
+
   useEffect(() => {
     let mounted = true;
     const load = async () => {
-      const { data, error } = await supabase
-        .from('sos_alerts')
-        .select('*')
-        .order('created_at', { ascending: false })
-        .limit(50);
-      if (!mounted) return;
-      if (error) {
-        // SOS records are restricted to trusted backend code until a verified
-        // staff identity exists for this backend. Show that honestly.
+      try {
+        await refreshAlerts();
+      } catch {
+        if (!mounted) return;
         setAccessError('SOS feed unavailable: staff access to SOS records is not set up yet.');
-        setLoading(false);
-        return;
+      } finally {
+        if (mounted) setLoading(false);
       }
-      if (data) setAlerts(data as SosAlert[]);
-      setLoading(false);
     };
     load();
+    const timer = window.setInterval(() => {
+      refreshAlerts().catch(() => {
+        if (mounted) setAccessError('SOS feed temporarily unavailable.');
+      });
+    }, 15_000);
 
-    const channel = supabase
-      .channel('sos_alerts_stream')
-      .on('postgres_changes', { event: '*', schema: 'public', table: 'sos_alerts' }, (payload) => {
-        if (payload.eventType === 'INSERT') {
-          const row = payload.new as SosAlert;
-          setAlerts(prev => [row, ...prev]);
-          if (row.status === 'active') {
-            toast.error(`🚨 New SOS — ${row.emergency_type.toUpperCase()}`, {
-              description: row.address || `${row.latitude?.toFixed(4)}, ${row.longitude?.toFixed(4)}`,
-            });
-            try { new Audio('data:audio/wav;base64,UklGRl9vT19XQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=').play(); } catch {}
-          }
-        } else if (payload.eventType === 'UPDATE') {
-          const row = payload.new as SosAlert;
-          setAlerts(prev => prev.map(a => a.id === row.id ? row : a));
-        }
-      })
-      .subscribe();
-
-    return () => { mounted = false; supabase.removeChannel(channel); };
-  }, []);
+    return () => { mounted = false; window.clearInterval(timer); };
+  }, [refreshAlerts]);
 
   const updateStatus = async (id: string, status: string) => {
-    const { error } = await supabase.from('sos_alerts').update({ status }).eq('id', id);
-    if (error) toast.error(error.message);
+    const current = alerts.find(alert => alert.id === id);
+    if (!current) return;
+    const { error } = await invokeFirebaseFunction('sos-alerts', {
+      body: { action: 'update', id, from: current.status, status },
+    });
+    if (error) {
+      toast.error('Could not update the SOS alert. Refresh and try again.');
+      return;
+    }
+    try {
+      await refreshAlerts();
+    } catch {
+      toast.error('Status changed, but the feed could not refresh.');
+    }
   };
 
   if (accessError) {
@@ -109,15 +109,12 @@ export function SosAlertsPanel() {
             <Siren className="w-4 h-4 text-red-500" /> {t('responder.incoming')}
           </h2>
           <p className="text-xs text-muted-foreground mt-0.5 font-mono">
-            Realtime SOS feed · {active.length} active
+            SOS feed · refreshes every 15s · no external dispatch · {active.length} active
           </p>
         </div>
         <Badge variant="outline" className="font-mono">
-          <span className="relative flex h-2 w-2 mr-2">
-            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-500 opacity-75" />
-            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-          </span>
-          LIVE
+          <span className="inline-flex rounded-full h-2 w-2 mr-2 bg-amber-500" />
+          POLLING
         </Badge>
       </div>
 
@@ -182,9 +179,6 @@ export function SosAlertsPanel() {
                       <CheckCircle2 className="w-3 h-3 mr-1" />{t('responder.acknowledge')}
                     </Button>
                   )}
-                  <Button size="sm" className="bg-blue-600 hover:bg-blue-700 text-white" onClick={() => updateStatus(a.id, 'dispatched')}>
-                    <Truck className="w-3 h-3 mr-1" />{t('responder.dispatch')}
-                  </Button>
                   <Button size="sm" variant="outline" onClick={() => updateStatus(a.id, 'resolved')}>
                     {t('responder.resolve')}
                   </Button>
@@ -200,3 +194,4 @@ export function SosAlertsPanel() {
     </div>
   );
 }
+

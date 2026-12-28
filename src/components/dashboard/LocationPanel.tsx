@@ -1,7 +1,7 @@
 import { motion } from 'framer-motion';
 import { getGoogleMapsLink } from '@/data/mockData';
 import { useIncidents } from '@/hooks/useIncidents';
-import { StatusBadge } from './StatusBadge';
+import { StatusBadge, type BadgeVariant } from './StatusBadge';
 import { IncidentsLoading, IncidentsError, IncidentsEmpty } from './IncidentsDataState';
 import { MapPin, ExternalLink, Copy, Navigation, Building, Clock, Users, Cpu } from 'lucide-react';
 import { toast } from 'sonner';
@@ -27,7 +27,7 @@ export function LocationPanel({ incidentId }: { incidentId?: string }) {
           <MapPin className="w-4 h-4 text-primary" />
           <h2 className="text-sm font-bold tracking-tight">LOCATION INTELLIGENCE</h2>
         </div>
-        <StatusBadge variant={incident.severity as any} pulse={incident.severity === 'critical'}>
+        <StatusBadge variant={incident.severity as BadgeVariant} pulse={incident.severity === 'critical'}>
           {incident.id}
         </StatusBadge>
       </div>
@@ -153,3 +153,4 @@ function InfoRow({ icon: Icon, label, value }: { icon: React.ElementType; label:
     </div>
   );
 }
+

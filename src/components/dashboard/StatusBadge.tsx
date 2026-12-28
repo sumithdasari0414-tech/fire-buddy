@@ -1,6 +1,6 @@
 import { cn } from '@/lib/utils';
 
-type BadgeVariant = 'critical' | 'high' | 'medium' | 'low' | 'success' | 'info' | 'warning';
+export type BadgeVariant = 'critical' | 'high' | 'medium' | 'low' | 'success' | 'info' | 'warning';
 
 const variantStyles: Record<BadgeVariant, string> = {
   critical: 'bg-critical/20 text-critical border-critical/30',
@@ -40,3 +40,4 @@ export function StatusBadge({ variant, children, pulse, className }: {
     </span>
   );
 }
+
