@@ -3,6 +3,7 @@
 // between two verified coordinates using the Google Maps Routes API through the
 // Lovable connector gateway. The API key never reaches the browser.
 import { firebaseCorsHeaders, requireFirebaseIdentity } from '../_shared/firebase-auth.ts';
+import { readBoundedJson } from '../_shared/bounded-json.ts';
 
 const GATEWAY_URL = 'https://connector-gateway.lovable.dev/google_maps';
 
@@ -42,12 +43,11 @@ Deno.serve(async (req) => {
       return json({ error: 'Routing provider is not configured' }, 503);
     }
 
-    let body: unknown;
-    try {
-      body = await req.json();
-    } catch {
-      return json({ error: 'Invalid JSON body' }, 400);
+    const requestBody = await readBoundedJson(req, 16_384);
+    if (!requestBody.ok) {
+      return json({ error: requestBody.status === 413 ? 'Request is too large.' : 'Invalid JSON body' }, requestBody.status);
     }
+    const body = requestBody.value;
     const { origin: rawOrigin, destination: rawDestination } = (body ?? {}) as Record<string, unknown>;
     const origin = parsePoint(rawOrigin);
     const destination = parsePoint(rawDestination);

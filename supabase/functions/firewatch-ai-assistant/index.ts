@@ -1,4 +1,5 @@
 import { firebaseCorsHeaders, requireFirebaseIdentity } from '../_shared/firebase-auth.ts';
+import { readBoundedJson } from '../_shared/bounded-json.ts';
 import { z } from 'npm:zod@3';
 import { GatewayError, streamResponse } from 'npm:@lovable.dev/ai-gateway';
 import type {} from '../_shared/ai-gateway/models.d.ts';
@@ -38,12 +39,15 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405, origin);
   try { await requireFirebaseIdentity(req); } catch { return json({ error: 'A valid sign-in is required.' }, 401, origin); }
 
-  let raw: unknown;
-  try {
-    raw = await req.json();
-  } catch {
-    return json({ error: 'Invalid request body' }, 400, origin);
+  const requestBody = await readBoundedJson(req, 16_384);
+  if (!requestBody.ok) {
+    return json(
+      { error: requestBody.status === 413 ? 'Request is too large.' : 'Invalid request body' },
+      requestBody.status,
+      origin,
+    );
   }
+  const raw = requestBody.value;
 
   const parsed = BodySchema.safeParse(raw);
   if (!parsed.success) return json({ error: 'Send up to 8 recent messages, each under 1,200 characters.' }, 400, origin);

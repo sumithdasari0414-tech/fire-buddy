@@ -5,6 +5,7 @@
 // reaches the browser. No results are invented: whatever Google returns is what
 // the client sees, and an empty list stays empty.
 import { firebaseCorsHeaders, requireFirebaseIdentity } from '../_shared/firebase-auth.ts';
+import { readBoundedJson } from '../_shared/bounded-json.ts';
 
 const GATEWAY_URL = 'https://connector-gateway.lovable.dev/google_maps';
 
@@ -66,12 +67,11 @@ Deno.serve(async (req) => {
       return json({ error: 'Places provider is not configured' }, 503);
     }
 
-    let body: unknown;
-    try {
-      body = await req.json();
-    } catch {
-      return json({ error: 'Invalid JSON body' }, 400);
+    const requestBody = await readBoundedJson(req, 16_384);
+    if (!requestBody.ok) {
+      return json({ error: requestBody.status === 413 ? 'Request is too large.' : 'Invalid JSON body' }, requestBody.status);
     }
+    const body = requestBody.value;
     const { center: rawCenter, radiusMeters: rawRadius } = (body ?? {}) as Record<string, unknown>;
     const center = parsePoint(rawCenter);
     if (!center) return json({ error: 'center must be a valid {lat,lng} coordinate' }, 400);

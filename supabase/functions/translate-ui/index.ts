@@ -1,5 +1,6 @@
 // Secure proxy to Google Cloud Translation v2. Key stays server-side.
 import { firebaseCorsHeaders, requireFirebaseIdentity } from '../_shared/firebase-auth.ts';
+import { readBoundedJson } from '../_shared/bounded-json.ts';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: firebaseCorsHeaders });
@@ -15,7 +16,11 @@ Deno.serve(async (req) => {
   try {
     const key = Deno.env.get('GOOGLE_TRANSLATE_API_KEY');
     if (!key) return json({ unavailable: true, reason: 'Translation provider not configured' });
-    const { texts, target } = await req.json();
+    const requestBody = await readBoundedJson(req, 72_000);
+    if (!requestBody.ok) {
+      return json({ error: requestBody.status === 413 ? 'Request is too large.' : 'Invalid input' }, requestBody.status);
+    }
+    const { texts, target } = (requestBody.value ?? {}) as Record<string, unknown>;
     if (!Array.isArray(texts) || texts.length === 0 || texts.length > 128 ||
         !texts.every((t) => typeof t === 'string' && t.length < 500) ||
         typeof target !== 'string' || !/^[a-z]{2,3}(-[A-Z]{2})?$/.test(target)) {

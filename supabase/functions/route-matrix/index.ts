@@ -5,6 +5,7 @@
 // gateway. The provider key never reaches the browser. Unroutable origins are
 // reported as such — nothing is estimated.
 import { firebaseCorsHeaders, requireFirebaseIdentity } from '../_shared/firebase-auth.ts';
+import { readBoundedJson } from '../_shared/bounded-json.ts';
 
 const GATEWAY_URL = 'https://connector-gateway.lovable.dev/google_maps';
 const MAX_ORIGINS = 15;
@@ -45,12 +46,11 @@ Deno.serve(async (req) => {
       return json({ error: 'Routing provider is not configured' }, 503);
     }
 
-    let body: unknown;
-    try {
-      body = await req.json();
-    } catch {
-      return json({ error: 'Invalid JSON body' }, 400);
+    const requestBody = await readBoundedJson(req, 16_384);
+    if (!requestBody.ok) {
+      return json({ error: requestBody.status === 413 ? 'Request is too large.' : 'Invalid JSON body' }, requestBody.status);
     }
+    const body = requestBody.value;
     const { origins: rawOrigins, destination: rawDestination } = (body ?? {}) as Record<string, unknown>;
     const destination = parsePoint(rawDestination);
     if (!destination) return json({ error: 'destination must be a valid {lat,lng} coordinate' }, 400);
