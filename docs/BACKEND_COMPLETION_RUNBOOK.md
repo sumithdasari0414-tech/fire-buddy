@@ -26,6 +26,10 @@ The connected account did not expose the previous Supabase project `kamqkdgstmft
 
 The Firebase project ID used by the client and token verifier is `fire-buddy-f33c5`. The local Firebase CLI currently has no authorized account. Confirm Firebase Auth providers, anonymous sign-in, email verification, and authorized domains in that project before accepting staging traffic.
 
+Current account checks found the existing Firebase project and Supabase staging project. Supabase staging is `fire-buddy-staging` (`lrthwxunkfudxbdnoahh`), ACTIVE_HEALTHY, in `ap-south-1`. It has the secured SOS schema and the `sos-alerts` function deployed. The connected Free organization has reached its two-active-project limit, so a second free project cannot be created. A Supabase dashboard session using a different identity had no organization membership; a second project in the connected organization would not fix that access mismatch.
+
+The Firebase project has a live Firestore database and email/password plus anonymous Auth providers enabled. Live Firestore rules still deny all reads and writes; `firestore.rules.proposed` remains an emulator-tested draft. The `firebuddy-ops` service account has the Firebase Authentication Admin role, but its credential is not configured in Supabase, so `firebase-roles` cannot yet be deployed for use. Do not publish the proposed rules until trusted role provisioning and staging paths are ready.
+
 ## 3. Apply the SOS schema lock-down
 
 Both repository SOS migrations have been applied to staging. The table has RLS enabled, zero policies, and no SELECT/INSERT/UPDATE table privileges for `anon` or `authenticated`. The lock-down migration adds the caller UID and prevents one Firebase UID from opening duplicate active alerts.
@@ -54,7 +58,7 @@ Create the first staff account with email verification enabled. Set `FIREBASE_BO
 
 ## 6. Harden Firestore and dispatch
 
-`firestore.rules.proposed` is a review draft. Run `npm run test:rules` to check it with the Firebase Emulator Suite. The suite covers the incident lifecycle, station alert creation and acknowledgement, vehicle GPS ownership and bounds, dispatch approval and completion, append-only audit writes, cached emergency services, and owner-only emergency contacts. Keep the live rules unchanged until the deployed app paths are confirmed in staging and unauthorized callers fail.
+`firestore.rules` is the least-privilege deployment candidate; `firestore.rules.proposed` remains a review copy. `firebase.json` points to the canonical rules file and Firebase Hosting build output. Run `npm run test:rules` to check the canonical file with the Firebase Emulator Suite. The suite covers the incident lifecycle, station alert creation and acknowledgement, vehicle GPS ownership and bounds, dispatch approval and completion, append-only audit writes, cached emergency services, and owner-only emergency contacts. The live project still has deny-all rules. Publish the candidate only after the role service and first verified admin are ready, then exercise staging and verify unauthorized callers fail.
 
 The external dispatch adapter remains intentionally unconfigured. A real dispatch provider, credentials, sandbox, operator workflow, and approval policy are still needed. Until that integration is authorized and verified, the app must not claim that a fire service was contacted or a vehicle was dispatched.
 
@@ -63,5 +67,6 @@ The external dispatch adapter remains intentionally unconfigured. A real dispatc
 In a staging environment, verify: anonymous SOS creation with and without location permission; duplicate active SOS rejection; staff-only list access; allowed and rejected role/status transitions; dashboard refresh; disabled access to direct table CRUD; and that no provider call or dispatch occurs on invalid or expired Firebase tokens.
 
 Production release still requires deployment, secrets, emulator and staging results, review of Firebase rules, and an operator-approved dispatch integration if real dispatch is required.
+
 
 
