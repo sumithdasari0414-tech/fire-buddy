@@ -2,7 +2,7 @@
 // Fetches recent VIIRS active-fire detections for Hyderabad and its outskirts,
 // parses the CSV response, deduplicates detections and returns normalised JSON.
 // FIRMS_MAP_KEY is read from server-side secrets and never reaches the browser.
-import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { firebaseCorsHeaders, requireFirebaseIdentity } from '../_shared/firebase-auth.ts';
 
 // Hyderabad + outskirts bounding box: west,south,east,north
 const AREA = '78.10,17.10,78.90,17.75';
@@ -77,13 +77,16 @@ function parseCsv(csv: string, source: string): Detection[] {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: firebaseCorsHeaders });
 
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
       status,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      headers: { ...firebaseCorsHeaders, 'Content-Type': 'application/json' },
     });
+
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  try { await requireFirebaseIdentity(req); } catch { return json({ error: 'A valid sign-in is required.' }, 401); }
 
   const key = Deno.env.get('FIRMS_MAP_KEY');
   if (!key) return json({ error: 'FIRMS_MAP_KEY is not configured' }, 500);
