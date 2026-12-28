@@ -32,9 +32,13 @@ Deno.serve(async (req) => {
       body: JSON.stringify({ q: texts, source: 'en', target, format: 'text' }),
     });
     const data = await res.json();
-    if (!res.ok) return json({ error: data?.error?.message ?? `Google error ${res.status}` }, 502);
+    if (!res.ok) {
+      console.error(`Translation provider failed [${res.status}]`);
+      return json({ error: 'Translation is temporarily unavailable.' }, 502);
+    }
     return json({ translations: data.data.translations.map((t: { translatedText: string }) => t.translatedText) });
-  } catch (e) {
-    return json({ error: (e as Error).message }, 500);
+  } catch {
+    console.error('Translation request failed.');
+    return json({ error: 'Translation is temporarily unavailable.' }, 503);
   }
 });

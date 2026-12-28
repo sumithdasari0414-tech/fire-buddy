@@ -119,13 +119,14 @@ Deno.serve(async (req) => {
         continue;
       }
       detections.push(...parseCsv(text, source));
-    } catch (err) {
-      failures.push(`${source}: ${err instanceof Error ? err.message : 'request failed'}`);
+    } catch {
+      console.error(`FIRMS request failed for ${source}.`);
+      failures.push(`${source}: request failed`);
     }
   }
 
   if (!detections.length && failures.length === SOURCES.length) {
-    return json({ error: `NASA FIRMS unavailable — ${failures.join('; ')}` }, 502);
+    return json({ error: 'NASA FIRMS is temporarily unavailable.' }, 502);
   }
 
   // Deduplicate across satellites/overpasses by rounded position + acquisition time.

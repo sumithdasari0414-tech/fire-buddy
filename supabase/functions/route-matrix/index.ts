@@ -90,9 +90,8 @@ Deno.serve(async (req) => {
     });
 
     if (!res.ok) {
-      const details = await res.text();
-      console.error(`Route matrix failed [${res.status}]: ${details}`);
-      return json({ error: 'Routing request failed', status: res.status, details }, res.status);
+      console.error(`Route matrix failed [${res.status}]`);
+      return json({ error: 'Routing request failed.' }, 502);
     }
 
     const rows = (await res.json()) as Array<Record<string, unknown>>;
@@ -111,6 +110,6 @@ Deno.serve(async (req) => {
     return json({ results, computedAt: new Date().toISOString() });
   } catch (err) {
     console.error('route-matrix error:', err);
-    return json({ error: err instanceof Error ? err.message : 'Unexpected error' }, 500);
+    return json({ error: 'Routing service is temporarily unavailable.' }, 503);
   }
 });

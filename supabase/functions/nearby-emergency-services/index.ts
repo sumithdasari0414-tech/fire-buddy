@@ -113,8 +113,7 @@ Deno.serve(async (req) => {
       });
 
       if (!res.ok) {
-        const details = await res.text();
-        console.error(`Places searchNearby failed for ${category} [${res.status}]: ${details}`);
+        console.error(`Places searchNearby failed for ${category} [${res.status}]`);
         failures.push(`${category}: ${res.status}`);
         continue;
       }
@@ -149,9 +148,9 @@ Deno.serve(async (req) => {
       partialFailures: failures,
       fetchedAt: new Date().toISOString(),
     });
-  } catch (err) {
-    console.error('nearby-emergency-services error:', err);
-    return json({ error: err instanceof Error ? err.message : 'Unexpected error' }, 500);
+  } catch {
+    console.error('nearby-emergency-services request failed.');
+    return json({ error: 'Places lookup is temporarily unavailable.' }, 503);
   }
 });
 

@@ -81,9 +81,8 @@ Deno.serve(async (req) => {
     });
 
     if (!res.ok) {
-      const details = await res.text();
-      console.error(`Routes API failed [${res.status}]: ${details}`);
-      return json({ error: 'Routing request failed', status: res.status, details }, res.status);
+      console.error(`Routes API failed [${res.status}]`);
+      return json({ error: 'Routing request failed.' }, 502);
     }
 
     const data = await res.json();
@@ -115,6 +114,6 @@ Deno.serve(async (req) => {
     });
   } catch (err) {
     console.error('compute-route error:', err);
-    return json({ error: err instanceof Error ? err.message : 'Unexpected error' }, 500);
+    return json({ error: 'Routing service is temporarily unavailable.' }, 503);
   }
 });
