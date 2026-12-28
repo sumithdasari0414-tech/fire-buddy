@@ -10,11 +10,7 @@ export async function invokeFirebaseFunction<T = unknown>(
 ) {
   const user = auth.currentUser ?? await ensureUser();
   const idToken = await user.getIdToken();
-  return supabase.functions.invoke<T>(functionName, {
-    ...options,
-    headers: {
-      ...options?.headers,
-      'x-firebase-id-token': idToken,
-    },
-  });
+  const headers = new Headers(options?.headers);
+  headers.set('x-firebase-id-token', idToken);
+  return supabase.functions.invoke<T>(functionName, { ...options, headers });
 }
