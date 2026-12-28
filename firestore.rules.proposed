@@ -80,7 +80,15 @@ service cloud.firestore {
           && request.resource.data['updated at'] == request.time
           && (!('speed kmh' in request.resource.data) || (isNum(request.resource.data['speed kmh'])
                 && request.resource.data['speed kmh'] >= 0 && request.resource.data['speed kmh'] < 300)))
-        || (isDispatcher() && onlyChanges(['status', 'updated at', 'assigned incident']))
+        || (isDispatcher()
+          && onlyChanges(['status', 'updated at', 'assigned incident'])
+          && request.resource.data['updated at'] == request.time
+          && (!('status' in request.resource.data)
+            || request.resource.data.status in ['unverified', 'acknowledged', 'verified', 'dispatch_ready',
+                                                'dispatched', 'en_route', 'arrived', 'resolved'])
+          && (!('assigned incident' in request.resource.data)
+            || request.resource.data['assigned incident'] == null
+            || shortString(request.resource.data['assigned incident'], 128)))
         || isAdmin();
     }
 
@@ -204,14 +212,18 @@ service cloud.firestore {
           && d.name is string && d.name.size() > 0 && d.name.size() <= 80
           && d.phone is string && d.phone.matches('^\\+?[0-9]{6,15}$')
           && (!('relation' in d) || (d.relation is string && d.relation.size() <= 40))
-          && d.source in ['picker', 'manual'];
+          && d.source in ['picker', 'manual']
+          && d.createdAt is timestamp && d.updatedAt is timestamp;
       }
       allow read, delete: if signedIn() && resource.data.ownerUid == request.auth.uid;
       allow create: if signedIn() && request.resource.data.ownerUid == request.auth.uid
-        && validContact(request.resource.data);
+        && validContact(request.resource.data)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
       allow update: if signedIn() && resource.data.ownerUid == request.auth.uid
         && request.resource.data.ownerUid == resource.data.ownerUid
         && request.resource.data.createdAt == resource.data.createdAt
+        && request.resource.data.updatedAt == request.time
         && validContact(request.resource.data);
     }
 

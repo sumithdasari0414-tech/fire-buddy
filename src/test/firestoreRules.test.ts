@@ -135,15 +135,14 @@ describe('proposed Firestore security rules', () => {
     const ownerDb = testEnv.authenticatedContext('citizen-1').firestore();
     const otherDb = testEnv.authenticatedContext('citizen-2').firestore();
     const contact = doc(ownerDb, 'emergencyContacts', 'contact-1');
-    const createdAt = new Date('2026-01-01T00:00:00Z');
-
     await assertSucceeds(setDoc(contact, {
       ownerUid: 'citizen-1', name: 'Trusted Contact', phone: '+15551234567',
-      relation: 'family', source: 'manual', createdAt, updatedAt: createdAt,
+      relation: 'family', source: 'manual', createdAt: serverTimestamp(), updatedAt: serverTimestamp(),
     }));
     await assertSucceeds(getDoc(contact));
     await assertFails(getDoc(doc(otherDb, 'emergencyContacts', 'contact-1')));
     await assertFails(updateDoc(contact, { ownerUid: 'citizen-2' }));
+    await assertSucceeds(updateDoc(contact, { name: 'Updated Contact', updatedAt: serverTimestamp() }));
     await assertSucceeds(deleteDoc(contact));
   });
 
@@ -246,6 +245,39 @@ describe('proposed Firestore security rules', () => {
       ...service,
       'place id': 'place-2',
       secret: 'unexpected',
+    }));
+  });
+
+  it('limits vehicle GPS reports to the responder vehicle claim', async () => {
+    await seed('vehicles', 'vehicle-1', {
+      location: new GeoPoint(12.8, 77.5),
+      'speed kmh': 10,
+      status: 'unverified',
+    });
+    await seed('vehicles', 'vehicle-2', {
+      location: new GeoPoint(12.8, 77.5),
+      'speed kmh': 10,
+      status: 'unverified',
+    });
+    const responderDb = testEnv.authenticatedContext('responder-1', {
+      role: 'responder',
+      email_verified: true,
+      firebase: { sign_in_provider: 'password' },
+      vehicleId: 'vehicle-1',
+    }).firestore();
+
+    await assertSucceeds(updateDoc(doc(responderDb, 'vehicles', 'vehicle-1'), {
+      location: new GeoPoint(12.91, 77.61),
+      'speed kmh': 42,
+      'updated at': serverTimestamp(),
+    }));
+    await assertFails(updateDoc(doc(responderDb, 'vehicles', 'vehicle-2'), {
+      location: new GeoPoint(12.91, 77.61),
+      'updated at': serverTimestamp(),
+    }));
+    await assertFails(updateDoc(doc(responderDb, 'vehicles', 'vehicle-1'), {
+      'speed kmh': 350,
+      'updated at': serverTimestamp(),
     }));
   });
 });
