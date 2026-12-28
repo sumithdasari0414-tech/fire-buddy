@@ -1,6 +1,6 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { LANGUAGES, Lang, translations } from './translations';
-import { supabase } from '@/integrations/supabase/client';
+import { invokeFirebaseFunction } from '@/integrations/firebase/edgeFunctions';
 
 type Ctx = {
   lang: Lang;
@@ -44,7 +44,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       try {
         for (let i = 0; i < missing.length; i += 100) {
           const keys = missing.slice(i, i + 100);
-          const { data, error } = await supabase.functions.invoke('translate-ui', {
+          const { data, error } = await invokeFirebaseFunction('translate-ui', {
             body: { texts: keys.map(k => protect(translations.en[k])), target: lang },
           });
           if (error || !data?.translations) { setFallback(true); return; }
