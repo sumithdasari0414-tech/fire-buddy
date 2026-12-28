@@ -1,4 +1,4 @@
-import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { firebaseCorsHeaders, requireFirebaseIdentity } from '../_shared/firebase-auth.ts';
 import { z } from 'npm:zod@3';
 import { GatewayError, streamResponse } from 'npm:@lovable.dev/ai-gateway';
 import type {} from '../_shared/ai-gateway/models.d.ts';
@@ -16,8 +16,8 @@ const allowedOrigins = new Set([
 
 const json = (body: unknown, status = 200, origin?: string) => {
   const cors = origin && allowedOrigins.has(origin)
-    ? { ...corsHeaders, 'Access-Control-Allow-Origin': origin, Vary: 'Origin' }
-    : corsHeaders;
+    ? { ...firebaseCorsHeaders, 'Access-Control-Allow-Origin': origin, Vary: 'Origin' }
+    : firebaseCorsHeaders;
   return new Response(JSON.stringify(body), {
     status,
     headers: { ...cors, 'Content-Type': 'application/json', 'Cache-Control': 'no-store' },
@@ -31,11 +31,12 @@ Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
     if (!origin || !allowedOrigins.has(origin)) return new Response('Forbidden', { status: 403 });
     return new Response('ok', {
-      headers: { ...corsHeaders, 'Access-Control-Allow-Origin': origin, Vary: 'Origin' },
+      headers: { ...firebaseCorsHeaders, 'Access-Control-Allow-Origin': origin, Vary: 'Origin' },
     });
   }
   if (origin && !allowedOrigins.has(origin)) return json({ error: 'Origin not allowed' }, 403, origin);
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405, origin);
+  try { await requireFirebaseIdentity(req); } catch { return json({ error: 'A valid sign-in is required.' }, 401, origin); }
 
   let raw: unknown;
   try {
