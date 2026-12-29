@@ -130,7 +130,7 @@ const Index = () => {
       case 'detection':
         return <FireDetectionPanel demoMode />;
       case 'incidents':
-        return <IncidentPanel key={refreshKey} selectedId={selectedIncident} onSelect={selectIncident} />;
+        return <IncidentPanel key={refreshKey} selectedId={selectedIncident} onSelect={selectIncident} onOpenMap={() => navigate('map')} />;
       case 'location':
         return <LocationPanel key={refreshKey} incidentId={selectedIncident} />;
       case 'map':
@@ -141,7 +141,7 @@ const Index = () => {
               <p className="text-xs text-muted-foreground mt-0.5 font-mono">Real-time incident & vehicle positions</p>
             </div>
             <div className="flex-1 p-4">
-              <MapWorkspace key={refreshKey} onCityChange={handleCityChange} onSelectIncident={openIncident} />
+              <MapWorkspace key={refreshKey} selectedIncidentId={selectedIncident} onCityChange={handleCityChange} onSelectIncident={openIncident} />
             </div>
           </div>
         );
@@ -175,8 +175,8 @@ const Index = () => {
   };
 
   return (
-    <div className="flex h-screen overflow-hidden bg-background scanline">
-      <div className="hidden md:flex">
+    <div className="flex h-[100dvh] overflow-hidden bg-background scanline">
+      <div className="hidden min-h-0 md:flex">
         <DashboardSidebar activeTab={activeTab} onTabChange={navigate} citySelector={citySelector} />
       </div>
       <main className="flex-1 min-w-0 overflow-hidden flex flex-col">
