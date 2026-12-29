@@ -20,7 +20,7 @@ export function CityReferenceMap({ labels }: { labels: {
     <section id="city-map" className="space-y-3 rounded-xl border border-border bg-card p-4 sm:p-6">
       <h2 className="flex items-center gap-2 text-xl font-bold"><MapPin className="h-5 w-5 text-primary" /> {labels.map}</h2>
       <p className="text-sm text-muted-foreground">{labels.mapNote}</p>
-      <CityPicker value={city.key} label={labels.city} searchLabel={labels.searchCity} onChange={key => {
+      <CityPicker value={city.key} label={labels.city} searchLabel={labels.searchCity} externalSearchLabel={labels.external} onChange={key => {
         const next = new URLSearchParams(params);
         next.set('city', key);
         setParams(next, { replace: true });
