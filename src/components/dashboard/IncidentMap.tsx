@@ -38,14 +38,17 @@ const vehicleIcons: Record<string, string> = {
 };
 
 /** Real Google Maps view when a browser map key is configured, tactical grid otherwise. */
-export function IncidentMap({ onSelectIncident }: { onSelectIncident?: (id: string) => void }) {
-  if (isGoogleMapsConfigured) return <LiveGoogleMap onSelectIncident={onSelectIncident} />;
-  return <TacticalMap onSelectIncident={onSelectIncident} />;
+export function IncidentMap({ onSelectIncident, extraIncident }: { onSelectIncident?: (id: string) => void; extraIncident?: Incident | null }) {
+  if (isGoogleMapsConfigured) return <LiveGoogleMap onSelectIncident={onSelectIncident} extraIncident={extraIncident} />;
+  return <TacticalMap onSelectIncident={onSelectIncident} extraIncident={extraIncident} />;
 }
 
-function TacticalMap({ onSelectIncident }: { onSelectIncident?: (id: string) => void }) {
+function TacticalMap({ onSelectIncident, extraIncident }: { onSelectIncident?: (id: string) => void; extraIncident?: Incident | null }) {
   const { incidents: feedIncidents, loading, error, stale } = useIncidents();
-  const incidents = useMemo(() => feedIncidents.filter(incident => hasMapLocation(incident.location)), [feedIncidents]);
+  const incidents = useMemo(() => {
+    const records = extraIncident && !feedIncidents.some(i => i.id === extraIncident.id) ? [...feedIncidents, extraIncident] : feedIncidents;
+    return records.filter(incident => hasMapLocation(incident.location));
+  }, [feedIncidents, extraIncident]);
   const { vehicles: allVehicles } = useVehicles();
   // Only vehicles with a real reported GPS fix are plotted.
   const vehicles = useMemo(
@@ -182,6 +185,5 @@ function TacticalMap({ onSelectIncident }: { onSelectIncident?: (id: string) => 
     </div>
   );
 }
-
 
 
