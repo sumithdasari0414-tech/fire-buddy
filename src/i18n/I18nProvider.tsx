@@ -37,6 +37,11 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     const curated = translations[lang] || {};
     const missing = Object.keys(translations.en).filter(k => !curated[k] && !cached[k]);
     if (!missing.length) return;
+    if (lang === 'pa' || lang === 'as' || lang === 'or') {
+      setFallback(true);
+      setTranslating(false);
+      return;
+    }
     let cancelled = false;
     setTranslating(true);
     (async () => {
