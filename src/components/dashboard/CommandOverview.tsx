@@ -69,10 +69,10 @@ export function CommandOverview({ onOpenIncident, onNavigate, onCityChange }: {
 
       <div className="p-3 sm:p-4 space-y-4">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <StatCard icon={Flame} label={t('ui.activeIncidents')} value={incidentsLoading ? '…' : incidentsError ? '!' : activeIncidents} sub={incidentsError ? 'Data unavailable' : `${incidents.length} loaded records`} variant="critical" onClick={() => onNavigate('incidents')} />
-          <StatCard icon={Truck} label={t('ui.deployedUnits')} value={vehiclesError ? '!' : deployedVehicles} sub={vehiclesError ? 'Fleet feed unavailable' : `${vehicles.length} registered units`} variant="warning" onClick={() => onNavigate('vehicles')} />
-          <StatCard icon={Bell} label={t('ui.unreadUpdates')} value={notificationStatus === 'error' ? '!' : unreadAlerts} sub={notificationStatus === 'stale' ? 'Cached incident feed' : `${notifications.length} incident updates`} variant="info" onClick={() => onNavigate('notifications')} />
-          <StatCard icon={Shield} label={t('ui.locatedUnits')} value={vehiclesError ? '!' : vehicles.filter(v => v.location).length} sub={vehiclesError ? 'Fleet feed unavailable' : 'Locations in fleet feed'} variant="success" onClick={() => onNavigate('vehicles')} />
+          <StatCard icon={Flame} label={t('ui.activeIncidents')} value={incidentsLoading ? '…' : incidentsError ? '!' : activeIncidents} sub={incidentsError ? t('overview.dataUnavailable') : t('overview.records', { n: incidents.length })} variant="critical" onClick={() => onNavigate('incidents')} />
+          <StatCard icon={Truck} label={t('ui.deployedUnits')} value={vehiclesError ? '!' : deployedVehicles} sub={vehiclesError ? t('overview.fleetUnavailable') : t('overview.units', { n: vehicles.length })} variant="warning" onClick={() => onNavigate('vehicles')} />
+          <StatCard icon={Bell} label={t('ui.unreadUpdates')} value={notificationStatus === 'error' ? '!' : unreadAlerts} sub={notificationStatus === 'error' ? t('feed.unavailable') : notificationStatus === 'stale' ? t('overview.cached') : t('overview.updates', { n: notifications.length })} variant="info" onClick={() => onNavigate('notifications')} />
+          <StatCard icon={Shield} label={t('ui.locatedUnits')} value={vehiclesError ? '!' : vehicles.filter(v => v.location).length} sub={vehiclesError ? t('overview.fleetUnavailable') : t('overview.locations')} variant="success" onClick={() => onNavigate('vehicles')} />
         </div>
 
         <div className="h-[360px] sm:h-[420px] rounded-lg border border-border overflow-hidden">
@@ -121,7 +121,7 @@ export function CommandOverview({ onOpenIncident, onNavigate, onCityChange }: {
                   </StatusBadge>
                   <div>
                     <p className="text-sm font-medium">{inc.id} — {inc.location.street}</p>
-                    <p className="text-[11px] text-muted-foreground">{inc.reportedAt} · {inc.status.replace(/_/g, ' ')}</p>
+                    <p className="text-[11px] text-muted-foreground">{inc.reportedAt} · {incidentLabel(inc.status, t)}</p>
                   </div>
                 </div>
               </button>
