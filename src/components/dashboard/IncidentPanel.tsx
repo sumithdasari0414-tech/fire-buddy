@@ -6,6 +6,7 @@ import { fetchSourcesForIncident, type IncidentSource } from '@/integrations/fir
 import { StatusBadge, type BadgeVariant } from './StatusBadge';
 import { IncidentsLoading, IncidentsError, IncidentsEmpty } from './IncidentsDataState';
 import { LifecycleControls } from './LifecycleControls';
+import { hasMapLocation } from '@/lib/mapLocations';
 import { Clock, Building, Link2, ExternalLink, Loader2 } from 'lucide-react';
 
 export function IncidentPanel({ selectedId, onSelect }: {
@@ -15,6 +16,7 @@ export function IncidentPanel({ selectedId, onSelect }: {
   const { incidents, loading, error, reload } = useIncidents();
   const [search, setSearch] = useState('');
   const [severity, setSeverity] = useState('all');
+  const [page, setPage] = useState(1);
   const selected = incidents.find(i => i.id === selectedId);
   const filtered = incidents.filter(incident => {
     const query = search.trim().toLowerCase();
@@ -22,9 +24,18 @@ export function IncidentPanel({ selectedId, onSelect }: {
       .some(value => value.toLowerCase().includes(query));
     return matchesText && (severity === 'all' || incident.severity === severity);
   });
+  const pageCount = Math.max(1, Math.ceil(filtered.length / 20));
+  const currentPage = Math.min(page, pageCount);
+  const visible = filtered.slice((currentPage - 1) * 20, currentPage * 20);
 
   if (loading) return <IncidentsLoading />;
   if (error) return <IncidentsError error={error} onRetry={reload} />;
+  if (selectedId && !selected) return (
+    <div className="space-y-3 p-4">
+      <p role="status" className="text-sm text-muted-foreground">This incident is not available in the current feed.</p>
+      <button onClick={() => onSelect('')} className="rounded-md border border-border px-3 py-2 text-sm">Back to incidents</button>
+    </div>
+  );
   if (incidents.length === 0) return <IncidentsEmpty />;
 
   return (
@@ -40,26 +51,29 @@ export function IncidentPanel({ selectedId, onSelect }: {
           <div className="flex flex-wrap items-end gap-3 border-b border-border p-4">
             <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground">
               Search incidents
-              <input value={search} onChange={event => setSearch(event.target.value)} placeholder="ID, location or description"
+              <input value={search} onChange={event => { setSearch(event.target.value); setPage(1); }} placeholder="ID, location or description"
                 className="rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground" />
             </label>
             <label className="flex flex-col gap-1 text-xs text-muted-foreground">
               Severity
-              <select value={severity} onChange={event => setSeverity(event.target.value)}
+              <select value={severity} onChange={event => { setSeverity(event.target.value); setPage(1); }}
                 className="rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground">
                 <option value="all">All severities</option>
                 {['critical', 'high', 'medium', 'low'].map(value => <option key={value} value={value}>{value}</option>)}
               </select>
             </label>
+            <button onClick={() => { setSearch(''); setSeverity('all'); setPage(1); }}
+              className="rounded-md border border-border px-3 py-2 text-xs">Reset filters</button>
           </div>
+          <p className="px-4 pt-3 text-xs text-muted-foreground">{filtered.length} of {incidents.length} loaded incidents</p>
           {filtered.length === 0 && <p role="status" className="p-4 text-sm text-muted-foreground">No incidents match these filters.</p>}
           <div className="divide-y divide-border">
-            {filtered.map((inc, i) => (
+            {visible.map((inc) => (
               <motion.button
                 key={inc.id}
                 initial={{ opacity: 0, x: -20 }}
                 animate={{ opacity: 1, x: 0 }}
-                transition={{ delay: i * 0.1 }}
+                transition={{ duration: 0.15 }}
                 onClick={() => onSelect(inc.id)}
                 className="w-full text-left p-4 hover:bg-secondary/50 transition-colors"
               >
@@ -77,6 +91,11 @@ export function IncidentPanel({ selectedId, onSelect }: {
               </motion.button>
             ))}
           </div>
+          {pageCount > 1 && <nav aria-label="Incident pages" className="flex items-center justify-between border-t border-border p-3 text-xs">
+            <button disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)} className="rounded-md border border-border px-3 py-2 disabled:opacity-40">Previous</button>
+            <span aria-live="polite">Page {currentPage} of {pageCount}</span>
+            <button disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)} className="rounded-md border border-border px-3 py-2 disabled:opacity-40">Next</button>
+          </nav>}
           </>
         ) : (
           <IncidentDetail incident={selected} onBack={() => onSelect('')} />
@@ -105,7 +124,9 @@ function IncidentDetail({ incident, onBack }: { incident: Incident; onBack: () =
 
       <div className="grid grid-cols-2 gap-3">
         <InfoCard label="Location" value={incident.location.street} sub={`${incident.location.city} - ${incident.location.pincode}`} />
-        <InfoCard label="Coordinates" value={`${incident.location.lat.toFixed(4)}°N`} sub={`${incident.location.lng.toFixed(4)}°E`} />
+        <InfoCard label="Coordinates"
+          value={hasMapLocation(incident.location) ? `${Math.abs(incident.location.lat).toFixed(4)}°${incident.location.lat < 0 ? 'S' : 'N'}` : 'Unavailable'}
+          sub={hasMapLocation(incident.location) ? `${Math.abs(incident.location.lng).toFixed(4)}°${incident.location.lng < 0 ? 'W' : 'E'}` : 'No valid coordinates in feed'} />
         <InfoCard label="Building" value={incident.buildingType} sub={`Area: ${incident.affectedArea}`} />
         <InfoCard label="Reported" value={incident.reportedAt} sub={`Status: ${incident.status}`} />
       </div>
@@ -186,6 +207,5 @@ function InfoCard({ label, value, sub }: { label: string; value: string; sub: st
     </div>
   );
 }
-
 
 
