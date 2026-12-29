@@ -17,7 +17,8 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <Routes>
-            <Route path="/" element={<PublicSafety />} />
+            <Route path="/" element={<Suspense fallback={<p role="status" className="p-4">Loading dashboard…</p>}><DashboardRoute /></Suspense>} />
+            <Route path="/public" element={<PublicSafety />} />
             <Route path="/dashboard" element={<Suspense fallback={<p role="status" className="p-4">Loading dashboard…</p>}><DashboardRoute /></Suspense>} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
