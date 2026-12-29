@@ -9,6 +9,7 @@ import { MapWorkspace } from './MapWorkspace';
 import { SosEmergencyButton } from './SosEmergencyButton';
 import { Flame, Truck, Bell, Shield, Phone, MapPin, Activity, Camera, Building, FileText, Navigation } from 'lucide-react';
 import { useI18n } from '@/i18n/I18nProvider';
+import { incidentLabel } from '@/i18n/incidentLabelTranslations';
 
 function StatCard({ icon: Icon, label, value, sub, variant, onClick }: {
   icon: React.ElementType; label: string; value: string | number; sub: string;
@@ -116,7 +117,7 @@ export function CommandOverview({ onOpenIncident, onNavigate, onCityChange }: {
               >
                 <div className="flex items-center gap-3">
                   <StatusBadge variant={inc.severity as BadgeVariant} pulse={inc.severity === 'critical'}>
-                    {inc.severity}
+                    {incidentLabel(inc.severity, t)}
                   </StatusBadge>
                   <div>
                     <p className="text-sm font-medium">{inc.id} — {inc.location.street}</p>
