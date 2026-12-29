@@ -2,7 +2,7 @@
 
 The public guide and dashboard share a searchable catalogue of city and locality reference points. Search by place, state, or an included alternate name. The public guide preserves the selected city and language in its share link.
 
-The catalogue contains 407 reference points, including metropolitan, regional and smaller places. It is a practical selection, not an official tier classification or an exhaustive list of every Indian settlement. Coordinates represent approximate map centers. They do not establish service boundaries, responder availability or emergency coverage.
+The catalogue contains 407 reference points, including metropolitan, regional and smaller places. It is a practical selection, not an official tier classification or an exhaustive list of every Indian settlement. When a search has no match, the picker offers an external OpenStreetMap search for the entered place in India. Coordinates represent approximate map centers. They do not establish service boundaries, responder availability or emergency coverage.
 
 ## Data and regeneration
 
