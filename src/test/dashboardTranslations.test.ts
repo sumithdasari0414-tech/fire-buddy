@@ -3,6 +3,7 @@ import { LANGUAGES } from '../i18n/translations';
 import { feedTranslations } from '../i18n/feedTranslations';
 import { overviewTranslations } from '../i18n/overviewTranslations';
 import { locationTranslations } from '../i18n/locationTranslations';
+import { stationTranslations } from '../i18n/stationTranslations';
 
 const placeholders = (value: string) => (value.match(/\{\w+\}/g) ?? []).sort();
 
@@ -10,6 +11,7 @@ describe.each([
   ['feed', feedTranslations],
   ['overview', overviewTranslations],
   ['location', locationTranslations],
+  ['station', stationTranslations],
 ] as const)('%s translations', (_name, dictionary) => {
   it.each(LANGUAGES)('provides labels and preserves placeholders for $code', ({ code }) => {
     const english = dictionary.en;
