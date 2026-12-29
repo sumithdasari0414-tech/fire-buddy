@@ -2,7 +2,8 @@
 // VIIRS detections and their lifecycle status). No mock logs are used — if the
 // feed is empty the panel shows an honest empty state.
 import { motion } from 'framer-motion';
-import { FileText, Download, Clock, MapPin } from 'lucide-react';
+import { useState } from 'react';
+import { FileText, Download, Clock, MapPin, ArrowRight } from 'lucide-react';
 import { StatusBadge, type BadgeVariant } from './StatusBadge';
 import { useIncidents } from '@/hooks/useIncidents';
 import { IncidentsLoading, IncidentsError, IncidentsEmpty } from './IncidentsDataState';
@@ -17,15 +18,26 @@ const statusVariant: Record<string, 'critical' | 'warning' | 'info' | 'success'>
   resolved: 'success',
 };
 
-export function IncidentHistoryPanel() {
+export function IncidentHistoryPanel({ onOpenIncident }: { onOpenIncident?: (id: string) => void }) {
   const { incidents, loading, error, reload } = useIncidents();
+  const [query, setQuery] = useState('');
+  const [severity, setSeverity] = useState('all');
+  const [status, setStatus] = useState('all');
+  const [order, setOrder] = useState<'newest' | 'oldest'>('newest');
 
   if (loading) return <IncidentsLoading label="Loading incident history from Firestore…" />;
   if (error) return <IncidentsError error={error} onRetry={reload} />;
   if (incidents.length === 0) return <IncidentsEmpty />;
 
   // Newest first, based on the real detection timestamp.
-  const history = [...incidents].sort((a, b) => (a.timestamp < b.timestamp ? 1 : -1));
+  const term = query.trim().toLowerCase();
+  const history = incidents.filter(incident => {
+    const matches = !term || [incident.id, incident.description, incident.location.street, incident.location.city]
+      .some(value => value.toLowerCase().includes(term));
+    return matches && (severity === 'all' || incident.severity === severity) && (status === 'all' || incident.status === status);
+  }).sort((a, b) => order === 'newest' ? b.timestamp.localeCompare(a.timestamp) : a.timestamp.localeCompare(b.timestamp));
+  const statuses = [...new Set(incidents.map(incident => incident.status))].sort();
+  const resetFilters = () => { setQuery(''); setSeverity('all'); setStatus('all'); setOrder('newest'); };
 
   const generateReport = () => {
     const report = history
@@ -36,7 +48,7 @@ export function IncidentHistoryPanel() {
       .join('\n\n');
 
     const blob = new Blob(
-      [`FIREWATCH INCIDENT REPORT\nGenerated: ${new Date().toISOString()}\n${'='.repeat(60)}\n\n${report}`],
+      [`FIREBUDDY INCIDENT REPORT\nGenerated: ${new Date().toISOString()}\nRecords: ${history.length} of ${incidents.length}\n${'='.repeat(60)}\n\n${report}`],
       { type: 'text/plain' },
     );
     const url = URL.createObjectURL(blob);
@@ -53,17 +65,41 @@ export function IncidentHistoryPanel() {
         <div className="flex items-center gap-2">
           <FileText className="w-4 h-4 text-info" />
           <h2 className="text-sm font-bold tracking-tight">INCIDENT HISTORY</h2>
-          <span className="text-[10px] font-mono text-muted-foreground">{history.length} RECORDS</span>
+          <span className="text-[10px] font-mono text-muted-foreground">{history.length} OF {incidents.length} RECORDS</span>
         </div>
         <button
-          onClick={generateReport}
+          onClick={generateReport} disabled={!history.length}
           className="flex items-center gap-1.5 px-3 py-1.5 bg-secondary border border-border rounded-lg text-xs font-mono hover:bg-muted transition-colors"
         >
           <Download className="w-3 h-3" /> EXPORT REPORT
         </button>
       </div>
 
+      <div className="flex flex-wrap items-end gap-3 border-b border-border p-4 text-xs text-muted-foreground">
+        <label className="flex min-w-40 flex-1 flex-col gap-1">Search history
+          <input value={query} onChange={event => setQuery(event.target.value)} placeholder="ID or location"
+            className="rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground" />
+        </label>
+        <label className="flex flex-col gap-1">Severity
+          <select value={severity} onChange={event => setSeverity(event.target.value)} className="rounded-md border border-border bg-background px-2 py-2 text-foreground">
+            <option value="all">All severities</option>{['critical', 'high', 'medium', 'low'].map(value => <option key={value} value={value}>{value}</option>)}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">Status
+          <select value={status} onChange={event => setStatus(event.target.value)} className="rounded-md border border-border bg-background px-2 py-2 text-foreground">
+            <option value="all">All statuses</option>{statuses.map(value => <option key={value} value={value}>{value.replace(/_/g, ' ')}</option>)}
+          </select>
+        </label>
+        <label className="flex flex-col gap-1">Sort
+          <select value={order} onChange={event => setOrder(event.target.value as 'newest' | 'oldest')} className="rounded-md border border-border bg-background px-2 py-2 text-foreground">
+            <option value="newest">Newest first</option><option value="oldest">Oldest first</option>
+          </select>
+        </label>
+        <button onClick={resetFilters} className="rounded-md border border-border px-3 py-2 text-foreground">Reset filters</button>
+      </div>
+
       <div className="flex-1 overflow-y-auto">
+        {!history.length && <p role="status" className="p-4 text-sm text-muted-foreground">No records match the current filters.</p>}
         <div className="relative pl-8 pr-4 py-4">
           <div className="absolute left-6 top-0 bottom-0 w-px bg-border" />
 
@@ -109,6 +145,9 @@ export function IncidentHistoryPanel() {
                   </div>
                 </div>
                 <p className="text-xs text-muted-foreground mt-1.5">{inc.description}</p>
+                {onOpenIncident && <button onClick={() => onOpenIncident(inc.id)} className="mt-2 inline-flex items-center gap-1 text-xs text-primary underline">
+                  Open incident <ArrowRight className="h-3 w-3" />
+                </button>}
               </div>
             </motion.div>
           ))}
@@ -117,5 +156,6 @@ export function IncidentHistoryPanel() {
     </div>
   );
 }
+
 
 
