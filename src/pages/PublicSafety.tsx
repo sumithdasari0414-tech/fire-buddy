@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { Flame, PhoneCall, DoorOpen, MapPin, Users, LayoutDashboard, Share2, Printer } from 'lucide-react';
 
 const copy = {
@@ -36,32 +36,43 @@ const copy = {
 };
 
 export default function PublicSafety() {
-  const [language, setLanguage] = useState<keyof typeof copy>('en');
+  const [params, setParams] = useSearchParams();
+  const requestedLanguage = params.get('lang');
+  const language: keyof typeof copy = requestedLanguage === 'hi' || requestedLanguage === 'te' ? requestedLanguage : 'en';
   const [message, setMessage] = useState('');
   const text = copy[language];
   const icons = [DoorOpen, MapPin, Users];
   const shareGuide = async () => {
-    const url = new URL('/public', window.location.origin).toString();
+    const url = new URL('/public', window.location.origin);
+    url.searchParams.set('lang', language);
     setMessage('');
     try {
-      if (navigator.share) await navigator.share({ title: 'FireBuddy', url });
-      else { await navigator.clipboard.writeText(url); setMessage(text.copied); }
+      if (navigator.share) await navigator.share({ title: 'FireBuddy', url: url.toString() });
+      else { await navigator.clipboard.writeText(url.toString()); setMessage(text.copied); }
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError')) setMessage(text.shareError);
     }
   };
   return (
     <main className="min-h-screen bg-background text-foreground" lang={language}>
+      <a href="#guide" className="sr-only focus:not-sr-only focus:absolute focus:z-10 focus:bg-background focus:p-3">
+        {language === 'hi' ? 'मार्गदर्शिका पर जाएं' : language === 'te' ? 'గైడ్‌కు వెళ్లండి' : 'Skip to guide'}
+      </a>
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-8">
         <div className="flex items-center gap-2 font-bold text-lg"><Flame className="h-6 w-6 text-primary" /> FireBuddy</div>
         <label className="flex items-center gap-2 text-sm">
           {text.language}
-          <select value={language} onChange={e => setLanguage(e.target.value as keyof typeof copy)} className="rounded-md border border-border bg-secondary px-2 py-2">
+          <select value={language} onChange={e => {
+            const next = new URLSearchParams(params);
+            next.set('lang', e.target.value);
+            setParams(next, { replace: true });
+            setMessage('');
+          }} className="rounded-md border border-border bg-secondary px-2 py-2">
             <option value="en">English</option><option value="hi">हिन्दी</option><option value="te">తెలుగు</option>
           </select>
         </label>
       </header>
-      <div className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-8 sm:py-12">
+      <div id="guide" className="mx-auto max-w-3xl space-y-6 px-4 py-8 sm:px-8 sm:py-12">
         <section className="space-y-4 rounded-xl border border-primary/40 bg-card p-5 sm:p-8">
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl">{text.title}</h1>
           <p className="text-base text-muted-foreground">{text.intro}</p>
@@ -94,4 +105,3 @@ export default function PublicSafety() {
     </main>
   );
 }
-
