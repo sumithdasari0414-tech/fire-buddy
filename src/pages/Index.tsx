@@ -4,7 +4,7 @@ import { Menu } from 'lucide-react';
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar';
 import { CommandOverview } from '@/components/dashboard/CommandOverview';
-import { IncidentMap } from '@/components/dashboard/IncidentMap';
+import { MapWorkspace } from '@/components/dashboard/MapWorkspace';
 import { CitySelector } from '@/components/dashboard/CitySelector';
 import { LanguageSelector } from '@/components/LanguageSelector';
 import { ConnectionStatusBanner } from '@/components/dashboard/ConnectionStatusBanner';
@@ -110,7 +110,7 @@ const Index = () => {
               <p className="text-xs text-muted-foreground mt-0.5 font-mono">Real-time incident & vehicle positions</p>
             </div>
             <div className="flex-1 p-4">
-              <IncidentMap key={refreshKey} onSelectIncident={(id) => { setSelectedIncident(id); navigate('incidents'); }} />
+              <MapWorkspace key={refreshKey} onSelectIncident={(id) => { setSelectedIncident(id); navigate('incidents'); }} />
             </div>
           </div>
         );
