@@ -7,6 +7,7 @@ import { dashboardExtraTranslations } from './dashboardExtraTranslations';
 import { coreTranslations } from './coreTranslations';
 import { contactTranslations } from './contactTranslations';
 import { incidentLabelTranslations } from './incidentLabelTranslations';
+import { feedTranslations } from './feedTranslations';
 
 type Ctx = {
   lang: Lang;
@@ -75,7 +76,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [lang]);
 
   const t = (key: string, vars?: Record<string, string | number>) => {
-    let str = dashboardUiTranslations[lang]?.[key] ?? dashboardExtraTranslations[lang]?.[key] ?? incidentLabelTranslations[lang]?.[key] ?? navigationTranslations[lang]?.[key]
+    let str = feedTranslations[lang]?.[key] ?? dashboardUiTranslations[lang]?.[key] ?? dashboardExtraTranslations[lang]?.[key] ?? incidentLabelTranslations[lang]?.[key] ?? navigationTranslations[lang]?.[key]
       ?? coreTranslations[lang]?.[key] ?? contactTranslations[lang]?.[key]
       ?? translations[lang]?.[key] ?? machine[key] ?? dashboardUiTranslations.en[key] ?? dashboardExtraTranslations.en[key] ?? translations.en[key] ?? key;
     if (vars) for (const [k, v] of Object.entries(vars)) str = str.replace(`{${k}}`, String(v));
