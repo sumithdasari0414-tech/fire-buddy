@@ -9,6 +9,7 @@ import { StatusBadge, type BadgeVariant } from './StatusBadge';
 import { Loader2, AlertTriangle } from 'lucide-react';
 import { isGoogleMapsConfigured } from '@/lib/googleMaps';
 import { LiveGoogleMap } from './LiveGoogleMap';
+import { hasMapLocation } from '@/lib/mapLocations';
 
 function getMapBounds(incidents: Incident[], vehicles: { lat: number; lng: number }[]) {
   const allLats = [...incidents.map(i => i.location.lat), ...vehicles.map(v => v.lat)];
@@ -43,11 +44,12 @@ export function IncidentMap({ onSelectIncident }: { onSelectIncident?: (id: stri
 }
 
 function TacticalMap({ onSelectIncident }: { onSelectIncident?: (id: string) => void }) {
-  const { incidents, loading, error } = useIncidents();
+  const { incidents: feedIncidents, loading, error, stale } = useIncidents();
+  const incidents = useMemo(() => feedIncidents.filter(incident => hasMapLocation(incident.location)), [feedIncidents]);
   const { vehicles: allVehicles } = useVehicles();
   // Only vehicles with a real reported GPS fix are plotted.
   const vehicles = useMemo(
-    () => allVehicles.filter((v): v is LiveVehicle & { location: { lat: number; lng: number } } => !!v.location),
+    () => allVehicles.filter((v): v is LiveVehicle & { location: { lat: number; lng: number } } => !!v.location && hasMapLocation(v.location)),
     [allVehicles]
   );
   const cityConfig = getCityConfig();
@@ -103,6 +105,7 @@ function TacticalMap({ onSelectIncident }: { onSelectIncident?: (id: string) => 
         return (
           <motion.button
             key={inc.id}
+            aria-label={`Open incident ${inc.id}, ${inc.severity}, ${inc.location.street}`}
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             className="absolute z-10 group"
@@ -173,9 +176,12 @@ function TacticalMap({ onSelectIncident }: { onSelectIncident?: (id: string) => 
       <div className="absolute top-3 left-3 bg-card/90 backdrop-blur border border-border rounded-lg px-3 py-2">
         <p className="text-[10px] font-mono text-success">{cityConfig.name.toUpperCase()} SECTOR</p>
         <p className="text-[10px] font-mono text-muted-foreground">{cityConfig.center.lat.toFixed(1)}°N {cityConfig.center.lng.toFixed(1)}°E</p>
+        <p className="text-[10px] text-muted-foreground">{stale ? 'Cached feed' : `${incidents.length} mapped incidents`}</p>
+        {!loading && !error && !incidents.length && <p className="text-[10px] text-muted-foreground">No incident coordinates available</p>}
       </div>
     </div>
   );
 }
+
 
 
