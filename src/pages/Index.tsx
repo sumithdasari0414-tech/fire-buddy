@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { Menu } from 'lucide-react';
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar';
+import { DashboardSearch } from '@/components/dashboard/DashboardSearch';
 import { CommandOverview } from '@/components/dashboard/CommandOverview';
 import { MapWorkspace } from '@/components/dashboard/MapWorkspace';
 import { CitySelector } from '@/components/dashboard/CitySelector';
@@ -192,7 +193,10 @@ const Index = () => {
               <DashboardSidebar activeTab={activeTab} onTabChange={navigate} citySelector={citySelector} mobile />
             </SheetContent>
           </Sheet>
-          <LanguageSelector />
+          <div className="flex items-center gap-2">
+            <DashboardSearch activeTab={activeTab} onNavigate={navigate} />
+            <LanguageSelector />
+          </div>
         </div>
         <ConnectionStatusBanner />
         <FirmsStatusBar />
@@ -209,4 +213,3 @@ const Index = () => {
 };
 
 export default Index;
-
