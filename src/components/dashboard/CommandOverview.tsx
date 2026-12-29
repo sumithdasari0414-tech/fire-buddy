@@ -6,7 +6,7 @@ import { IncidentsLoading, IncidentsError, IncidentsEmpty } from './IncidentsDat
 import { StatusBadge, type BadgeVariant } from './StatusBadge';
 import { IncidentMap } from './IncidentMap';
 import { SosEmergencyButton } from './SosEmergencyButton';
-import { Flame, Truck, Bell, Shield, Phone, MapPin, Activity, Zap, Camera, Building, FileText, Navigation } from 'lucide-react';
+import { Flame, Truck, Bell, Shield, Phone, MapPin, Activity, Camera, Building, FileText, Navigation } from 'lucide-react';
 
 function StatCard({ icon: Icon, label, value, sub, variant }: {
   icon: React.ElementType; label: string; value: string | number; sub: string;
@@ -54,15 +54,11 @@ export function CommandOverview({ onSelectIncident, onNavigate }: {
             FIREWATCH — {cityConfig.name.toUpperCase()} COMMAND
           </h1>
           <p className="text-xs text-muted-foreground font-mono mt-0.5">
-            {new Date().toLocaleString()} — {cityConfig.state.toUpperCase()} · ALL SYSTEMS OPERATIONAL
+            {new Date().toLocaleString()} · {cityConfig.state.toUpperCase()}
           </p>
         </div>
         <div className="flex items-center gap-3">
           <SosEmergencyButton />
-          <StatusBadge variant="critical" pulse>LIVE</StatusBadge>
-          <div className="hidden sm:flex items-center gap-1 px-2 py-1 bg-success/10 rounded text-[10px] font-mono text-success">
-            <Zap className="w-3 h-3" /> 24/7 MONITORING
-          </div>
         </div>
       </div>
 
@@ -70,8 +66,8 @@ export function CommandOverview({ onSelectIncident, onNavigate }: {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <StatCard icon={Flame} label="Active Incidents" value={incidentsLoading ? '…' : incidentsError ? '!' : activeIncidents} sub={incidentsError ? 'Data unavailable' : `${incidents.length} total today`} variant="critical" />
           <StatCard icon={Truck} label="Deployed Units" value={vehiclesError ? '!' : deployedVehicles} sub={vehiclesError ? 'Fleet feed unavailable' : `${vehicles.length} registered units`} variant="warning" />
-          <StatCard icon={Bell} label="Unread Alerts" value={unreadAlerts} sub={`${notifications.length} total`} variant="info" />
-          <StatCard icon={Shield} label="Live GPS Units" value={vehicles.filter(v => v.location).length} sub="Reporting real position" variant="success" />
+          <StatCard icon={Bell} label="Sample Alerts" value={unreadAlerts} sub={`${notifications.length} sample notifications`} variant="info" />
+          <StatCard icon={Shield} label="Units with Location" value={vehiclesError ? '!' : vehicles.filter(v => v.location).length} sub={vehiclesError ? 'Fleet feed unavailable' : 'Locations in fleet feed'} variant="success" />
         </div>
 
         <div className="rounded-lg border border-border overflow-hidden" style={{ height: '340px' }}>
@@ -131,5 +127,6 @@ export function CommandOverview({ onSelectIncident, onNavigate }: {
     </div>
   );
 }
+
 
 
