@@ -2,7 +2,7 @@
 // secure `route-matrix` backend function. Recomputes whenever real coordinates
 // change (e.g. a vehicle reports a new GPS fix). Nothing is estimated locally.
 import { useEffect, useMemo, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { invokeFirebaseFunction } from '@/integrations/firebase/edgeFunctions';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 
 export interface MatrixOrigin {
@@ -60,8 +60,7 @@ export function useRouteMatrix(
     let cancelled = false;
     setLoading(true);
     setError(null);
-    supabase.functions
-      .invoke('route-matrix', {
+    invokeFirebaseFunction<{ results: Array<MatrixEntry & { key: string }> }>('route-matrix', {
         body: {
           destination: { lat: destination.lat, lng: destination.lng },
           origins: usable.map((o) => ({ key: o.key, point: o.point })),
@@ -98,3 +97,5 @@ export function useRouteMatrix(
 
   return { entries, loading, error };
 }
+
+

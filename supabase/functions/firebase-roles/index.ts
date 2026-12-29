@@ -7,6 +7,7 @@
 import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
 import { z } from 'npm:zod@3';
 import { cert, getApps, initializeApp } from 'npm:firebase-admin@12/app';
+import { readBoundedJson } from '../_shared/bounded-json.ts';
 import { getAuth } from 'npm:firebase-admin@12/auth';
 import { getFirestore, FieldValue } from 'npm:firebase-admin@12/firestore';
 
@@ -15,10 +16,10 @@ const json = (b: unknown, status = 200) =>
 
 const ROLES = ['viewer', 'responder', 'dispatcher', 'admin'] as const;
 const Body = z.discriminatedUnion('action', [
-  z.object({ action: z.literal('list'), idToken: z.string().min(20) }),
-  z.object({ action: z.literal('bootstrap'), idToken: z.string().min(20) }),
+  z.object({ action: z.literal('list'), idToken: z.string().min(20).max(16_384) }),
+  z.object({ action: z.literal('bootstrap'), idToken: z.string().min(20).max(16_384) }),
   z.object({
-    action: z.literal('setRole'), idToken: z.string().min(20),
+    action: z.literal('setRole'), idToken: z.string().min(20).max(16_384),
     email: z.string().email().max(254), role: z.enum(ROLES).nullable(),
     vehicleId: z.string().max(80).regex(/^[A-Za-z0-9_-]+$/).nullable().optional(),
   }),
@@ -38,7 +39,11 @@ Deno.serve(async (req) => {
   const app = admin();
   if (!app) return json({ error: 'Role service not configured (FIREBASE_SERVICE_ACCOUNT missing).' }, 503);
 
-  const parsed = Body.safeParse(await req.json().catch(() => null));
+  const requestBody = await readBoundedJson(req, 20_000);
+  if (!requestBody.ok) {
+    return json({ error: requestBody.status === 413 ? 'Request is too large.' : 'Invalid request' }, requestBody.status);
+  }
+  const parsed = Body.safeParse(requestBody.value);
   if (!parsed.success) return json({ error: 'Invalid request' }, 400);
   const body = parsed.data;
   const auth = getAuth(app);

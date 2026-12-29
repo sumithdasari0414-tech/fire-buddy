@@ -2,7 +2,8 @@
 // Fetches recent VIIRS active-fire detections for Hyderabad and its outskirts,
 // parses the CSV response, deduplicates detections and returns normalised JSON.
 // FIRMS_MAP_KEY is read from server-side secrets and never reaches the browser.
-import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { firebaseCorsHeaders, requireFirebaseIdentity } from '../_shared/firebase-auth.ts';
+import { readBoundedJson } from '../_shared/bounded-json.ts';
 
 // Hyderabad + outskirts bounding box: west,south,east,north
 const AREA = '78.10,17.10,78.90,17.75';
@@ -77,26 +78,28 @@ function parseCsv(csv: string, source: string): Detection[] {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: firebaseCorsHeaders });
 
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
       status,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      headers: { ...firebaseCorsHeaders, 'Content-Type': 'application/json' },
     });
+
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  try { await requireFirebaseIdentity(req); } catch { return json({ error: 'A valid sign-in is required.' }, 401); }
 
   const key = Deno.env.get('FIRMS_MAP_KEY');
   if (!key) return json({ error: 'FIRMS_MAP_KEY is not configured' }, 500);
 
   let days = 1;
-  try {
-    if (req.method === 'POST') {
-      const body = await req.json().catch(() => ({}));
-      const d = Number((body as Record<string, unknown>)?.days);
-      if (Number.isFinite(d) && d >= 1 && d <= 10) days = Math.floor(d);
-    }
-  } catch {
-    // ignore malformed body, use defaults
+  const requestBody = await readBoundedJson(req, 16_384);
+  if (!requestBody.ok && requestBody.status === 413) {
+    return json({ error: 'Request is too large.' }, 413);
+  }
+  if (requestBody.ok && requestBody.value && typeof requestBody.value === 'object') {
+    const d = Number((requestBody.value as Record<string, unknown>).days);
+    if (Number.isFinite(d) && d >= 1 && d <= 10) days = Math.floor(d);
   }
 
   const detections: Detection[] = [];
@@ -116,13 +119,14 @@ Deno.serve(async (req) => {
         continue;
       }
       detections.push(...parseCsv(text, source));
-    } catch (err) {
-      failures.push(`${source}: ${err instanceof Error ? err.message : 'request failed'}`);
+    } catch {
+      console.error(`FIRMS request failed for ${source}.`);
+      failures.push(`${source}: request failed`);
     }
   }
 
   if (!detections.length && failures.length === SOURCES.length) {
-    return json({ error: `NASA FIRMS unavailable — ${failures.join('; ')}` }, 502);
+    return json({ error: 'NASA FIRMS is temporarily unavailable.' }, 502);
   }
 
   // Deduplicate across satellites/overpasses by rounded position + acquisition time.

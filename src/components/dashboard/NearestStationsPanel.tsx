@@ -7,6 +7,8 @@ import { useRoute, formatDistance, formatDuration } from '@/hooks/useRoute';
 import { StatusBadge } from './StatusBadge';
 import { IncidentsLoading, IncidentsError, IncidentsEmpty } from './IncidentsDataState';
 import { Building, Phone, Truck, Clock, MapPin, ExternalLink } from 'lucide-react';
+import { useIncidentById } from '@/hooks/useIncidentById';
+import { useI18n } from '@/i18n/I18nProvider';
 
 /** Real route ETA from verified station coordinates to the incident. */
 function StationEta({
@@ -16,27 +18,30 @@ function StationEta({
   origin: { lat: number; lng: number };
   destination: { lat: number; lng: number };
 }) {
+  const { t } = useI18n();
   const { route, loading, error } = useRoute(origin, destination);
   return (
     <div className="flex items-center gap-1.5 text-[11px] font-mono text-success">
       <Clock className="w-3 h-3" />
       <span>
         {loading
-          ? 'Computing ETA…'
+          ? t('station.calculating')
           : error
-            ? 'ETA unavailable'
+            ? t('station.etaUnavailable')
             : route
-              ? `ETA: ${formatDuration(route.durationSeconds)} · ${formatDistance(route.distanceMeters)}`
-              : 'ETA unavailable'}
+              ? t('station.eta', { duration: formatDuration(route.durationSeconds), distance: formatDistance(route.distanceMeters) })
+              : t('station.etaUnavailable')}
       </span>
     </div>
   );
 }
 
 export function NearestStationsPanel({ incidentId }: { incidentId?: string }) {
+  const { t } = useI18n();
   const { incidents, loading, error, reload } = useIncidents();
   const { stations, loading: stationsLoading, error: stationsError, reload: reloadStations } = useStations();
-  const incident = incidents.find((i) => i.id === incidentId) || incidents[0];
+  const archived = useIncidentById(incidentId && !incidents.some(i => i.id === incidentId) ? incidentId : undefined);
+  const incident = incidentId ? incidents.find(i => i.id === incidentId) ?? archived.incident : incidents[0];
 
   const sortedStations = useMemo(() => {
     if (!incident) return [];
@@ -45,28 +50,29 @@ export function NearestStationsPanel({ incidentId }: { incidentId?: string }) {
       .sort((a, b) => a.distance - b.distance);
   }, [incident, stations]);
 
-  if (loading || stationsLoading) return <IncidentsLoading />;
-  if (error) return <IncidentsError error={error} onRetry={reload} />;
+  if (loading || stationsLoading || archived.loading) return <IncidentsLoading />;
+  if (error && !incident) return <IncidentsError error={error} onRetry={reload} />;
   if (stationsError) return <IncidentsError error={stationsError} onRetry={reloadStations} />;
-  if (!incident) return <IncidentsEmpty />;
+  if (!incident) return incidentId
+    ? <p role="status" className="p-4 text-sm text-muted-foreground">{t('location.missing')}</p>
+    : <IncidentsEmpty />;
 
   return (
     <div className="flex flex-col h-full">
       <div className="flex items-center justify-between p-4 border-b border-border">
         <div>
-          <h2 className="text-sm font-bold tracking-tight">NEAREST FIRE STATIONS</h2>
+          <h2 className="text-sm font-bold tracking-tight">{t('station.title')}</h2>
           <p className="text-[10px] font-mono text-muted-foreground mt-0.5">
-            Relative to: {incident.location.street}
+            {t('station.relative', { street: incident.location.street })}
           </p>
         </div>
-        <StatusBadge variant="info">{stations.length} STATIONS</StatusBadge>
+        <StatusBadge variant="info">{t('station.count', { n: stations.length })}</StatusBadge>
       </div>
 
       {sortedStations.length === 0 ? (
         <div className="flex-1 flex items-center justify-center p-6">
           <p className="text-xs font-mono text-muted-foreground text-center max-w-sm">
-            No verified fire stations on record. Stations with real coordinates must exist in the
-            database before assignments and routes can be calculated.
+            {t('station.empty')}
           </p>
         </div>
       ) : (
@@ -93,7 +99,7 @@ export function NearestStationsPanel({ incidentId }: { incidentId?: string }) {
                     <p className="text-[10px] text-muted-foreground font-mono">{station.id}</p>
                   </div>
                 </div>
-                {i === 0 && <StatusBadge variant="success">NEAREST</StatusBadge>}
+                {i === 0 && <StatusBadge variant="success">{t('station.nearest')}</StatusBadge>}
                 <StatusBadge
                   variant={
                     station.status === 'operational' ? 'success' : station.status === 'busy' ? 'warning' : 'critical'
@@ -106,20 +112,20 @@ export function NearestStationsPanel({ incidentId }: { incidentId?: string }) {
               <div className="grid grid-cols-2 gap-2 mt-3">
                 <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                   <MapPin className="w-3 h-3" />
-                  <span>{station.distance.toFixed(1)} km away</span>
+                  <span>{t('station.distance', { n: station.distance.toFixed(1) })}</span>
                 </div>
                 {i === 0 ? (
                   <StationEta origin={station.location} destination={incident.location} />
                 ) : (
                   <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground font-mono">
                     <Clock className="w-3 h-3" />
-                    <span>ETA on acknowledgement</span>
+                    <span>{t('station.pending')}</span>
                   </div>
                 )}
                 <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
                   <Truck className="w-3 h-3" />
                   <span>
-                    {station.engines ?? '—'} engines, {station.ambulances ?? '—'} ambulances
+                    {t('station.equipment', { engines: station.engines ?? '—', ambulances: station.ambulances ?? '—' })}
                   </span>
                 </div>
                 <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground">
@@ -136,7 +142,7 @@ export function NearestStationsPanel({ incidentId }: { incidentId?: string }) {
                 rel="noopener noreferrer"
                 className="inline-flex items-center gap-1 mt-2 text-[10px] text-info hover:underline"
               >
-                <ExternalLink className="w-3 h-3" /> View on Google Maps
+                <ExternalLink className="w-3 h-3" /> {t('station.map')}
               </a>
             </motion.div>
           ))}

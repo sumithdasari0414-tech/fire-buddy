@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FireBuddy | Fire department collaboration brief</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f5f7;color:#172332;font:16px/1.55 system-ui,Segoe UI,sans-serif}
+main{max-width:900px;margin:24px auto;background:white;padding:clamp(20px,5vw,52px);border:1px solid #d7dfe5;border-radius:12px}
+h1,h2,h3{line-height:1.2;color:#162b40}h1{font-size:clamp(28px,5vw,44px);margin:12px 0}h2{font-size:23px;margin-top:30px;border-bottom:2px solid #d9e2eb;padding-bottom:8px}
+.tag{font-size:12px;letter-spacing:.12em;font-weight:700;color:#44637e}.notice{padding:14px 18px;background:#fff5df;border-left:4px solid #a45d00}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{border:1px solid #ccd5de;text-align:left;vertical-align:top;padding:9px}th{background:#e9eff5}
+li{margin:5px 0}button{background:#173b59;color:white;border:0;border-radius:7px;padding:10px 16px;cursor:pointer;font:inherit}
+label{display:block;margin:10px 0;font-weight:600}input,textarea,select{display:block;width:100%;border:1px solid #a8b6c4;border-radius:5px;padding:8px;font:inherit;background:white;color:inherit}
+small{color:#44576b}a{color:#17558c}section{break-inside:auto}tr,li,.notice{break-inside:avoid}
+@media print{body,main{background:white}main{margin:0;padding:0;border:0;max-width:none}button{display:none}h2{break-after:avoid}input,textarea{border:0;border-bottom:1px solid #999;border-radius:0} @page{margin:16mm}}
+</style>
+</head>
+<body><main>
+<div class="tag">FIREBUDDY · COLLABORATION BRIEF</div>
+<h1>Fire department review and pilot discussion</h1>
+<p>Discussion document for the project owner and the relevant fire department representatives.</p>
+<p><button onclick="window.print()">Print / save as PDF</button></p>
+<div class="notice"><strong>Current scope</strong><br>FireBuddy is a staging prototype and public information guide. Live emergency delivery, responder coverage and operational approval remain unconfirmed. For an immediate emergency in India, call 112. Do not use a real emergency alert as a test.</div>
+<section>
+<h2>Purpose of the meeting</h2>
+<p>Review the prototype, identify a responsible partner and agree whether a supervised, limited staging exercise is appropriate. Any public dispatch service requires a separate decision by the responsible organization.</p>
+<h3>Suggested introduction</h3>
+<p>I am developing FireBuddy, a prototype with a public information guide and an incident dashboard. I would appreciate a meeting with the appropriate team to review its usefulness, discuss limitations and explore a supervised staging pilot. No live dispatch or coverage is claimed at this stage.</p>
+<h3>What to show</h3>
+<ol>
+<li>Open the public guide. Show language selection, the 112 call link and the city reference map.</li>
+<li>Open the dashboard map and show street and incident views. Explain that city reference locations are approximate and do not establish responder coverage.</li>
+<li>Show incident navigation, history filters and exports using designated sample records.</li>
+<li>Explain the current limits and ask the department to identify an authorized review contact.</li>
+</ol>
+</section>
+<section>
+<h2>Evidence available today</h2>
+<table><thead><tr><th>Area</th><th>Current evidence</th><th>Still to confirm</th></tr></thead><tbody>
+<tr><td>Dashboard</td><td>Production build and TypeScript checks passed locally.</td><td>Hosted version and device walkthrough.</td></tr>
+<tr><td>Map and guide</td><td>Local browser checks passed at desktop and phone widths for map controls, guide language selection and 112 link.</td><td>Hosted map loading, actual city references and device behavior.</td></tr>
+<tr><td>Languages</td><td>13 languages are available for the public guide and core dashboard controls. Some secondary screens retain English.</td><td>Native-speaker review, especially safety wording.</td></tr>
+<tr><td>Integrations</td><td>Firebase and Supabase are represented in the project code.</td><td>Availability and behavior in the intended hosted environment.</td></tr>
+<tr><td>Emergency delivery</td><td>Receipt by a fire department has not been confirmed.</td><td>Agreed supervised staging exercise and documented result.</td></tr>
+</tbody></table>
+<p><small>Local browser checks used external services unavailable during testing. They do not establish live integration, map-tile availability or emergency delivery.</small></p>
+</section>
+<section>
+<h2>Questions for the department</h2>
+<ul>
+<li>Which authority and named role can approve a limited pilot? Who is the alternate contact?</li>
+<li>Which cities, boundaries, hours and types of reports could be covered?</li>
+<li>Who would receive a staging notification, and how will they confirm receipt during an agreed exercise?</li>
+<li>What should users see when coverage or delivery is unavailable?</li>
+<li>Who owns support, follow-up and the decision to pause the pilot?</li>
+<li>What information is appropriate to collect, retain and share for the agreed purpose?</li>
+</ul>
+</section>
+<section>
+<h2>Supervised staging acceptance</h2>
+<p>Use only designated fictional test records and an agreed staging recipient. Arrange the exercise in advance. Stop if the environment or recipient is uncertain.</p>
+<table><thead><tr><th>Check</th><th>Result / evidence</th></tr></thead><tbody>
+<tr><td>Record staging URL and build version</td><td>Pending</td></tr>
+<tr><td>Walk through public guide and map on phone and desktop</td><td>Pending</td></tr>
+<tr><td>Confirm intended staff view and provider availability</td><td>Pending</td></tr>
+<tr><td>Observe agreed test notification at the designated recipient</td><td>Pending</td></tr>
+<tr><td>Record receipt time and test reference without personal details</td><td>Pending</td></tr>
+<tr><td>Review unavailable-delivery message and pause procedure</td><td>Pending</td></tr>
+<tr><td>Record coverage and operational owner approval</td><td>Pending</td></tr>
+</tbody></table>
+</section>
+<section>
+<h2>Meeting and decision record</h2>
+<p><small>Print and complete by hand, or enter notes and download a local copy. Entries are not sent anywhere and disappear when the page closes.</small></p>
+<div id="meeting-fields">
+<label>Meeting date and participating organization<input placeholder="Date and organization"></label>
+<label>Department contact role and project owner<input placeholder="Roles or approved contact details"></label>
+<label>Proposed cities, hours and scope<textarea rows="3"></textarea></label>
+<label>Staging version and test reference<input></label>
+<label>Observed result and unresolved issues<textarea rows="4"></textarea></label>
+<label>Support owner and backup<input></label>
+<label>Decision<select><option>Pending review</option><option>Further discussion required</option><option>Supervised staging approved</option><option>Pause</option></select></label>
+<label>Decision owner and date<input></label>
+<label>Next action, owner and due date<textarea rows="3"></textarea></label>
+</div>
+<p><button id="download" type="button">Download meeting notes</button></p>
+</section>
+<section>
+<h2>Release boundary</h2>
+<p>Keep public dispatch unavailable until the responsible organization confirms delivery, coverage, staffing and the operating process. The public information guide is for general guidance and links to 112.</p>
+<p>Project materials are maintained in <a href="https://github.com/sumithdasari0414-tech/fire-buddy/pull/48">FireBuddy pull request 48</a>. The existing <a href="https://firebuddy-india-information.lovable.app/">information site</a> may differ from the current local build.</p>
+</section>
+</main>
+<script>
+document.getElementById('download').addEventListener('click', function () {
+  var notes = Array.from(document.querySelectorAll('#meeting-fields label')).map(function (label) {
+    var field = label.querySelector('input,textarea,select');
+    var title = Array.from(label.childNodes).filter(function (node) { return node.nodeType === 3; })
+      .map(function (node) { return node.textContent; }).join('').trim();
+    return title + '\n' + (field.value || 'Pending');
+  }).join('\n\n');
+  var url = URL.createObjectURL(new Blob(['FireBuddy meeting record\n\n' + notes], { type: 'text/plain;charset=utf-8' }));
+  var link = document.createElement('a');
+  link.href = url;
+  link.download = 'firebuddy-meeting-record.txt';
+  link.click();
+  setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+});
+</script>
+</body></html>

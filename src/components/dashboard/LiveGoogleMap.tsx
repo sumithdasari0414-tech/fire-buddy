@@ -2,7 +2,8 @@
 // FIRMS incidents, verified fire stations and emergency vehicles with real GPS fixes.
 // Routes drawn here are real driving routes returned by the secure backend routing
 // function — nothing is estimated or simulated in the browser.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Incident } from '@/data/mockData';
 import { loadGoogleMaps } from '@/lib/googleMaps';
 import { getCityConfig } from '@/data/mockData';
 import { useIncidents } from '@/hooks/useIncidents';
@@ -10,6 +11,7 @@ import { useVehicles } from '@/hooks/useVehicles';
 import { useStations } from '@/hooks/useStations';
 import { computeRoute } from '@/hooks/useRoute';
 import { Loader2, AlertTriangle } from 'lucide-react';
+import { hasMapLocation } from '@/lib/mapLocations';
 
 const vehicleIcons: Record<string, string> = {
   fire_engine: '🚒',
@@ -37,7 +39,7 @@ const darkStyle: google.maps.MapTypeStyle[] = [
   { featureType: 'administrative', elementType: 'geometry.stroke', stylers: [{ color: '#3a3a44' }] },
 ];
 
-export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: string) => void }) {
+export function LiveGoogleMap({ onSelectIncident, extraIncident }: { onSelectIncident?: (id: string) => void; extraIncident?: Incident | null }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
   const markersRef = useRef<google.maps.Marker[]>([]);
@@ -46,7 +48,9 @@ export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: st
   const [ready, setReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
 
-  const { incidents, loading, error } = useIncidents();
+  const { incidents: feedIncidents, loading, error } = useIncidents();
+  const incidents = useMemo(() => extraIncident && !feedIncidents.some(i => i.id === extraIncident.id)
+    ? [...feedIncidents, extraIncident] : feedIncidents, [feedIncidents, extraIncident]);
   const { vehicles } = useVehicles();
   const { stations } = useStations();
   const city = getCityConfig();
@@ -129,7 +133,7 @@ export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: st
       hasPoint = true;
     });
 
-    incidents.forEach((inc) => {
+    incidents.filter(inc => hasMapLocation(inc.location)).forEach((inc) => {
       const marker = new maps.Marker({
         position: { lat: inc.location.lat, lng: inc.location.lng },
         map,
@@ -157,7 +161,7 @@ export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: st
     });
 
     vehicles.forEach((v) => {
-      if (!v.location) return; // only real reported GPS fixes are plotted
+      if (!v.location || !hasMapLocation(v.location)) return;
       const marker = new maps.Marker({
         position: v.location,
         map,
@@ -187,7 +191,7 @@ export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: st
 
   // Real driving routes for vehicles that have a GPS fix and an assigned incident.
   const routeKey = vehicles
-    .filter((v) => v.location && v.assignedIncidentId)
+    .filter((v) => v.location && hasMapLocation(v.location) && v.assignedIncidentId)
     .map((v) => `${v.id}:${v.location!.lat.toFixed(4)},${v.location!.lng.toFixed(4)}->${v.assignedIncidentId}`)
     .join('|');
 
@@ -200,10 +204,10 @@ export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: st
     linesRef.current.forEach((l) => l.setMap(null));
     linesRef.current = [];
 
-    const pending = vehicles.filter((v) => v.location && v.assignedIncidentId);
+    const pending = vehicles.filter((v) => v.location && hasMapLocation(v.location) && v.assignedIncidentId);
     pending.forEach(async (v) => {
       const incident = incidents.find((i) => i.id === v.assignedIncidentId);
-      if (!incident) return;
+      if (!incident || !hasMapLocation(incident.location)) return;
       try {
         const route = await computeRoute(v.location!, { lat: incident.location.lat, lng: incident.location.lng });
         if (cancelled || !route.polyline) return;

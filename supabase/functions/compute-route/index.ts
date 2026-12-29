@@ -2,7 +2,8 @@
 // Computes a real driving route (distance, duration, polyline, navigation steps)
 // between two verified coordinates using the Google Maps Routes API through the
 // Lovable connector gateway. The API key never reaches the browser.
-import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { firebaseCorsHeaders, requireFirebaseIdentity } from '../_shared/firebase-auth.ts';
+import { readBoundedJson } from '../_shared/bounded-json.ts';
 
 const GATEWAY_URL = 'https://connector-gateway.lovable.dev/google_maps';
 
@@ -20,13 +21,20 @@ function parsePoint(raw: unknown): LatLng | null {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: firebaseCorsHeaders });
 
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
       status,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      headers: { ...firebaseCorsHeaders, 'Content-Type': 'application/json' },
     });
+
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  try {
+    await requireFirebaseIdentity(req);
+  } catch {
+    return json({ error: 'A valid sign-in is required.' }, 401);
+  }
 
   try {
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
@@ -35,12 +43,11 @@ Deno.serve(async (req) => {
       return json({ error: 'Routing provider is not configured' }, 503);
     }
 
-    let body: unknown;
-    try {
-      body = await req.json();
-    } catch {
-      return json({ error: 'Invalid JSON body' }, 400);
+    const requestBody = await readBoundedJson(req, 16_384);
+    if (!requestBody.ok) {
+      return json({ error: requestBody.status === 413 ? 'Request is too large.' : 'Invalid JSON body' }, requestBody.status);
     }
+    const body = requestBody.value;
     const { origin: rawOrigin, destination: rawDestination } = (body ?? {}) as Record<string, unknown>;
     const origin = parsePoint(rawOrigin);
     const destination = parsePoint(rawDestination);
@@ -74,9 +81,8 @@ Deno.serve(async (req) => {
     });
 
     if (!res.ok) {
-      const details = await res.text();
-      console.error(`Routes API failed [${res.status}]: ${details}`);
-      return json({ error: 'Routing request failed', status: res.status, details }, res.status);
+      console.error(`Routes API failed [${res.status}]`);
+      return json({ error: 'Routing request failed.' }, 502);
     }
 
     const data = await res.json();
@@ -108,6 +114,6 @@ Deno.serve(async (req) => {
     });
   } catch (err) {
     console.error('compute-route error:', err);
-    return json({ error: err instanceof Error ? err.message : 'Unexpected error' }, 500);
+    return json({ error: 'Routing service is temporarily unavailable.' }, 503);
   }
 });

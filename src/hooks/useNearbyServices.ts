@@ -2,7 +2,7 @@
 // `nearby-emergency-services` backend function (Google Places API New).
 // Nothing is generated client-side: an empty response stays empty.
 import { useEffect, useState } from 'react';
-import { supabase } from '@/integrations/supabase/client';
+import { invokeFirebaseFunction } from '@/integrations/firebase/edgeFunctions';
 import { FunctionsHttpError } from '@supabase/supabase-js';
 
 export type ServiceCategory = 'fire_station' | 'hospital' | 'police' | 'other';
@@ -53,8 +53,7 @@ export function useNearbyServices(center?: { lat: number; lng: number } | null, 
     let cancelled = false;
     setLoading(true);
     setError(null);
-    supabase.functions
-      .invoke('nearby-emergency-services', {
+    invokeFirebaseFunction<{ services: NearbyService[] }>('nearby-emergency-services', {
         body: { center: { lat: center.lat, lng: center.lng }, radiusMeters },
       })
       .then(async ({ data, error: err }) => {
@@ -75,3 +74,5 @@ export function useNearbyServices(center?: { lat: number; lng: number } | null, 
 
   return { services, loading, error, reload: () => setAttempt((a) => a + 1) };
 }
+
+

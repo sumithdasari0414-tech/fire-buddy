@@ -1,5 +1,5 @@
 // Staff sign-in + admin-only role management. Roles come from server-set claims only.
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ShieldCheck, AlertTriangle, LogOut, RefreshCw } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -19,12 +19,12 @@ export function StaffAccessPanel() {
   const [tEmail, setTEmail] = useState(''); const [tRole, setTRole] = useState<StaffRole | ''>('viewer'); const [tVeh, setTVeh] = useState('');
 
   useEffect(() => subscribeStaff(setS), []);
-  const run = async (fn: () => Promise<unknown>, ok?: string) => {
+  const run = useCallback(async (fn: () => Promise<unknown>, ok?: string) => {
     setBusy(true);
     try { await fn(); if (ok) toast.success(ok); } catch (e) { toast.error((e as Error).message); } finally { setBusy(false); }
-  };
-  const loadUsers = () => run(async () => setUsers((await listStaff()).users));
-  useEffect(() => { if (s?.role === 'admin') void loadUsers(); /* eslint-disable-next-line */ }, [s?.role]);
+  }, []);
+  const loadUsers = useCallback(() => run(async () => setUsers((await listStaff()).users)), [run]);
+  useEffect(() => { if (s?.role === 'admin') void loadUsers(); }, [s?.role, loadUsers]);
 
   return (
     <div className="h-full overflow-y-auto p-4 space-y-4">
@@ -94,3 +94,5 @@ export function StaffAccessPanel() {
     </div>
   );
 }
+
+

@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from "vitest";
 
 vi.mock("@/integrations/firebase/client", () => ({ db: {}, isFirebaseConfigured: false }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
+vi.mock("@/integrations/firebase/edgeFunctions", () => ({ invokeFirebaseFunction: vi.fn() }));
 
 import { GeoPoint } from "firebase/firestore";
 import { nextStatus, setIncidentStatus } from "@/integrations/firebase/lifecycle";
@@ -46,3 +47,5 @@ describe("Firestore incident mapping", () => {
     expect(mapFirestoreIncident({ id: "b", severity: "extreme" }).severity).toBe("medium");
   });
 });
+
+

@@ -1,16 +1,20 @@
 import { motion } from 'framer-motion';
-import { getNotifications, getCityConfig } from '@/data/mockData';
+import { getCityConfig, type CityKey } from '@/data/mockData';
+import { useIncidentNotifications } from '@/hooks/useIncidentNotifications';
 import { useVehicles } from '@/hooks/useVehicles';
 import { useIncidents } from '@/hooks/useIncidents';
 import { IncidentsLoading, IncidentsError, IncidentsEmpty } from './IncidentsDataState';
-import { StatusBadge } from './StatusBadge';
-import { IncidentMap } from './IncidentMap';
+import { StatusBadge, type BadgeVariant } from './StatusBadge';
+import { MapWorkspace } from './MapWorkspace';
 import { SosEmergencyButton } from './SosEmergencyButton';
-import { Flame, Truck, Bell, Shield, Phone, MapPin, Activity, Zap, Camera, Building, FileText, Navigation } from 'lucide-react';
+import { Flame, Truck, Bell, Shield, Phone, MapPin, Activity, Camera, Building, FileText, Navigation } from 'lucide-react';
+import { useI18n } from '@/i18n/I18nProvider';
+import { incidentLabel } from '@/i18n/incidentLabelTranslations';
 
-function StatCard({ icon: Icon, label, value, sub, variant }: {
+function StatCard({ icon: Icon, label, value, sub, variant, onClick }: {
   icon: React.ElementType; label: string; value: string | number; sub: string;
   variant: 'critical' | 'warning' | 'success' | 'info';
+  onClick: () => void;
 }) {
   const colors = {
     critical: 'border-critical/20 bg-critical/5',
@@ -21,61 +25,58 @@ function StatCard({ icon: Icon, label, value, sub, variant }: {
   const iconColors = { critical: 'text-critical', warning: 'text-warning', success: 'text-success', info: 'text-info' };
 
   return (
-    <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className={`rounded-lg border p-4 ${colors[variant]}`}>
+    <motion.button onClick={onClick} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className={`rounded-lg border p-4 text-left hover:border-primary/50 ${colors[variant]}`}>
       <div className="flex items-center justify-between mb-2">
         <Icon className={`w-5 h-5 ${iconColors[variant]}`} />
         <span className="text-[10px] font-mono text-muted-foreground uppercase">{label}</span>
       </div>
       <p className="text-2xl font-bold">{value}</p>
       <p className="text-xs text-muted-foreground mt-0.5">{sub}</p>
-    </motion.div>
+    </motion.button>
   );
 }
 
-export function CommandOverview({ onSelectIncident, onNavigate }: {
-  onSelectIncident: (id: string) => void;
+export function CommandOverview({ onOpenIncident, onNavigate, onCityChange }: {
+  onOpenIncident: (id: string) => void;
   onNavigate: (tab: string) => void;
+  onCityChange?: (city: CityKey) => void;
 }) {
+  const { t, lang } = useI18n();
   const { incidents, loading: incidentsLoading, error: incidentsError, reload: reloadIncidents } = useIncidents();
   const { vehicles, error: vehiclesError } = useVehicles();
-  const notifications = getNotifications();
+  const { notifications, unread: unreadAlerts, status: notificationStatus } = useIncidentNotifications();
   const cityConfig = getCityConfig();
 
   const activeIncidents = incidents.filter(i => i.status !== 'resolved').length;
   const deployedVehicles = vehicles.filter(v => v.status === 'dispatched' || v.status === 'en_route' || v.status === 'arrived').length;
-  const unreadAlerts = notifications.filter(n => !n.read).length;
 
   return (
     <div className="flex flex-col h-full overflow-y-auto">
-      <div className="flex items-center justify-between p-4 border-b border-border">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4 border-b border-border">
         <div>
           <h1 className="text-lg font-bold tracking-tight flex items-center gap-2">
             <Flame className="w-5 h-5 text-primary" />
-            FIREWATCH — {cityConfig.name.toUpperCase()} COMMAND
+            FIREBUDDY · {t('nav.overview')}
           </h1>
           <p className="text-xs text-muted-foreground font-mono mt-0.5">
-            {new Date().toLocaleString()} — {cityConfig.state.toUpperCase()} · ALL SYSTEMS OPERATIONAL
+            {new Date().toLocaleString(lang)} · {t('ui.mapReference')} {cityConfig.name}
           </p>
         </div>
         <div className="flex items-center gap-3">
           <SosEmergencyButton />
-          <StatusBadge variant="critical" pulse>LIVE</StatusBadge>
-          <div className="hidden sm:flex items-center gap-1 px-2 py-1 bg-success/10 rounded text-[10px] font-mono text-success">
-            <Zap className="w-3 h-3" /> 24/7 MONITORING
-          </div>
         </div>
       </div>
 
-      <div className="p-4 space-y-4">
+      <div className="p-3 sm:p-4 space-y-4">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <StatCard icon={Flame} label="Active Incidents" value={incidentsLoading ? '…' : incidentsError ? '!' : activeIncidents} sub={incidentsError ? 'Data unavailable' : `${incidents.length} total today`} variant="critical" />
-          <StatCard icon={Truck} label="Deployed Units" value={vehiclesError ? '!' : deployedVehicles} sub={vehiclesError ? 'Fleet feed unavailable' : `${vehicles.length} registered units`} variant="warning" />
-          <StatCard icon={Bell} label="Unread Alerts" value={unreadAlerts} sub={`${notifications.length} total`} variant="info" />
-          <StatCard icon={Shield} label="Live GPS Units" value={vehicles.filter(v => v.location).length} sub="Reporting real position" variant="success" />
+          <StatCard icon={Flame} label={t('ui.activeIncidents')} value={incidentsLoading ? '…' : incidentsError ? '!' : activeIncidents} sub={incidentsError ? t('overview.dataUnavailable') : t('overview.records', { n: incidents.length })} variant="critical" onClick={() => onNavigate('incidents')} />
+          <StatCard icon={Truck} label={t('ui.deployedUnits')} value={vehiclesError ? '!' : deployedVehicles} sub={vehiclesError ? t('overview.fleetUnavailable') : t('overview.units', { n: vehicles.length })} variant="warning" onClick={() => onNavigate('vehicles')} />
+          <StatCard icon={Bell} label={t('ui.unreadUpdates')} value={notificationStatus === 'error' ? '!' : unreadAlerts} sub={notificationStatus === 'error' ? t('feed.unavailable') : notificationStatus === 'stale' ? t('overview.cached') : t('overview.updates', { n: notifications.length })} variant="info" onClick={() => onNavigate('notifications')} />
+          <StatCard icon={Shield} label={t('ui.locatedUnits')} value={vehiclesError ? '!' : vehicles.filter(v => v.location).length} sub={vehiclesError ? t('overview.fleetUnavailable') : t('overview.locations')} variant="success" onClick={() => onNavigate('vehicles')} />
         </div>
 
-        <div className="rounded-lg border border-border overflow-hidden" style={{ height: '340px' }}>
-          <IncidentMap onSelectIncident={(id) => { onSelectIncident(id); onNavigate('incidents'); }} />
+        <div className="h-[360px] sm:h-[420px] rounded-lg border border-border overflow-hidden">
+          <MapWorkspace onCityChange={onCityChange} onSelectIncident={onOpenIncident} />
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -95,32 +96,32 @@ export function CommandOverview({ onSelectIncident, onNavigate }: {
               className="flex items-center gap-2 p-3 rounded-lg bg-secondary border border-border hover:border-primary/30 transition-colors"
             >
               <action.icon className="w-4 h-4 text-muted-foreground" />
-              <span className="text-sm font-medium">{action.label}</span>
+              <span className="text-sm font-medium">{t(`nav.${action.tab}`)}</span>
             </button>
           ))}
         </div>
 
         <div>
-          <h3 className="text-xs font-mono font-bold text-muted-foreground uppercase tracking-wider mb-2">Priority Incidents</h3>
+          <h3 className="text-xs font-mono font-bold text-muted-foreground uppercase tracking-wider mb-2">{t('ui.priorityIncidents')}</h3>
           <div className="space-y-2">
             {incidentsLoading && <div className="rounded-lg border border-border bg-secondary"><IncidentsLoading /></div>}
             {incidentsError && <div className="rounded-lg border border-border bg-secondary"><IncidentsError error={incidentsError} onRetry={reloadIncidents} /></div>}
             {!incidentsLoading && !incidentsError && incidents.length === 0 && (
-              <div className="rounded-lg border border-border bg-secondary"><IncidentsEmpty /></div>
+              <div className="rounded-lg border border-border bg-secondary"><IncidentsEmpty onRefresh={reloadIncidents} /></div>
             )}
-            {incidents.filter(i => i.severity === 'critical' || i.severity === 'high').map(inc => (
+            {incidents.filter(i => i.status !== 'resolved' && (i.severity === 'critical' || i.severity === 'high')).map(inc => (
               <button
                 key={inc.id}
-                onClick={() => { onSelectIncident(inc.id); onNavigate('incidents'); }}
+                onClick={() => onOpenIncident(inc.id)}
                 className="w-full flex items-center justify-between p-3 bg-secondary rounded-lg border border-border hover:border-primary/30 transition-colors text-left"
               >
                 <div className="flex items-center gap-3">
-                  <StatusBadge variant={inc.severity as any} pulse={inc.severity === 'critical'}>
-                    {inc.severity}
+                  <StatusBadge variant={inc.severity as BadgeVariant} pulse={inc.severity === 'critical'}>
+                    {incidentLabel(inc.severity, t)}
                   </StatusBadge>
                   <div>
                     <p className="text-sm font-medium">{inc.id} — {inc.location.street}</p>
-                    <p className="text-[11px] text-muted-foreground">{inc.reportedAt} · Spread: {inc.spreadPrediction} · Humans: {inc.humansDetected}</p>
+                    <p className="text-[11px] text-muted-foreground">{inc.reportedAt} · {incidentLabel(inc.status, t)}</p>
                   </div>
                 </div>
               </button>
@@ -131,3 +132,5 @@ export function CommandOverview({ onSelectIncident, onNavigate }: {
     </div>
   );
 }
+
+

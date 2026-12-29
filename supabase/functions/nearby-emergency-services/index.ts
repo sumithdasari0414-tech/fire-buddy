@@ -4,7 +4,8 @@
 // Places API (New) through the Lovable connector gateway. The provider key never
 // reaches the browser. No results are invented: whatever Google returns is what
 // the client sees, and an empty list stays empty.
-import { corsHeaders } from 'npm:@supabase/supabase-js@2/cors';
+import { firebaseCorsHeaders, requireFirebaseIdentity } from '../_shared/firebase-auth.ts';
+import { readBoundedJson } from '../_shared/bounded-json.ts';
 
 const GATEWAY_URL = 'https://connector-gateway.lovable.dev/google_maps';
 
@@ -14,6 +15,21 @@ const CATEGORIES: Record<string, string[]> = {
   police: ['police'],
   other: ['pharmacy', 'doctor'],
 };
+
+interface PlaceResult {
+  id?: string;
+  location?: { latitude?: number; longitude?: number };
+  displayName?: { text?: string };
+  formattedAddress?: string;
+  primaryTypeDisplayName?: { text?: string };
+  nationalPhoneNumber?: string;
+  websiteUri?: string;
+  googleMapsUri?: string;
+}
+
+interface PlacesResponse {
+  places?: PlaceResult[];
+}
 
 interface LatLng { lat: number; lng: number }
 
@@ -29,13 +45,20 @@ function parsePoint(raw: unknown): LatLng | null {
 }
 
 Deno.serve(async (req) => {
-  if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: firebaseCorsHeaders });
 
   const json = (body: unknown, status = 200) =>
     new Response(JSON.stringify(body), {
       status,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      headers: { ...firebaseCorsHeaders, 'Content-Type': 'application/json' },
     });
+
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405);
+  try {
+    await requireFirebaseIdentity(req);
+  } catch {
+    return json({ error: 'A valid sign-in is required.' }, 401);
+  }
 
   try {
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
@@ -44,12 +67,11 @@ Deno.serve(async (req) => {
       return json({ error: 'Places provider is not configured' }, 503);
     }
 
-    let body: unknown;
-    try {
-      body = await req.json();
-    } catch {
-      return json({ error: 'Invalid JSON body' }, 400);
+    const requestBody = await readBoundedJson(req, 16_384);
+    if (!requestBody.ok) {
+      return json({ error: requestBody.status === 413 ? 'Request is too large.' : 'Invalid JSON body' }, requestBody.status);
     }
+    const body = requestBody.value;
     const { center: rawCenter, radiusMeters: rawRadius } = (body ?? {}) as Record<string, unknown>;
     const center = parsePoint(rawCenter);
     if (!center) return json({ error: 'center must be a valid {lat,lng} coordinate' }, 400);
@@ -91,14 +113,13 @@ Deno.serve(async (req) => {
       });
 
       if (!res.ok) {
-        const details = await res.text();
-        console.error(`Places searchNearby failed for ${category} [${res.status}]: ${details}`);
+        console.error(`Places searchNearby failed for ${category} [${res.status}]`);
         failures.push(`${category}: ${res.status}`);
         continue;
       }
 
-      const data = await res.json();
-      for (const p of (data?.places ?? []) as Array<Record<string, any>>) {
+      const data = await res.json() as PlacesResponse;
+      for (const p of data.places ?? []) {
         const lat = Number(p?.location?.latitude);
         const lng = Number(p?.location?.longitude);
         if (!Number.isFinite(lat) || !Number.isFinite(lng)) continue;
@@ -109,7 +130,9 @@ Deno.serve(async (req) => {
           address: p?.formattedAddress ?? null,
           typeLabel: p?.primaryTypeDisplayName?.text ?? null,
           phone: p?.nationalPhoneNumber ?? null,
-          mapsUri: p?.googleMapsUri ?? null,
+          mapsUri: typeof p?.googleMapsUri === 'string' && p.googleMapsUri.startsWith('https://')
+            ? p.googleMapsUri
+            : null,
           location: { lat, lng },
         });
       }
@@ -125,8 +148,10 @@ Deno.serve(async (req) => {
       partialFailures: failures,
       fetchedAt: new Date().toISOString(),
     });
-  } catch (err) {
-    console.error('nearby-emergency-services error:', err);
-    return json({ error: err instanceof Error ? err.message : 'Unexpected error' }, 500);
+  } catch {
+    console.error('nearby-emergency-services request failed.');
+    return json({ error: 'Places lookup is temporarily unavailable.' }, 503);
   }
 });
+
+

@@ -6,7 +6,7 @@ import { useI18n } from '@/i18n/I18nProvider';
 
 type NavItem = { id: string; label: string; icon: React.ElementType; badge?: number };
 
-const navItems: NavItem[] = [
+export const navItems: NavItem[] = [
   { id: 'overview', label: 'Command Center', icon: LayoutDashboard },
   { id: 'sos', label: 'SOS Alerts', icon: Siren },
   { id: 'detection', label: 'Fire Detection', icon: Camera },
@@ -20,17 +20,18 @@ const navItems: NavItem[] = [
   { id: 'callers', label: 'Caller Tracking', icon: Phone },
   { id: 'tollfree', label: 'Toll-Free Line', icon: PhoneCall },
   { id: 'history', label: 'Incident Logs', icon: FileText },
-  { id: 'notifications', label: 'Alerts', icon: Bell, badge: 3 },
+  { id: 'notifications', label: 'Alerts', icon: Bell },
   { id: 'chat', label: 'AI Assistant', icon: MessageSquare },
   { id: 'safety', label: 'Safety Guide', icon: Activity },
   { id: 'contacts', label: 'Emergency Contacts', icon: Users },
   { id: 'staff', label: 'Staff Access', icon: ShieldCheck },
 ];
 
-export function DashboardSidebar({ activeTab, onTabChange, citySelector }: {
+export function DashboardSidebar({ activeTab, onTabChange, citySelector, mobile = false }: {
   activeTab: string;
   onTabChange: (tab: string) => void;
   citySelector?: ReactNode;
+  mobile?: boolean;
 }) {
   const [collapsed, setCollapsed] = useState(false);
   const { t } = useI18n();
@@ -38,7 +39,7 @@ export function DashboardSidebar({ activeTab, onTabChange, citySelector }: {
   return (
     <aside className={cn(
       'flex flex-col bg-sidebar border-r border-sidebar-border transition-all duration-300 relative',
-      collapsed ? 'w-16' : 'w-60'
+      mobile ? 'h-full w-full' : collapsed ? 'w-16' : 'w-60'
     )}>
       <div className="flex items-center gap-3 p-4 border-b border-sidebar-border">
         <div className="flex items-center justify-center w-9 h-9 rounded-lg bg-primary/20 glow-red flex-shrink-0">
@@ -46,16 +47,16 @@ export function DashboardSidebar({ activeTab, onTabChange, citySelector }: {
         </div>
         {!collapsed && (
           <div className="flex flex-col">
-            <span className="text-sm font-bold text-foreground tracking-tight">FIREWATCH</span>
-            <span className="text-[10px] font-mono text-muted-foreground tracking-widest">HASSANTUK SYSTEM</span>
+            <span className="text-sm font-bold text-foreground tracking-tight">FIREBUDDY</span>
+            <span className="text-[10px] font-mono text-muted-foreground tracking-widest">DASHBOARD</span>
           </div>
         )}
       </div>
 
       {!collapsed && (
         <div className="px-3 py-2 border-b border-sidebar-border">
-          <Link to="/" className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="w-3 h-3" /> Switch portal
+          <Link to="/public" className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="w-3 h-3" /> Public information
           </Link>
         </div>
       )}
@@ -72,6 +73,8 @@ export function DashboardSidebar({ activeTab, onTabChange, citySelector }: {
           <button
             key={item.id}
             onClick={() => onTabChange(item.id)}
+            aria-label={t(`nav.${item.id}`)}
+            aria-current={activeTab === item.id ? 'page' : undefined}
             className={cn(
               'w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-all duration-200',
               activeTab === item.id
@@ -88,24 +91,14 @@ export function DashboardSidebar({ activeTab, onTabChange, citySelector }: {
         ))}
       </nav>
 
-      <div className="p-2 border-t border-sidebar-border">
-        <div className={cn('flex items-center gap-2 px-3 py-2 rounded-lg bg-success/10', !collapsed && 'justify-between')}>
-          <div className="flex items-center gap-2">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-success opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-success" />
-            </span>
-            {!collapsed && <span className="text-xs font-mono text-success">24/7 ONLINE</span>}
-          </div>
-        </div>
-      </div>
-
-      <button
+      {!mobile && <button
         onClick={() => setCollapsed(!collapsed)}
+        aria-label={collapsed ? 'Expand navigation' : 'Collapse navigation'}
+        aria-expanded={!collapsed}
         className="absolute -right-3 top-20 w-6 h-6 rounded-full bg-secondary border border-border flex items-center justify-center hover:bg-muted transition-colors z-10"
       >
         {collapsed ? <ChevronRight className="w-3 h-3" /> : <ChevronLeft className="w-3 h-3" />}
-      </button>
+      </button>}
     </aside>
   );
 }

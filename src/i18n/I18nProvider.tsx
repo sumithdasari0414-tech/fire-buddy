@@ -1,6 +1,16 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { LANGUAGES, Lang, translations } from './translations';
-import { supabase } from '@/integrations/supabase/client';
+import { invokeFirebaseFunction } from '@/integrations/firebase/edgeFunctions';
+import { navigationTranslations } from './navigationTranslations';
+import { dashboardUiTranslations } from './dashboardUiTranslations';
+import { dashboardExtraTranslations } from './dashboardExtraTranslations';
+import { coreTranslations } from './coreTranslations';
+import { contactTranslations } from './contactTranslations';
+import { incidentLabelTranslations } from './incidentLabelTranslations';
+import { feedTranslations } from './feedTranslations';
+import { overviewTranslations } from './overviewTranslations';
+import { locationTranslations } from './locationTranslations';
+import { stationTranslations } from './stationTranslations';
 
 type Ctx = {
   lang: Lang;
@@ -35,8 +45,15 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     const cached: Record<string, string> = JSON.parse(localStorage.getItem(cacheKey(lang)) || '{}');
     setMachine(cached);
     const curated = translations[lang] || {};
-    const missing = Object.keys(translations.en).filter(k => !curated[k] && !cached[k]);
+    const missing = Object.keys(translations.en).filter(k =>
+      !curated[k] && !navigationTranslations[lang]?.[k] && !coreTranslations[lang]?.[k] && !contactTranslations[lang]?.[k] && !cached[k]
+    );
     if (!missing.length) return;
+    if (lang === 'pa' || lang === 'as' || lang === 'or') {
+      setFallback(true);
+      setTranslating(false);
+      return;
+    }
     let cancelled = false;
     setTranslating(true);
     (async () => {
@@ -44,7 +61,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
       try {
         for (let i = 0; i < missing.length; i += 100) {
           const keys = missing.slice(i, i + 100);
-          const { data, error } = await supabase.functions.invoke('translate-ui', {
+          const { data, error } = await invokeFirebaseFunction<{ translations: string[] }>('translate-ui', {
             body: { texts: keys.map(k => protect(translations.en[k])), target: lang },
           });
           if (error || !data?.translations) { setFallback(true); return; }
@@ -62,7 +79,9 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [lang]);
 
   const t = (key: string, vars?: Record<string, string | number>) => {
-    let str = translations[lang]?.[key] ?? machine[key] ?? translations.en[key] ?? key;
+    let str = stationTranslations[lang]?.[key] ?? locationTranslations[lang]?.[key] ?? overviewTranslations[lang]?.[key] ?? feedTranslations[lang]?.[key] ?? dashboardUiTranslations[lang]?.[key] ?? dashboardExtraTranslations[lang]?.[key] ?? incidentLabelTranslations[lang]?.[key] ?? navigationTranslations[lang]?.[key]
+      ?? coreTranslations[lang]?.[key] ?? contactTranslations[lang]?.[key]
+      ?? translations[lang]?.[key] ?? machine[key] ?? dashboardUiTranslations.en[key] ?? dashboardExtraTranslations.en[key] ?? translations.en[key] ?? key;
     if (vars) for (const [k, v] of Object.entries(vars)) str = str.replace(`{${k}}`, String(v));
     return str;
   };
@@ -79,3 +98,5 @@ export function useI18n() {
   if (!ctx) throw new Error('useI18n must be used inside I18nProvider');
   return ctx;
 }
+
+

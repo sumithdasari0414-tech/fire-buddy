@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getCallers, getGoogleMapsLink, EmergencyCaller, getCurrentCity, indianCities } from '@/data/mockData';
-import { StatusBadge } from './StatusBadge';
+import { StatusBadge, type BadgeVariant } from './StatusBadge';
 import {
   Phone, PhoneCall, PhoneIncoming, PhoneOff, MapPin, Clock, ExternalLink,
   Copy, Navigation, Signal, Radio, User, AlertTriangle, Volume2, Mic,
@@ -9,8 +9,8 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 
-const TOLL_FREE_NUMBER = '1800-120-FIRE';
-const TOLL_FREE_DISPLAY = '1800-120-3473';
+const TOLL_FREE_NUMBER = 'Not connected';
+const TOLL_FREE_DISPLAY = 'Demo line';
 
 type CallState = 'idle' | 'ringing' | 'connected' | 'tracing' | 'traced';
 
@@ -49,13 +49,12 @@ export function TollFreeCenter() {
     
     // Create a random simulated caller
     const names = ['Rajesh Kumar', 'Priya Sharma', 'Mohammed Ali', 'Lakshmi Devi', 'Sanjay Patel'];
-    const phones = ['+91 9876543210', '+91 8765432109', '+91 7654321098', '+91 6543210987', '+91 9988776655'];
     const idx = Math.floor(Math.random() * names.length);
     
     const newCaller: EmergencyCaller = {
       id: `CALL-${String(totalCalls + 1).padStart(3, '0')}`,
       name: names[idx],
-      phone: phones[idx],
+      phone: 'Demo number',
       location: {
         lat: (city?.center.lat || 17.385) + (Math.random() - 0.5) * 0.05,
         lng: (city?.center.lng || 78.4867) + (Math.random() - 0.5) * 0.05,
@@ -64,7 +63,7 @@ export function TollFreeCenter() {
       callTime: new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
       duration: '00:00',
       status: 'active',
-      severity: ['medium', 'high', 'critical'][Math.floor(Math.random() * 3)] as any,
+      severity: ['medium', 'high', 'critical'][Math.floor(Math.random() * 3)] as EmergencyCaller['severity'],
       description: 'Incoming emergency call — location trace in progress...',
       locationType: Math.random() > 0.4 ? 'gps' : 'tower',
       accuracy: Math.random() > 0.4 ? '±5m' : '±50m',
@@ -113,7 +112,7 @@ export function TollFreeCenter() {
       });
     }, 100);
     return () => clearInterval(interval);
-  }, [callState]);
+  }, [callState, simulatedCall]);
 
   const endCall = () => {
     clearInterval(ringRef.current);
@@ -140,13 +139,13 @@ export function TollFreeCenter() {
           </div>
           <div>
             <h2 className="text-sm font-bold tracking-tight">TOLL-FREE EMERGENCY LINE</h2>
-            <p className="text-xs font-mono text-muted-foreground">{TOLL_FREE_DISPLAY} ({TOLL_FREE_NUMBER})</p>
+            <p className="text-xs font-mono text-muted-foreground">{TOLL_FREE_DISPLAY} · {TOLL_FREE_NUMBER}</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
           <StatusBadge variant="info">{totalCalls} TOTAL</StatusBadge>
           <StatusBadge variant="warning">{callQueue} QUEUE</StatusBadge>
-          <StatusBadge variant="success" pulse>ACTIVE</StatusBadge>
+          <StatusBadge variant="warning">SIMULATION</StatusBadge>
         </div>
       </div>
 
@@ -284,7 +283,7 @@ export function TollFreeCenter() {
                   <p className="text-[10px] font-mono text-muted-foreground">Toll-Free Emergency Hotline — {city?.name} {city?.state}</p>
                 </div>
               </div>
-              <StatusBadge variant="success" pulse>24/7 ACTIVE</StatusBadge>
+              <StatusBadge variant="warning">DEMO ONLY</StatusBadge>
             </div>
 
             {/* Caller identity */}
@@ -400,7 +399,7 @@ export function TollFreeCenter() {
                 <AlertTriangle className="w-3 h-3" /> SEVERITY & AUTO-DISPATCH
               </h3>
               <div className="flex items-center gap-2 mb-2">
-                <StatusBadge variant={activeCaller.severity as any} pulse={activeCaller.severity === 'critical'}>
+                <StatusBadge variant={activeCaller.severity as BadgeVariant} pulse={activeCaller.severity === 'critical'}>
                   {activeCaller.severity.toUpperCase()}
                 </StatusBadge>
                 <span className="text-xs">
@@ -455,3 +454,6 @@ export function TollFreeCenter() {
     </div>
   );
 }
+
+
+

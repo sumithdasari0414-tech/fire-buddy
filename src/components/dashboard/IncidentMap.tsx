@@ -5,10 +5,11 @@ import type { Incident } from '@/data/mockData';
 import { useIncidents } from '@/hooks/useIncidents';
 import { useVehicles } from '@/hooks/useVehicles';
 import type { LiveVehicle } from '@/integrations/firebase/vehicles';
-import { StatusBadge } from './StatusBadge';
+import { StatusBadge, type BadgeVariant } from './StatusBadge';
 import { Loader2, AlertTriangle } from 'lucide-react';
 import { isGoogleMapsConfigured } from '@/lib/googleMaps';
 import { LiveGoogleMap } from './LiveGoogleMap';
+import { hasMapLocation } from '@/lib/mapLocations';
 
 function getMapBounds(incidents: Incident[], vehicles: { lat: number; lng: number }[]) {
   const allLats = [...incidents.map(i => i.location.lat), ...vehicles.map(v => v.lat)];
@@ -37,17 +38,21 @@ const vehicleIcons: Record<string, string> = {
 };
 
 /** Real Google Maps view when a browser map key is configured, tactical grid otherwise. */
-export function IncidentMap({ onSelectIncident }: { onSelectIncident?: (id: string) => void }) {
-  if (isGoogleMapsConfigured) return <LiveGoogleMap onSelectIncident={onSelectIncident} />;
-  return <TacticalMap onSelectIncident={onSelectIncident} />;
+export function IncidentMap({ onSelectIncident, extraIncident }: { onSelectIncident?: (id: string) => void; extraIncident?: Incident | null }) {
+  if (isGoogleMapsConfigured) return <LiveGoogleMap onSelectIncident={onSelectIncident} extraIncident={extraIncident} />;
+  return <TacticalMap onSelectIncident={onSelectIncident} extraIncident={extraIncident} />;
 }
 
-function TacticalMap({ onSelectIncident }: { onSelectIncident?: (id: string) => void }) {
-  const { incidents, loading, error } = useIncidents();
+function TacticalMap({ onSelectIncident, extraIncident }: { onSelectIncident?: (id: string) => void; extraIncident?: Incident | null }) {
+  const { incidents: feedIncidents, loading, error, stale } = useIncidents();
+  const incidents = useMemo(() => {
+    const records = extraIncident && !feedIncidents.some(i => i.id === extraIncident.id) ? [...feedIncidents, extraIncident] : feedIncidents;
+    return records.filter(incident => hasMapLocation(incident.location));
+  }, [feedIncidents, extraIncident]);
   const { vehicles: allVehicles } = useVehicles();
   // Only vehicles with a real reported GPS fix are plotted.
   const vehicles = useMemo(
-    () => allVehicles.filter((v): v is LiveVehicle & { location: { lat: number; lng: number } } => !!v.location),
+    () => allVehicles.filter((v): v is LiveVehicle & { location: { lat: number; lng: number } } => !!v.location && hasMapLocation(v.location)),
     [allVehicles]
   );
   const cityConfig = getCityConfig();
@@ -103,6 +108,7 @@ function TacticalMap({ onSelectIncident }: { onSelectIncident?: (id: string) => 
         return (
           <motion.button
             key={inc.id}
+            aria-label={`Open incident ${inc.id}, ${inc.severity}, ${inc.location.street}`}
             initial={{ scale: 0 }}
             animate={{ scale: 1 }}
             className="absolute z-10 group"
@@ -120,7 +126,7 @@ function TacticalMap({ onSelectIncident }: { onSelectIncident?: (id: string) => 
                 <p className="text-xs font-mono font-bold text-foreground">{inc.id}</p>
                 <p className="text-[10px] text-muted-foreground mt-0.5">{inc.location.street}</p>
                 <div className="mt-1">
-                  <StatusBadge variant={inc.severity as any} pulse={inc.severity === 'critical'}>
+                  <StatusBadge variant={inc.severity as BadgeVariant} pulse={inc.severity === 'critical'}>
                     {inc.severity}
                   </StatusBadge>
                 </div>
@@ -173,7 +179,11 @@ function TacticalMap({ onSelectIncident }: { onSelectIncident?: (id: string) => 
       <div className="absolute top-3 left-3 bg-card/90 backdrop-blur border border-border rounded-lg px-3 py-2">
         <p className="text-[10px] font-mono text-success">{cityConfig.name.toUpperCase()} SECTOR</p>
         <p className="text-[10px] font-mono text-muted-foreground">{cityConfig.center.lat.toFixed(1)}°N {cityConfig.center.lng.toFixed(1)}°E</p>
+        <p className="text-[10px] text-muted-foreground">{stale ? 'Cached feed' : `${incidents.length} mapped incidents`}</p>
+        {!loading && !error && !incidents.length && <p className="text-[10px] text-muted-foreground">No incident coordinates available</p>}
       </div>
     </div>
   );
 }
+
+
