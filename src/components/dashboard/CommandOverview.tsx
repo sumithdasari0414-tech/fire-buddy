@@ -49,7 +49,7 @@ export function CommandOverview({ onOpenIncident, onNavigate, onCityChange }: {
 
   return (
     <div className="flex flex-col h-full overflow-y-auto">
-      <div className="flex items-center justify-between p-4 border-b border-border">
+      <div className="flex flex-wrap items-center justify-between gap-3 p-3 sm:p-4 border-b border-border">
         <div>
           <h1 className="text-lg font-bold tracking-tight flex items-center gap-2">
             <Flame className="w-5 h-5 text-primary" />
@@ -64,7 +64,7 @@ export function CommandOverview({ onOpenIncident, onNavigate, onCityChange }: {
         </div>
       </div>
 
-      <div className="p-4 space-y-4">
+      <div className="p-3 sm:p-4 space-y-4">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <StatCard icon={Flame} label="Active Incidents" value={incidentsLoading ? '…' : incidentsError ? '!' : activeIncidents} sub={incidentsError ? 'Data unavailable' : `${incidents.length} loaded records`} variant="critical" onClick={() => onNavigate('incidents')} />
           <StatCard icon={Truck} label="Deployed Units" value={vehiclesError ? '!' : deployedVehicles} sub={vehiclesError ? 'Fleet feed unavailable' : `${vehicles.length} registered units`} variant="warning" onClick={() => onNavigate('vehicles')} />
@@ -72,7 +72,7 @@ export function CommandOverview({ onOpenIncident, onNavigate, onCityChange }: {
           <StatCard icon={Shield} label="Units with Location" value={vehiclesError ? '!' : vehicles.filter(v => v.location).length} sub={vehiclesError ? 'Fleet feed unavailable' : 'Locations in fleet feed'} variant="success" onClick={() => onNavigate('vehicles')} />
         </div>
 
-        <div className="rounded-lg border border-border overflow-hidden" style={{ height: '420px' }}>
+        <div className="h-[360px] sm:h-[420px] rounded-lg border border-border overflow-hidden">
           <MapWorkspace onCityChange={onCityChange} onSelectIncident={onOpenIncident} />
         </div>
 
@@ -104,7 +104,7 @@ export function CommandOverview({ onOpenIncident, onNavigate, onCityChange }: {
             {incidentsLoading && <div className="rounded-lg border border-border bg-secondary"><IncidentsLoading /></div>}
             {incidentsError && <div className="rounded-lg border border-border bg-secondary"><IncidentsError error={incidentsError} onRetry={reloadIncidents} /></div>}
             {!incidentsLoading && !incidentsError && incidents.length === 0 && (
-              <div className="rounded-lg border border-border bg-secondary"><IncidentsEmpty /></div>
+              <div className="rounded-lg border border-border bg-secondary"><IncidentsEmpty onRefresh={reloadIncidents} /></div>
             )}
             {incidents.filter(i => i.status !== 'resolved' && (i.severity === 'critical' || i.severity === 'high')).map(inc => (
               <button
@@ -129,6 +129,5 @@ export function CommandOverview({ onOpenIncident, onNavigate, onCityChange }: {
     </div>
   );
 }
-
 
 
