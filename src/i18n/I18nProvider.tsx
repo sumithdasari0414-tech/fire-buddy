@@ -1,6 +1,9 @@
 import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
 import { LANGUAGES, Lang, translations } from './translations';
 import { invokeFirebaseFunction } from '@/integrations/firebase/edgeFunctions';
+import { navigationTranslations } from './navigationTranslations';
+import { dashboardUiTranslations } from './dashboardUiTranslations';
+import { dashboardExtraTranslations } from './dashboardExtraTranslations';
 
 type Ctx = {
   lang: Lang;
@@ -35,7 +38,7 @@ export function I18nProvider({ children }: { children: ReactNode }) {
     const cached: Record<string, string> = JSON.parse(localStorage.getItem(cacheKey(lang)) || '{}');
     setMachine(cached);
     const curated = translations[lang] || {};
-    const missing = Object.keys(translations.en).filter(k => !curated[k] && !cached[k]);
+    const missing = Object.keys(translations.en).filter(k => !curated[k] && !navigationTranslations[lang]?.[k] && !cached[k]);
     if (!missing.length) return;
     if (lang === 'pa' || lang === 'as' || lang === 'or') {
       setFallback(true);
@@ -67,7 +70,8 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   }, [lang]);
 
   const t = (key: string, vars?: Record<string, string | number>) => {
-    let str = translations[lang]?.[key] ?? machine[key] ?? translations.en[key] ?? key;
+    let str = dashboardUiTranslations[lang]?.[key] ?? dashboardExtraTranslations[lang]?.[key] ?? navigationTranslations[lang]?.[key]
+      ?? translations[lang]?.[key] ?? machine[key] ?? dashboardUiTranslations.en[key] ?? dashboardExtraTranslations.en[key] ?? translations.en[key] ?? key;
     if (vars) for (const [k, v] of Object.entries(vars)) str = str.replace(`{${k}}`, String(v));
     return str;
   };
