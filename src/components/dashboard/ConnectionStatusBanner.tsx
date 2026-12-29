@@ -9,10 +9,10 @@ export function ConnectionStatusBanner() {
   if (status === 'live' || status === 'loading') return null;
 
   return (
-    <div className="flex items-center justify-between gap-3 px-4 py-1.5 bg-warning/10 border-b border-warning/30">
+    <div role="status" className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 bg-warning/10 border-b border-warning/30">
       <div className="flex items-center gap-2 min-w-0">
         <WifiOff className="w-3.5 h-3.5 text-warning flex-shrink-0" />
-        <p className="text-[11px] font-mono text-warning truncate">
+        <p className="text-[11px] font-mono text-warning break-words">
           {stale
             ? 'LIVE FEED UNREACHABLE — showing last known incident data. Retrying…'
             : `LIVE FEED OFFLINE — ${error ?? 'no cached data available'}. Retrying…`}
