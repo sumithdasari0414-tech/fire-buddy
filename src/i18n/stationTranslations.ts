@@ -1,0 +1,23 @@
+import type { Lang } from './translations';
+
+const keys = ['title', 'relative', 'count', 'empty', 'nearest', 'distance', 'calculating', 'etaUnavailable', 'eta', 'pending', 'equipment', 'map'] as const;
+const rows: Record<Lang, string> = {
+  en: 'Nearest fire stations|Relative to: {street}|{n} stations|No verified stations with coordinates are available.|Nearest|{n} km away|Computing ETA…|ETA unavailable|ETA: {duration} · {distance}|ETA on acknowledgement|{engines} engines, {ambulances} ambulances|View on Google Maps',
+  hi: 'निकटतम अग्निशमन केंद्र|स्थान: {street}|{n} केंद्र|निर्देशांक वाले सत्यापित केंद्र उपलब्ध नहीं हैं।|निकटतम|{n} किमी दूर|समय की गणना हो रही है…|अनुमानित समय उपलब्ध नहीं|अनुमानित समय: {duration} · {distance}|स्वीकृति पर समय मिलेगा|{engines} दमकल, {ambulances} एम्बुलेंस|Google Maps पर देखें',
+  te: 'సమీప అగ్నిమాపక కేంద్రాలు|స్థానం: {street}|{n} కేంద్రాలు|కోఆర్డినేట్లు ఉన్న ధృవీకరించిన కేంద్రాలు అందుబాటులో లేవు.|అతి సమీపం|{n} కి.మీ. దూరం|సమయం లెక్కిస్తున్నాం…|అంచనా సమయం అందుబాటులో లేదు|అంచనా సమయం: {duration} · {distance}|అంగీకారం తర్వాత సమయం|{engines} అగ్నిమాపక వాహనాలు, {ambulances} అంబులెన్సులు|Google Mapsలో చూడండి',
+  ta: 'அருகிலுள்ள தீயணைப்பு நிலையங்கள்|இடம்: {street}|{n} நிலையங்கள்|ஆயத்தொலைவுகளுடன் உறுதிசெய்யப்பட்ட நிலையங்கள் கிடைக்கவில்லை.|மிக அருகில்|{n} கி.மீ. தொலைவு|நேரம் கணக்கிடப்படுகிறது…|எதிர்பார்க்கும் நேரம் கிடைக்கவில்லை|எதிர்பார்க்கும் நேரம்: {duration} · {distance}|ஏற்புக்குப் பின் நேரம்|{engines} தீயணைப்பு வாகனங்கள், {ambulances} ஆம்புலன்ஸ்கள்|Google Maps இல் காண்க',
+  bn: 'নিকটতম দমকল কেন্দ্র|স্থান: {street}|{n}টি কেন্দ্র|স্থানাঙ্কসহ যাচাইকৃত কেন্দ্র নেই।|নিকটতম|{n} কিমি দূরে|সময় গণনা হচ্ছে…|আনুমানিক সময় নেই|আনুমানিক সময়: {duration} · {distance}|স্বীকৃতির পরে সময়|{engines}টি ইঞ্জিন, {ambulances}টি অ্যাম্বুলেন্স|Google Maps-এ দেখুন',
+  kn: 'ಹತ್ತಿರದ ಅಗ್ನಿಶಾಮಕ ಕೇಂದ್ರಗಳು|ಸ್ಥಳ: {street}|{n} ಕೇಂದ್ರಗಳು|ನಿರ್ದೇಶಾಂಕಗಳಿರುವ ದೃಢೀಕೃತ ಕೇಂದ್ರಗಳು ಲಭ್ಯವಿಲ್ಲ.|ಅತಿ ಹತ್ತಿರ|{n} ಕಿ.ಮೀ. ದೂರ|ಸಮಯ ಲೆಕ್ಕಿಸಲಾಗುತ್ತಿದೆ…|ಅಂದಾಜು ಸಮಯ ಲಭ್ಯವಿಲ್ಲ|ಅಂದಾಜು ಸಮಯ: {duration} · {distance}|ಒಪ್ಪಿಗೆಯ ನಂತರ ಸಮಯ|{engines} ಅಗ್ನಿಶಾಮಕ ವಾಹನಗಳು, {ambulances} ಆಂಬುಲೆನ್ಸ್‌ಗಳು|Google Maps ನಲ್ಲಿ ನೋಡಿ',
+  ml: 'അടുത്തുള്ള അഗ്നിരക്ഷാ നിലയങ്ങൾ|സ്ഥലം: {street}|{n} നിലയങ്ങൾ|കോർഡിനേറ്റുകളുള്ള സ്ഥിരീകരിച്ച നിലയങ്ങൾ ലഭ്യമല്ല.|ഏറ്റവും അടുത്തത്|{n} കി.മീ. ദൂരം|സമയം കണക്കാക്കുന്നു…|കണക്കാക്കിയ സമയം ലഭ്യമല്ല|കണക്കാക്കിയ സമയം: {duration} · {distance}|അംഗീകാരത്തിന് ശേഷം സമയം|{engines} അഗ്നിരക്ഷാ വാഹനങ്ങൾ, {ambulances} ആംബുലൻസുകൾ|Google Maps ൽ കാണുക',
+  mr: 'जवळची अग्निशमन केंद्रे|स्थान: {street}|{n} केंद्रे|निर्देशांक असलेली पडताळलेली केंद्रे उपलब्ध नाहीत.|सर्वात जवळ|{n} किमी दूर|वेळ मोजत आहे…|अंदाजित वेळ उपलब्ध नाही|अंदाजित वेळ: {duration} · {distance}|स्वीकृतीनंतर वेळ|{engines} अग्निशमन वाहने, {ambulances} रुग्णवाहिका|Google Maps वर पाहा',
+  gu: 'નજીકનાં અગ્નિશમન કેન્દ્રો|સ્થાન: {street}|{n} કેન્દ્રો|નિર્દેશાંકવાળા ચકાસેલા કેન્દ્રો ઉપલબ્ધ નથી.|સૌથી નજીક|{n} કિમી દૂર|સમય ગણાઈ રહ્યો છે…|અંદાજિત સમય ઉપલબ્ધ નથી|અંદાજિત સમય: {duration} · {distance}|સ્વીકૃતિ પછી સમય|{engines} અગ્નિશમન વાહનો, {ambulances} એમ્બ્યુલન્સ|Google Maps પર જુઓ',
+  pa: 'ਨੇੜਲੇ ਅੱਗ ਬੁਝਾਊ ਕੇਂਦਰ|ਥਾਂ: {street}|{n} ਕੇਂਦਰ|ਨਿਰਦੇਸ਼ਾਂਕਾਂ ਵਾਲੇ ਪੁਸ਼ਟੀਸ਼ੁਦਾ ਕੇਂਦਰ ਉਪਲਬਧ ਨਹੀਂ।|ਸਭ ਤੋਂ ਨੇੜੇ|{n} ਕਿਮੀ ਦੂਰ|ਸਮਾਂ ਗਿਣਿਆ ਜਾ ਰਿਹਾ ਹੈ…|ਅੰਦਾਜ਼ਨ ਸਮਾਂ ਉਪਲਬਧ ਨਹੀਂ|ਅੰਦਾਜ਼ਨ ਸਮਾਂ: {duration} · {distance}|ਸਵੀਕਾਰ ਕਰਨ ਮਗਰੋਂ ਸਮਾਂ|{engines} ਅੱਗ ਬੁਝਾਊ ਵਾਹਨ, {ambulances} ਐਂਬੂਲੈਂਸਾਂ|Google Maps ਉੱਤੇ ਵੇਖੋ',
+  ur: 'قریبی فائر اسٹیشن|مقام: {street}|{n} اسٹیشن|مختصات والے تصدیق شدہ اسٹیشن دستیاب نہیں۔|قریب ترین|{n} کلومیٹر دور|وقت کا حساب ہو رہا ہے…|تخمینی وقت دستیاب نہیں|تخمینی وقت: {duration} · {distance}|تصدیق کے بعد وقت|{engines} فائر گاڑیاں، {ambulances} ایمبولینسیں|Google Maps پر دیکھیں',
+  as: 'ওচৰৰ অগ্নিনিৰ্বাপণ কেন্দ্ৰ|স্থান: {street}|{n} কেন্দ্ৰ|স্থানাংক থকা নিশ্চিত কেন্দ্ৰ উপলব্ধ নহয়।|আটাইতকৈ ওচৰ|{n} কিমি দূৰত|সময় গণনা হৈ আছে…|আনুমানিক সময় উপলব্ধ নহয়|আনুমানিক সময়: {duration} · {distance}|গ্ৰহণৰ পাছত সময়|{engines} অগ্নিনিৰ্বাপণ বাহন, {ambulances} এম্বুলেন্স|Google Maps ত চাওক',
+  or: 'ନିକଟତମ ଅଗ୍ନିଶମ କେନ୍ଦ୍ର|ସ୍ଥାନ: {street}|{n} କେନ୍ଦ୍ର|ସ୍ଥାନାଙ୍କ ଥିବା ଯାଞ୍ଚିତ କେନ୍ଦ୍ର ଉପଲବ୍ଧ ନାହିଁ।|ସବୁଠୁ ନିକଟ|{n} କିମି ଦୂର|ସମୟ ଗଣନା ହେଉଛି…|ଆନୁମାନିକ ସମୟ ଉପଲବ୍ଧ ନାହିଁ|ଆନୁମାନିକ ସମୟ: {duration} · {distance}|ସ୍ୱୀକୃତି ପରେ ସମୟ|{engines} ଅଗ୍ନିଶମ ଯାନ, {ambulances} ଆମ୍ବୁଲାନ୍ସ|Google Maps ରେ ଦେଖନ୍ତୁ',
+};
+export const stationTranslations = Object.fromEntries(Object.entries(rows).map(([lang, row]) => {
+  const values = row.split('|');
+  if (values.length !== keys.length) throw new Error('Invalid station translation: ' + lang);
+  return [lang, Object.fromEntries(keys.map((key, i) => ['station.' + key, values[i]]))];
+})) as Record<Lang, Record<string, string>>;
