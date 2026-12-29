@@ -3,8 +3,8 @@ import { Loader2, AlertTriangle, Flame, RefreshCw } from 'lucide-react';
 
 export function IncidentsLoading({ label = 'Loading incidents from Firestore…' }: { label?: string }) {
   return (
-    <div className="flex flex-col items-center justify-center h-full min-h-[200px] gap-3 text-muted-foreground">
-      <Loader2 className="w-6 h-6 animate-spin text-primary" />
+    <div role="status" aria-live="polite" className="flex flex-col items-center justify-center h-full min-h-[200px] gap-3 text-muted-foreground">
+      <Loader2 className="w-6 h-6 animate-spin motion-reduce:animate-none text-primary" />
       <p className="text-xs font-mono">{label}</p>
     </div>
   );
@@ -12,7 +12,7 @@ export function IncidentsLoading({ label = 'Loading incidents from Firestore…'
 
 export function IncidentsError({ error, onRetry }: { error: string; onRetry?: () => void }) {
   return (
-    <div className="flex flex-col items-center justify-center h-full min-h-[200px] gap-3 text-center p-6">
+    <div role="alert" className="flex flex-col items-center justify-center h-full min-h-[200px] gap-3 text-center p-6">
       <AlertTriangle className="w-6 h-6 text-critical" />
       <div>
         <p className="text-sm font-semibold text-foreground">Could not load incidents</p>
@@ -30,11 +30,13 @@ export function IncidentsError({ error, onRetry }: { error: string; onRetry?: ()
   );
 }
 
-export function IncidentsEmpty() {
+export function IncidentsEmpty({ onRefresh }: { onRefresh?: () => void }) {
   return (
-    <div className="flex flex-col items-center justify-center h-full min-h-[200px] gap-3 text-muted-foreground">
+    <div role="status" className="flex flex-col items-center justify-center h-full min-h-[200px] gap-3 text-center p-4 text-muted-foreground">
       <Flame className="w-6 h-6" />
       <p className="text-xs font-mono">No incidents found in Firestore.</p>
+      <p className="text-xs">The current feed has no records to display.</p>
+      {onRefresh && <button onClick={onRefresh} className="rounded-md border border-border px-3 py-2 text-xs text-foreground">Refresh feed</button>}
     </div>
   );
 }
