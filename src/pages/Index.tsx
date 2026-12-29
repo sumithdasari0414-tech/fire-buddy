@@ -1,4 +1,6 @@
 import { lazy, Suspense, useState, useCallback } from 'react';
+import { Menu } from 'lucide-react';
+import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar';
 import { CommandOverview } from '@/components/dashboard/CommandOverview';
 import { IncidentMap } from '@/components/dashboard/IncidentMap';
@@ -30,6 +32,19 @@ const Index = () => {
   const [selectedIncident, setSelectedIncident] = useState<string>('INC-001');
   const [city, setCity] = useState<CityKey>(getCurrentCity());
   const [refreshKey, setRefreshKey] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+
+  const navigate = useCallback((tab: string) => {
+    setActiveTab(tab);
+    setMenuOpen(false);
+  }, []);
+
+  const citySelector = (
+    <div className="space-y-2">
+      <CitySelector currentCity={city} onCityChange={handleCityChange} />
+      <LanguageSelector compact />
+    </div>
+  );
 
   const handleCityChange = useCallback((newCity: CityKey) => {
     setCurrentCity(newCity);
@@ -41,7 +56,7 @@ const Index = () => {
   const renderContent = () => {
     switch (activeTab) {
       case 'overview':
-        return <CommandOverview key={refreshKey} onSelectIncident={setSelectedIncident} onNavigate={setActiveTab} />;
+        return <CommandOverview key={refreshKey} onSelectIncident={setSelectedIncident} onNavigate={navigate} />;
       case 'sos':
         return <SosAlertsPanel />;
       case 'detection':
@@ -87,24 +102,31 @@ const Index = () => {
       case 'safety':
         return <SafetyGuide />;
       default:
-        return <CommandOverview key={refreshKey} onSelectIncident={setSelectedIncident} onNavigate={setActiveTab} />;
+        return <CommandOverview key={refreshKey} onSelectIncident={setSelectedIncident} onNavigate={navigate} />;
     }
   };
 
   return (
     <div className="flex h-screen overflow-hidden bg-background scanline">
-      <DashboardSidebar
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
-        citySelector={
-          <div className="space-y-2">
-            <CitySelector currentCity={city} onCityChange={handleCityChange} />
-            <LanguageSelector compact />
-          </div>
-        }
-      />
-      <main className="flex-1 overflow-hidden flex flex-col">
-        <div className="flex justify-end px-4 py-1.5 border-b border-border"><LanguageSelector /></div>
+      <div className="hidden md:flex">
+        <DashboardSidebar activeTab={activeTab} onTabChange={navigate} citySelector={citySelector} />
+      </div>
+      <main className="flex-1 min-w-0 overflow-hidden flex flex-col">
+        <div className="flex items-center justify-between md:justify-end gap-2 px-4 py-1.5 border-b border-border">
+          <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+            <SheetTrigger asChild>
+              <button className="md:hidden inline-flex items-center gap-2 rounded-md px-2 py-2 text-sm" aria-label="Open dashboard navigation">
+                <Menu className="h-5 w-5" /> Menu
+              </button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-72 max-w-[90vw] p-0">
+              <SheetTitle className="sr-only">Dashboard navigation</SheetTitle>
+              <SheetDescription className="sr-only">Choose a dashboard panel or city.</SheetDescription>
+              <DashboardSidebar activeTab={activeTab} onTabChange={navigate} citySelector={citySelector} mobile />
+            </SheetContent>
+          </Sheet>
+          <LanguageSelector />
+        </div>
         <ConnectionStatusBanner />
         <FirmsStatusBar />
         <div className="flex-1 overflow-hidden">
