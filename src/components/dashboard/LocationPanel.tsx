@@ -5,15 +5,19 @@ import { StatusBadge, type BadgeVariant } from './StatusBadge';
 import { IncidentsLoading, IncidentsError, IncidentsEmpty } from './IncidentsDataState';
 import { MapPin, ExternalLink, Copy, Navigation, Building, Clock, Users, Cpu } from 'lucide-react';
 import { toast } from 'sonner';
+import { useIncidentById } from '@/hooks/useIncidentById';
+import { useI18n } from '@/i18n/I18nProvider';
 
 export function LocationPanel({ incidentId }: { incidentId?: string }) {
+  const { t } = useI18n();
   const { incidents, loading, error, reload } = useIncidents();
-  const incident = incidentId ? incidents.find(i => i.id === incidentId) : incidents[0];
+  const archived = useIncidentById(incidentId && !incidents.some(i => i.id === incidentId) ? incidentId : undefined);
+  const incident = incidentId ? incidents.find(i => i.id === incidentId) ?? archived.incident : incidents[0];
 
-  if (loading) return <IncidentsLoading />;
-  if (error) return <IncidentsError error={error} onRetry={reload} />;
+  if (loading || archived.loading) return <IncidentsLoading />;
+  if (error && !incident) return <IncidentsError error={error} onRetry={reload} />;
   if (!incident) return incidentId
-    ? <p role="status" className="p-4 text-sm text-muted-foreground">The selected incident is not in the current feed.</p>
+    ? <p role="status" className="p-4 text-sm text-muted-foreground">{t('location.missing')}</p>
     : <IncidentsEmpty />;
 
 
@@ -23,9 +27,9 @@ export function LocationPanel({ incidentId }: { incidentId?: string }) {
   const copyCoords = async () => {
     try {
       await navigator.clipboard.writeText(`${incident.location.lat}, ${incident.location.lng}`);
-      toast.success('Coordinates copied to clipboard');
+      toast.success(t('location.copied'));
     } catch {
-      toast.error('Could not copy coordinates. Select and copy them from the page.');
+      toast.error(t('location.copyFailed'));
     }
   };
 
@@ -34,7 +38,7 @@ export function LocationPanel({ incidentId }: { incidentId?: string }) {
       <div className="flex items-center justify-between p-4 border-b border-border">
         <div className="flex items-center gap-2">
           <MapPin className="w-4 h-4 text-primary" />
-          <h2 className="text-sm font-bold tracking-tight">LOCATION INTELLIGENCE</h2>
+          <h2 className="text-sm font-bold tracking-tight">{t('location.title')}</h2>
         </div>
         <StatusBadge variant={incident.severity as BadgeVariant} pulse={incident.severity === 'critical'}>
           {incident.id}
@@ -48,7 +52,7 @@ export function LocationPanel({ incidentId }: { incidentId?: string }) {
           animate={{ opacity: 1, y: 0 }}
           className="bg-secondary rounded-lg p-4 border border-border"
         >
-          <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-3">EXACT LOCATION</h3>
+          <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-3">{t('location.exact')}</h3>
 
           <div className="space-y-3">
             <div className="flex items-start gap-3">
@@ -61,12 +65,12 @@ export function LocationPanel({ incidentId }: { incidentId?: string }) {
 
             <div className="grid grid-cols-2 gap-3">
               <div className="bg-muted rounded-lg p-2.5">
-                <p className="text-[10px] font-mono text-muted-foreground">LATITUDE</p>
-                <p className="text-sm font-bold font-mono text-info">{hasCoordinates ? incident.location.lat.toFixed(6) : 'Unavailable'}</p>
+                <p className="text-[10px] font-mono text-muted-foreground">{t('location.latitude')}</p>
+                <p className="text-sm font-bold font-mono text-info">{hasCoordinates ? incident.location.lat.toFixed(6) : t('location.unavailable')}</p>
               </div>
               <div className="bg-muted rounded-lg p-2.5">
-                <p className="text-[10px] font-mono text-muted-foreground">LONGITUDE</p>
-                <p className="text-sm font-bold font-mono text-info">{hasCoordinates ? incident.location.lng.toFixed(6) : 'Unavailable'}</p>
+                <p className="text-[10px] font-mono text-muted-foreground">{t('location.longitude')}</p>
+                <p className="text-sm font-bold font-mono text-info">{hasCoordinates ? incident.location.lng.toFixed(6) : t('location.unavailable')}</p>
               </div>
             </div>
 
@@ -77,13 +81,13 @@ export function LocationPanel({ incidentId }: { incidentId?: string }) {
                 rel="noopener noreferrer"
                 className="flex-1 flex items-center justify-center gap-1.5 px-3 py-2 bg-info/20 border border-info/30 rounded-lg text-info text-xs font-mono hover:bg-info/30 transition-colors"
               >
-                <ExternalLink className="w-3 h-3" /> OPEN IN GOOGLE MAPS
+                <ExternalLink className="w-3 h-3" /> {t('location.maps')}
               </a>
               <button
                 onClick={copyCoords}
                 className="flex items-center justify-center gap-1.5 px-3 py-2 bg-secondary border border-border rounded-lg text-xs font-mono hover:bg-muted transition-colors"
               >
-                <Copy className="w-3 h-3" /> COPY
+                <Copy className="w-3 h-3" /> {t('location.copy')}
               </button>
             </div>}
           </div>
@@ -96,14 +100,14 @@ export function LocationPanel({ incidentId }: { incidentId?: string }) {
           transition={{ delay: 0.1 }}
           className="bg-secondary rounded-lg p-4 border border-border"
         >
-          <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-3">BUILDING INFORMATION</h3>
+          <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-3">{t('location.building')}</h3>
           <div className="grid grid-cols-2 gap-3">
-            <InfoRow icon={Building} label="Type" value={incident.buildingType} />
-            <InfoRow icon={MapPin} label="Area" value={incident.affectedArea} />
-            <InfoRow icon={Users} label="Reported casualties" value={`${incident.humansDetected}`} />
-            <InfoRow icon={Cpu} label="Detection Source" value={incident.detectionSource.toUpperCase()} />
-            <InfoRow icon={Clock} label="Reported" value={incident.reportedAt} />
-            <InfoRow icon={Clock} label="Timestamp" value={incident.timestamp} />
+            <InfoRow icon={Building} label={t('location.type')} value={incident.buildingType} />
+            <InfoRow icon={MapPin} label={t('location.area')} value={incident.affectedArea} />
+            <InfoRow icon={Users} label={t('location.casualties')} value={`${incident.humansDetected}`} />
+            <InfoRow icon={Cpu} label={t('location.source')} value={incident.detectionSource.toUpperCase()} />
+            <InfoRow icon={Clock} label={t('incident.reported')} value={incident.reportedAt} />
+            <InfoRow icon={Clock} label={t('location.timestamp')} value={incident.timestamp} />
           </div>
         </motion.div>
 
@@ -115,7 +119,7 @@ export function LocationPanel({ incidentId }: { incidentId?: string }) {
           className="bg-primary/10 border border-primary/30 rounded-lg p-4"
         >
           <h3 className="text-xs font-mono text-primary uppercase tracking-wider mb-2 flex items-center gap-1">
-            <Cpu className="w-3 h-3" /> INCIDENT NOTES
+            <Cpu className="w-3 h-3" /> {t('location.notes')}
           </h3>
           <p className="text-sm text-foreground leading-relaxed">{incident.aiRecommendation}</p>
         </motion.div>
@@ -127,8 +131,8 @@ export function LocationPanel({ incidentId }: { incidentId?: string }) {
           transition={{ delay: 0.3 }}
           className="bg-secondary rounded-lg p-4 border border-border"
         >
-          <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-3">ALERT STATUS</h3>
-          <p className="text-sm text-muted-foreground">Delivery receipts are unavailable. FireBuddy cannot confirm that a radio, message or call reached responders.</p>
+          <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-3">{t('location.alert')}</h3>
+          <p className="text-sm text-muted-foreground">{t('location.receipt')}</p>
         </motion.div>
       </div>
     </div>
@@ -146,6 +150,5 @@ function InfoRow({ icon: Icon, label, value }: { icon: React.ElementType; label:
     </div>
   );
 }
-
 
 
