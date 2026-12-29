@@ -39,19 +39,19 @@ const Index = () => {
     setMenuOpen(false);
   }, []);
 
-  const citySelector = (
-    <div className="space-y-2">
-      <CitySelector currentCity={city} onCityChange={handleCityChange} />
-      <LanguageSelector compact />
-    </div>
-  );
-
   const handleCityChange = useCallback((newCity: CityKey) => {
     setCurrentCity(newCity);
     setCity(newCity);
     setSelectedIncident('INC-001');
     setRefreshKey(k => k + 1);
   }, []);
+
+  const citySelector = (
+    <div className="space-y-2">
+      <CitySelector currentCity={city} onCityChange={handleCityChange} />
+      <LanguageSelector compact />
+    </div>
+  );
 
   const renderContent = () => {
     switch (activeTab) {
