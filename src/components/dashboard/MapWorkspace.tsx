@@ -1,10 +1,17 @@
 import { useState } from 'react';
 import { ExternalLink, Map, MapPin } from 'lucide-react';
-import { getCityConfig } from '@/data/mockData';
+import { getCityConfig, indianCities, type CityKey } from '@/data/mockData';
 import { IncidentMap } from './IncidentMap';
+import { useIncidents } from '@/hooks/useIncidents';
+import { hasMapLocation } from '@/lib/mapLocations';
 
-export function MapWorkspace({ onSelectIncident }: { onSelectIncident?: (id: string) => void }) {
+export function MapWorkspace({ onSelectIncident, onCityChange }: { onSelectIncident?: (id: string) => void; onCityChange?: (city: CityKey) => void }) {
   const [mode, setMode] = useState<'street' | 'incidents'>('street');
+  const { incidents, status } = useIncidents();
+  const [incidentQuery, setIncidentQuery] = useState('');
+  const term = incidentQuery.trim().toLowerCase();
+  const matching = incidents.filter(incident => !term || [incident.id, incident.location.street, incident.location.city]
+    .some(value => value.toLowerCase().includes(term)));
   const city = getCityConfig();
   const { lat, lng } = city.center;
   const bbox = [lng - 0.12, lat - 0.08, lng + 0.12, lat + 0.08].join(',');
@@ -26,18 +33,44 @@ export function MapWorkspace({ onSelectIncident }: { onSelectIncident?: (id: str
             <MapPin className="h-4 w-4" /> Incident plot
           </button>
         </div>
+        {onCityChange && <label className="flex items-center gap-2 text-xs text-muted-foreground">City
+          <select value={city.key} onChange={event => onCityChange(event.target.value as CityKey)}
+            className="rounded-md border border-border bg-background px-2 py-1.5 text-foreground">
+            {indianCities.map(item => <option key={item.key} value={item.key}>{item.name}</option>)}
+          </select>
+        </label>}
         <a href={external} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-muted-foreground underline">
           Open {city.name} map <ExternalLink className="h-3 w-3" />
         </a>
       </div>
-      <div className="min-h-0 flex-1">
+      <div className="min-h-0 flex-1 overflow-y-auto">
         {mode === 'street' ? (
           <iframe title={`OpenStreetMap street map of ${city.name}`} src={embed.toString()} loading="lazy"
             className="h-full min-h-[280px] w-full border-0" />
-        ) : <IncidentMap onSelectIncident={onSelectIncident} />}
+        ) : <>
+          <div className="h-[400px]"><IncidentMap onSelectIncident={onSelectIncident} /></div>
+          <div className="space-y-2 border-t border-border p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold">Incident locations</h3>
+              <span className="text-xs text-muted-foreground">{matching.length} of {incidents.length} loaded · {status}</span>
+            </div>
+            <label className="block text-xs text-muted-foreground">Search locations
+              <input value={incidentQuery} onChange={event => setIncidentQuery(event.target.value)} placeholder="ID, street or city"
+                className="mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground" />
+            </label>
+            {!matching.length && <p role="status" className="text-sm text-muted-foreground">No matching incident locations.</p>}
+            {matching.map(incident => <div key={incident.id} className="flex items-center justify-between gap-2 rounded-md border border-border p-2">
+              <div className="min-w-0"><p className="text-sm font-medium">{incident.id} · {incident.severity}</p>
+                <p className="truncate text-xs text-muted-foreground">{incident.location.street} · {incident.location.city || 'City unavailable'}</p>
+                {!hasMapLocation(incident.location) && <p className="text-xs text-warning">Coordinates unavailable</p>}
+              </div>
+              {onSelectIncident && <button onClick={() => onSelectIncident(incident.id)} className="text-xs text-primary underline">Open</button>}
+            </div>)}
+          </div>
+        </>}
       </div>
       <p className="border-t border-border px-3 py-1.5 text-xs text-muted-foreground">
-        {mode === 'street' ? 'Street reference from OpenStreetMap. Select Incident plot to see feed locations.' : 'Incident plot uses available feed locations. Street details may require a configured map provider.'}
+        {mode === 'street' ? 'City street reference from OpenStreetMap. This view does not show live incident locations.' : 'Incident plot shows available feed locations across all cities. Street details depend on the configured map provider.'}
       </p>
     </div>
   );
