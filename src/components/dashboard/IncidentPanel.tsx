@@ -9,9 +9,10 @@ import { LifecycleControls } from './LifecycleControls';
 import { hasMapLocation } from '@/lib/mapLocations';
 import { Clock, Building, Link2, ExternalLink, Loader2 } from 'lucide-react';
 
-export function IncidentPanel({ selectedId, onSelect }: {
+export function IncidentPanel({ selectedId, onSelect, onOpenMap }: {
   selectedId?: string;
   onSelect: (id: string) => void;
+  onOpenMap?: () => void;
 }) {
   const { incidents, loading, error, reload } = useIncidents();
   const [search, setSearch] = useState('');
@@ -36,7 +37,7 @@ export function IncidentPanel({ selectedId, onSelect }: {
       <button onClick={() => onSelect('')} className="rounded-md border border-border px-3 py-2 text-sm">Back to incidents</button>
     </div>
   );
-  if (incidents.length === 0) return <IncidentsEmpty />;
+  if (incidents.length === 0) return <IncidentsEmpty onRefresh={reload} />;
 
   return (
     <div className="flex flex-col h-full">
@@ -98,19 +99,20 @@ export function IncidentPanel({ selectedId, onSelect }: {
           </nav>}
           </>
         ) : (
-          <IncidentDetail incident={selected} onBack={() => onSelect('')} />
+          <IncidentDetail incident={selected} onBack={() => onSelect('')} onOpenMap={onOpenMap} />
         )}
       </div>
     </div>
   );
 }
 
-function IncidentDetail({ incident, onBack }: { incident: Incident; onBack: () => void }) {
+function IncidentDetail({ incident, onBack, onOpenMap }: { incident: Incident; onBack: () => void; onOpenMap?: () => void }) {
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="p-4 space-y-4">
       <button onClick={onBack} className="text-xs text-muted-foreground hover:text-foreground transition-colors">
         ← Back to all incidents
       </button>
+      {onOpenMap && <button onClick={onOpenMap} className="ml-3 rounded-md border border-border px-3 py-2 text-xs">Open map</button>}
 
       <div>
         <div className="flex items-center justify-between mb-2">
