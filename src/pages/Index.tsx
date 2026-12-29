@@ -1,4 +1,4 @@
-import { Component, lazy, Suspense, useState, useCallback, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useState, useCallback, useEffect, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { Menu } from 'lucide-react';
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
@@ -9,7 +9,7 @@ import { CitySelector } from '@/components/dashboard/CitySelector';
 import { LanguageSelector } from '@/components/LanguageSelector';
 import { ConnectionStatusBanner } from '@/components/dashboard/ConnectionStatusBanner';
 import { FirmsStatusBar } from '@/components/dashboard/FirmsStatusBar';
-import { setCurrentCity, getCurrentCity, CityKey } from '@/data/mockData';
+import { setCurrentCity, getCurrentCity, indianCities, CityKey } from '@/data/mockData';
 
 const IncidentPanel = lazy(() => import('@/components/dashboard/IncidentPanel').then(m => ({ default: m.IncidentPanel })));
 const VehicleTracker = lazy(() => import('@/components/dashboard/VehicleTracker').then(m => ({ default: m.VehicleTracker })));
@@ -60,10 +60,20 @@ const Index = () => {
   const [searchParams, setSearchParams] = useSearchParams();
   const requestedView = searchParams.get('view') ?? 'overview';
   const activeTab = dashboardViews.has(requestedView) ? requestedView : 'overview';
-  const [selectedIncident, setSelectedIncident] = useState<string>('');
+  const selectedIncident = searchParams.get('incident') ?? '';
   const [city, setCity] = useState<CityKey>(getCurrentCity());
   const [refreshKey, setRefreshKey] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
+
+  useEffect(() => {
+    const requested = searchParams.get('city');
+    const nextCity = indianCities.find(item => item.key === requested)?.key ?? 'hyderabad';
+    if (getCurrentCity() !== nextCity) {
+      setCurrentCity(nextCity);
+      setCity(nextCity);
+      setRefreshKey(key => key + 1);
+    }
+  }, [searchParams]);
 
   const navigate = useCallback((tab: string) => {
     if (!dashboardViews.has(tab)) return;
@@ -76,12 +86,32 @@ const Index = () => {
     setMenuOpen(false);
   }, [setSearchParams]);
 
+  const selectIncident = useCallback((id: string) => {
+    setSearchParams(previous => {
+      const next = new URLSearchParams(previous);
+      if (id) next.set('incident', id); else next.delete('incident');
+      return next;
+    }, { replace: true });
+  }, [setSearchParams]);
+
+  const openIncident = useCallback((id: string) => {
+    setSearchParams(previous => {
+      const next = new URLSearchParams(previous);
+      next.set('view', 'incidents');
+      next.set('incident', id);
+      return next;
+    });
+    setMenuOpen(false);
+  }, [setSearchParams]);
+
   const handleCityChange = useCallback((newCity: CityKey) => {
-    setCurrentCity(newCity);
-    setCity(newCity);
-    setSelectedIncident('');
-    setRefreshKey(k => k + 1);
-  }, []);
+    setSearchParams(previous => {
+      const next = new URLSearchParams(previous);
+      next.set('city', newCity);
+      next.delete('incident');
+      return next;
+    });
+  }, [setSearchParams]);
 
   const citySelector = (
     <div className="space-y-2">
@@ -93,13 +123,13 @@ const Index = () => {
   const renderContent = () => {
     switch (activeTab) {
       case 'overview':
-        return <CommandOverview key={refreshKey} onSelectIncident={setSelectedIncident} onNavigate={navigate} />;
+        return <CommandOverview key={refreshKey} onOpenIncident={openIncident} onNavigate={navigate} onCityChange={handleCityChange} />;
       case 'sos':
         return <SosAlertsPanel />;
       case 'detection':
         return <FireDetectionPanel demoMode />;
       case 'incidents':
-        return <IncidentPanel key={refreshKey} selectedId={selectedIncident} onSelect={setSelectedIncident} />;
+        return <IncidentPanel key={refreshKey} selectedId={selectedIncident} onSelect={selectIncident} />;
       case 'location':
         return <LocationPanel key={refreshKey} incidentId={selectedIncident} />;
       case 'map':
@@ -110,7 +140,7 @@ const Index = () => {
               <p className="text-xs text-muted-foreground mt-0.5 font-mono">Real-time incident & vehicle positions</p>
             </div>
             <div className="flex-1 p-4">
-              <MapWorkspace key={refreshKey} onSelectIncident={(id) => { setSelectedIncident(id); navigate('incidents'); }} />
+              <MapWorkspace key={refreshKey} onCityChange={handleCityChange} onSelectIncident={openIncident} />
             </div>
           </div>
         );
@@ -125,9 +155,9 @@ const Index = () => {
       case 'tollfree':
         return <TollFreeCenter key={refreshKey} />;
       case 'history':
-        return <IncidentHistoryPanel key={refreshKey} />;
+        return <IncidentHistoryPanel key={refreshKey} onOpenIncident={openIncident} />;
       case 'notifications':
-        return <NotificationCenter key={refreshKey} />;
+        return <NotificationCenter key={refreshKey} onSelectIncident={openIncident} />;
       case 'chat':
         return <EmergencyChat />;
       case 'dispatch':
@@ -139,7 +169,7 @@ const Index = () => {
       case 'safety':
         return <SafetyGuide />;
       default:
-        return <CommandOverview key={refreshKey} onSelectIncident={setSelectedIncident} onNavigate={navigate} />;
+        return <CommandOverview key={refreshKey} onOpenIncident={openIncident} onNavigate={navigate} onCityChange={handleCityChange} />;
     }
   };
 
