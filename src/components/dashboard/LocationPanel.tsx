@@ -8,16 +8,25 @@ import { toast } from 'sonner';
 
 export function LocationPanel({ incidentId }: { incidentId?: string }) {
   const { incidents, loading, error, reload } = useIncidents();
-  const incident = incidents.find(i => i.id === incidentId) || incidents[0];
+  const incident = incidentId ? incidents.find(i => i.id === incidentId) : incidents[0];
 
   if (loading) return <IncidentsLoading />;
   if (error) return <IncidentsError error={error} onRetry={reload} />;
-  if (!incident) return <IncidentsEmpty />;
+  if (!incident) return incidentId
+    ? <p role="status" className="p-4 text-sm text-muted-foreground">The selected incident is not in the current feed.</p>
+    : <IncidentsEmpty />;
 
 
-  const copyCoords = () => {
-    navigator.clipboard.writeText(`${incident.location.lat}, ${incident.location.lng}`);
-    toast.success('Coordinates copied to clipboard');
+  const hasCoordinates = Number.isFinite(incident.location.lat) && Number.isFinite(incident.location.lng)
+    && Math.abs(incident.location.lat) <= 90 && Math.abs(incident.location.lng) <= 180
+    && !(incident.location.lat === 0 && incident.location.lng === 0);
+  const copyCoords = async () => {
+    try {
+      await navigator.clipboard.writeText(`${incident.location.lat}, ${incident.location.lng}`);
+      toast.success('Coordinates copied to clipboard');
+    } catch {
+      toast.error('Could not copy coordinates. Select and copy them from the page.');
+    }
   };
 
   return (
@@ -53,15 +62,15 @@ export function LocationPanel({ incidentId }: { incidentId?: string }) {
             <div className="grid grid-cols-2 gap-3">
               <div className="bg-muted rounded-lg p-2.5">
                 <p className="text-[10px] font-mono text-muted-foreground">LATITUDE</p>
-                <p className="text-sm font-bold font-mono text-info">{incident.location.lat.toFixed(6)}°N</p>
+                <p className="text-sm font-bold font-mono text-info">{hasCoordinates ? incident.location.lat.toFixed(6) : 'Unavailable'}</p>
               </div>
               <div className="bg-muted rounded-lg p-2.5">
                 <p className="text-[10px] font-mono text-muted-foreground">LONGITUDE</p>
-                <p className="text-sm font-bold font-mono text-info">{incident.location.lng.toFixed(6)}°E</p>
+                <p className="text-sm font-bold font-mono text-info">{hasCoordinates ? incident.location.lng.toFixed(6) : 'Unavailable'}</p>
               </div>
             </div>
 
-            <div className="flex gap-2">
+            {hasCoordinates && <div className="flex gap-2">
               <a
                 href={getGoogleMapsLink(incident.location.lat, incident.location.lng)}
                 target="_blank"
@@ -76,7 +85,7 @@ export function LocationPanel({ incidentId }: { incidentId?: string }) {
               >
                 <Copy className="w-3 h-3" /> COPY
               </button>
-            </div>
+            </div>}
           </div>
         </motion.div>
 
@@ -91,7 +100,7 @@ export function LocationPanel({ incidentId }: { incidentId?: string }) {
           <div className="grid grid-cols-2 gap-3">
             <InfoRow icon={Building} label="Type" value={incident.buildingType} />
             <InfoRow icon={MapPin} label="Area" value={incident.affectedArea} />
-            <InfoRow icon={Users} label="Humans Detected" value={`${incident.humansDetected} people`} />
+            <InfoRow icon={Users} label="Reported casualties" value={`${incident.humansDetected}`} />
             <InfoRow icon={Cpu} label="Detection Source" value={incident.detectionSource.toUpperCase()} />
             <InfoRow icon={Clock} label="Reported" value={incident.reportedAt} />
             <InfoRow icon={Clock} label="Timestamp" value={incident.timestamp} />
@@ -106,12 +115,12 @@ export function LocationPanel({ incidentId }: { incidentId?: string }) {
           className="bg-primary/10 border border-primary/30 rounded-lg p-4"
         >
           <h3 className="text-xs font-mono text-primary uppercase tracking-wider mb-2 flex items-center gap-1">
-            <Cpu className="w-3 h-3" /> AI RECOMMENDATION
+            <Cpu className="w-3 h-3" /> INCIDENT NOTES
           </h3>
           <p className="text-sm text-foreground leading-relaxed">{incident.aiRecommendation}</p>
         </motion.div>
 
-        {/* Alert Status */}
+        {/* Delivery status */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -119,23 +128,7 @@ export function LocationPanel({ incidentId }: { incidentId?: string }) {
           className="bg-secondary rounded-lg p-4 border border-border"
         >
           <h3 className="text-xs font-mono text-muted-foreground uppercase tracking-wider mb-3">ALERT STATUS</h3>
-          <div className="space-y-2">
-            {[
-              { channel: 'Emergency Radio', status: 'Sent', time: '0.3s' },
-              { channel: 'SMS Alert', status: 'Delivered', time: '1.2s' },
-              { channel: 'Email Notification', status: 'Delivered', time: '2.1s' },
-              { channel: 'WhatsApp Alert', status: 'Delivered', time: '1.8s' },
-              { channel: 'Auto-Call (Fire Station)', status: 'Connected', time: '3.5s' },
-            ].map(alert => (
-              <div key={alert.channel} className="flex items-center justify-between py-1.5 border-b border-border last:border-0">
-                <span className="text-xs">{alert.channel}</span>
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-mono text-muted-foreground">{alert.time}</span>
-                  <StatusBadge variant="success">{alert.status}</StatusBadge>
-                </div>
-              </div>
-            ))}
-          </div>
+          <p className="text-sm text-muted-foreground">Delivery receipts are unavailable. FireBuddy cannot confirm that a radio, message or call reached responders.</p>
         </motion.div>
       </div>
     </div>
@@ -153,5 +146,6 @@ function InfoRow({ icon: Icon, label, value }: { icon: React.ElementType; label:
     </div>
   );
 }
+
 
 
