@@ -5,10 +5,14 @@ import { IncidentMap } from './IncidentMap';
 import { useIncidents } from '@/hooks/useIncidents';
 import { hasMapLocation } from '@/lib/mapLocations';
 
-export function MapWorkspace({ onSelectIncident, onCityChange }: { onSelectIncident?: (id: string) => void; onCityChange?: (city: CityKey) => void }) {
-  const [mode, setMode] = useState<'street' | 'incidents'>('street');
+export function MapWorkspace({ onSelectIncident, onCityChange, selectedIncidentId }: {
+  onSelectIncident?: (id: string) => void;
+  onCityChange?: (city: CityKey) => void;
+  selectedIncidentId?: string;
+}) {
+  const [mode, setMode] = useState<'street' | 'incidents'>(selectedIncidentId ? 'incidents' : 'street');
   const { incidents, status } = useIncidents();
-  const [incidentQuery, setIncidentQuery] = useState('');
+  const [incidentQuery, setIncidentQuery] = useState(selectedIncidentId ?? '');
   const term = incidentQuery.trim().toLowerCase();
   const matching = incidents.filter(incident => !term || [incident.id, incident.location.street, incident.location.city]
     .some(value => value.toLowerCase().includes(term)));
@@ -58,13 +62,14 @@ export function MapWorkspace({ onSelectIncident, onCityChange }: { onSelectIncid
               <input value={incidentQuery} onChange={event => setIncidentQuery(event.target.value)} placeholder="ID, street or city"
                 className="mt-1 block w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground" />
             </label>
+            {incidentQuery && <button onClick={() => setIncidentQuery('')} className="rounded-md border border-border px-3 py-2 text-xs">Clear search</button>}
             {!matching.length && <p role="status" className="text-sm text-muted-foreground">No matching incident locations.</p>}
             {matching.map(incident => <div key={incident.id} className="flex items-center justify-between gap-2 rounded-md border border-border p-2">
               <div className="min-w-0"><p className="text-sm font-medium">{incident.id} · {incident.severity}</p>
                 <p className="truncate text-xs text-muted-foreground">{incident.location.street} · {incident.location.city || 'City unavailable'}</p>
                 {!hasMapLocation(incident.location) && <p className="text-xs text-warning">Coordinates unavailable</p>}
               </div>
-              {onSelectIncident && <button onClick={() => onSelectIncident(incident.id)} className="text-xs text-primary underline">Open</button>}
+              {onSelectIncident && <button onClick={() => onSelectIncident(incident.id)} aria-label={`Open incident ${incident.id}`} className="min-h-10 px-2 text-xs text-primary underline">Open</button>}
             </div>)}
           </div>
         </>}
@@ -75,4 +80,3 @@ export function MapWorkspace({ onSelectIncident, onCityChange }: { onSelectIncid
     </div>
   );
 }
-
