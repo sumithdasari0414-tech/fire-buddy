@@ -53,6 +53,8 @@ export function CallerTrackingPanel() {
         </div>
       </div>
 
+      <p className="border-b border-warning/30 bg-warning/10 px-4 py-2 text-sm text-warning">Sample caller records for demonstration. No live phone or location service is connected.</p>
+
       <div className="flex flex-1 overflow-hidden">
         {/* Caller list */}
         <div className="w-72 border-r border-border overflow-y-auto">
@@ -241,5 +243,6 @@ export function CallerTrackingPanel() {
     </div>
   );
 }
+
 
 
