@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { indianCities, type CityKey } from '@/data/indianCityCatalog';
 
-export function CityPicker({ value, onChange, label = 'City', searchLabel = 'Search cities' }: {
+export function CityPicker({ value, onChange, label = 'City', searchLabel = 'Search cities', externalSearchLabel = 'Search OpenStreetMap' }: {
   value: CityKey;
   onChange: (city: CityKey) => void;
   label?: string;
   searchLabel?: string;
+  externalSearchLabel?: string;
 }) {
   const [query, setQuery] = useState('');
   const groups = useMemo(() => {
@@ -19,11 +20,16 @@ export function CityPicker({ value, onChange, label = 'City', searchLabel = 'Sea
     }
     return [...result.entries()].sort(([a], [b]) => a.localeCompare(b));
   }, [query, value]);
+  const hasMatch = !query.trim() || indianCities.some(city =>
+    [city.name, city.state, city.aliases, city.key].some(text => text.toLowerCase().includes(query.trim().toLowerCase()))
+  );
   return <div className="space-y-1.5">
     <label className="block text-xs text-muted-foreground">{searchLabel}
       <input type="search" value={query} onChange={e => setQuery(e.target.value)} placeholder={searchLabel}
         className="mt-1 block min-h-9 w-full rounded-md border border-border bg-background px-2 text-sm text-foreground" />
     </label>
+    {!hasMatch && <a href={`https://www.openstreetmap.org/search?query=${encodeURIComponent(query.trim() + ', India')}`}
+      target="_blank" rel="noreferrer" className="inline-block text-xs text-primary underline">{externalSearchLabel}</a>}
     <label className="block text-xs text-muted-foreground">{label}
       <select value={value} onChange={e => { onChange(e.target.value); setQuery(''); }}
         className="mt-1 block min-h-9 w-full rounded-md border border-border bg-secondary px-2 text-sm text-foreground">
