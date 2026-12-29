@@ -19,7 +19,7 @@ Give the release owner the build version or commit, the generated build, the int
 1. Open the dashboard on desktop and a phone. Check the navigation menu, panel search and readable connection messages.
 2. Open an incident, choose Open map, and confirm the incident is easy to find in the location list. Return to the incident from the map.
 3. In Incident Logs, apply filters and export both text and CSV. Exports contain all matching loaded records, including records on other pages. The feed currently loads up to 50 records.
-4. In the staff panel, confirm the account list, search and display filter are understandable using designated staging accounts.
+4. In the staff panel, confirm the existing account list is understandable using designated staging accounts. Staff-panel interface changes remain pending review.
 5. Open `/public?lang=hi` and `/public?lang=te`. Check the language selector, share link, print layout and the 112 dialer link.
 6. Record observations and outstanding issues in the staging acceptance record. Keep personal emergency details out of issue reports.
 
