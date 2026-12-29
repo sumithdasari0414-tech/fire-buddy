@@ -50,7 +50,14 @@ const languages: { code: GuideLanguage; name: string }[] = [
   { code: 'ta', name: 'தமிழ்' }, { code: 'kn', name: 'ಕನ್ನಡ' }, { code: 'ml', name: 'മലയാളം' },
   { code: 'bn', name: 'বাংলা' }, { code: 'mr', name: 'मराठी' }, { code: 'gu', name: 'ગુજરાતી' },
   { code: 'pa', name: 'ਪੰਜਾਬੀ' }, { code: 'ur', name: 'اردو' },
+  { code: 'as', name: 'অসমীয়া' }, { code: 'or', name: 'ଓଡ଼ିଆ' },
 ];
+const citySearchLabels: Record<GuideLanguage, string> = {
+  en: 'Search cities', hi: 'शहर खोजें', te: 'నగరాలను వెతకండి', ta: 'நகரங்களைத் தேடுங்கள்',
+  kn: 'ನಗರಗಳನ್ನು ಹುಡುಕಿ', ml: 'നഗരങ്ങൾ തിരയുക', bn: 'শহর খুঁজুন', mr: 'शहरे शोधा',
+  gu: 'શહેરો શોધો', pa: 'ਸ਼ਹਿਰ ਲੱਭੋ', ur: 'شہر تلاش کریں',
+  as: 'চহৰ বিচাৰক', or: 'ସହର ଖୋଜନ୍ତୁ',
+};
 
 export default function PublicSafety() {
   const [params, setParams] = useSearchParams();
@@ -62,6 +69,8 @@ export default function PublicSafety() {
   const shareGuide = async () => {
     const url = new URL('/public', window.location.origin);
     url.searchParams.set('lang', language);
+    const city = params.get('city');
+    if (city) url.searchParams.set('city', city);
     setMessage('');
     try {
       if (navigator.share) await navigator.share({ title: 'FireBuddy', url: url.toString() });
@@ -110,7 +119,7 @@ export default function PublicSafety() {
           </ol>
           <p className="rounded-lg border border-border bg-secondary p-4 text-sm">{text.trapped}</p>
         </section>
-        <CityReferenceMap labels={text} />
+        <CityReferenceMap labels={{ ...text, searchCity: citySearchLabels[language] }} />
         <div className="flex flex-wrap gap-3 print:hidden">
           <button onClick={shareGuide} className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm"><Share2 className="h-4 w-4" /> {text.share}</button>
           <button onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm"><Printer className="h-4 w-4" /> {text.print}</button>
