@@ -8,6 +8,7 @@ import { StatusBadge, type BadgeVariant } from './StatusBadge';
 import { MapWorkspace } from './MapWorkspace';
 import { SosEmergencyButton } from './SosEmergencyButton';
 import { Flame, Truck, Bell, Shield, Phone, MapPin, Activity, Camera, Building, FileText, Navigation } from 'lucide-react';
+import { useI18n } from '@/i18n/I18nProvider';
 
 function StatCard({ icon: Icon, label, value, sub, variant, onClick }: {
   icon: React.ElementType; label: string; value: string | number; sub: string;
@@ -39,6 +40,7 @@ export function CommandOverview({ onOpenIncident, onNavigate, onCityChange }: {
   onNavigate: (tab: string) => void;
   onCityChange?: (city: CityKey) => void;
 }) {
+  const { t, lang } = useI18n();
   const { incidents, loading: incidentsLoading, error: incidentsError, reload: reloadIncidents } = useIncidents();
   const { vehicles, error: vehiclesError } = useVehicles();
   const { notifications, unread: unreadAlerts, status: notificationStatus } = useIncidentNotifications();
@@ -53,10 +55,10 @@ export function CommandOverview({ onOpenIncident, onNavigate, onCityChange }: {
         <div>
           <h1 className="text-lg font-bold tracking-tight flex items-center gap-2">
             <Flame className="w-5 h-5 text-primary" />
-            FIREBUDDY · COMMAND CENTER
+            FIREBUDDY · {t('nav.overview')}
           </h1>
           <p className="text-xs text-muted-foreground font-mono mt-0.5">
-            {new Date().toLocaleString()} · Map reference {cityConfig.name}
+            {new Date().toLocaleString(lang)} · {t('ui.mapReference')} {cityConfig.name}
           </p>
         </div>
         <div className="flex items-center gap-3">
@@ -66,10 +68,10 @@ export function CommandOverview({ onOpenIncident, onNavigate, onCityChange }: {
 
       <div className="p-3 sm:p-4 space-y-4">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          <StatCard icon={Flame} label="Active Incidents" value={incidentsLoading ? '…' : incidentsError ? '!' : activeIncidents} sub={incidentsError ? 'Data unavailable' : `${incidents.length} loaded records`} variant="critical" onClick={() => onNavigate('incidents')} />
-          <StatCard icon={Truck} label="Deployed Units" value={vehiclesError ? '!' : deployedVehicles} sub={vehiclesError ? 'Fleet feed unavailable' : `${vehicles.length} registered units`} variant="warning" onClick={() => onNavigate('vehicles')} />
-          <StatCard icon={Bell} label="Unread Updates" value={notificationStatus === 'error' ? '!' : unreadAlerts} sub={notificationStatus === 'stale' ? 'Cached incident feed' : `${notifications.length} incident updates`} variant="info" onClick={() => onNavigate('notifications')} />
-          <StatCard icon={Shield} label="Units with Location" value={vehiclesError ? '!' : vehicles.filter(v => v.location).length} sub={vehiclesError ? 'Fleet feed unavailable' : 'Locations in fleet feed'} variant="success" onClick={() => onNavigate('vehicles')} />
+          <StatCard icon={Flame} label={t('ui.activeIncidents')} value={incidentsLoading ? '…' : incidentsError ? '!' : activeIncidents} sub={incidentsError ? 'Data unavailable' : `${incidents.length} loaded records`} variant="critical" onClick={() => onNavigate('incidents')} />
+          <StatCard icon={Truck} label={t('ui.deployedUnits')} value={vehiclesError ? '!' : deployedVehicles} sub={vehiclesError ? 'Fleet feed unavailable' : `${vehicles.length} registered units`} variant="warning" onClick={() => onNavigate('vehicles')} />
+          <StatCard icon={Bell} label={t('ui.unreadUpdates')} value={notificationStatus === 'error' ? '!' : unreadAlerts} sub={notificationStatus === 'stale' ? 'Cached incident feed' : `${notifications.length} incident updates`} variant="info" onClick={() => onNavigate('notifications')} />
+          <StatCard icon={Shield} label={t('ui.locatedUnits')} value={vehiclesError ? '!' : vehicles.filter(v => v.location).length} sub={vehiclesError ? 'Fleet feed unavailable' : 'Locations in fleet feed'} variant="success" onClick={() => onNavigate('vehicles')} />
         </div>
 
         <div className="h-[360px] sm:h-[420px] rounded-lg border border-border overflow-hidden">
@@ -93,13 +95,13 @@ export function CommandOverview({ onOpenIncident, onNavigate, onCityChange }: {
               className="flex items-center gap-2 p-3 rounded-lg bg-secondary border border-border hover:border-primary/30 transition-colors"
             >
               <action.icon className="w-4 h-4 text-muted-foreground" />
-              <span className="text-sm font-medium">{action.label}</span>
+              <span className="text-sm font-medium">{t(`nav.${action.tab}`)}</span>
             </button>
           ))}
         </div>
 
         <div>
-          <h3 className="text-xs font-mono font-bold text-muted-foreground uppercase tracking-wider mb-2">Priority Incidents</h3>
+          <h3 className="text-xs font-mono font-bold text-muted-foreground uppercase tracking-wider mb-2">{t('ui.priorityIncidents')}</h3>
           <div className="space-y-2">
             {incidentsLoading && <div className="rounded-lg border border-border bg-secondary"><IncidentsLoading /></div>}
             {incidentsError && <div className="rounded-lg border border-border bg-secondary"><IncidentsError error={incidentsError} onRetry={reloadIncidents} /></div>}
