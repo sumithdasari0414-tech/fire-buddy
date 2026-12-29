@@ -2,11 +2,13 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import type { Incident } from '@/data/mockData';
 import { useIncidents } from '@/hooks/useIncidents';
+import { useIncidentById } from '@/hooks/useIncidentById';
 import { fetchSourcesForIncident, type IncidentSource } from '@/integrations/firebase/sources';
 import { StatusBadge, type BadgeVariant } from './StatusBadge';
 import { IncidentsLoading, IncidentsError, IncidentsEmpty } from './IncidentsDataState';
 import { LifecycleControls } from './LifecycleControls';
 import { hasMapLocation } from '@/lib/mapLocations';
+import { useI18n } from '@/i18n/I18nProvider';
 import { Clock, Building, Link2, ExternalLink, Loader2 } from 'lucide-react';
 
 export function IncidentPanel({ selectedId, onSelect, onOpenMap }: {
@@ -14,11 +16,14 @@ export function IncidentPanel({ selectedId, onSelect, onOpenMap }: {
   onSelect: (id: string) => void;
   onOpenMap?: () => void;
 }) {
+  const { t } = useI18n();
   const { incidents, loading, error, reload } = useIncidents();
   const [search, setSearch] = useState('');
   const [severity, setSeverity] = useState('all');
   const [page, setPage] = useState(1);
-  const selected = incidents.find(i => i.id === selectedId);
+  const liveSelected = incidents.find(i => i.id === selectedId);
+  const archiveSelected = useIncidentById(!loading && selectedId && !liveSelected ? selectedId : undefined);
+  const selected = liveSelected ?? archiveSelected.incident;
   const filtered = incidents.filter(incident => {
     const query = search.trim().toLowerCase();
     const matchesText = !query || [incident.id, incident.location.street, incident.location.city, incident.description]
@@ -29,12 +34,12 @@ export function IncidentPanel({ selectedId, onSelect, onOpenMap }: {
   const currentPage = Math.min(page, pageCount);
   const visible = filtered.slice((currentPage - 1) * 20, currentPage * 20);
 
-  if (loading) return <IncidentsLoading />;
-  if (error) return <IncidentsError error={error} onRetry={reload} />;
+  if ((loading && !selected) || (selectedId && archiveSelected.loading && !selected)) return <IncidentsLoading />;
+  if (error && !selected && !selectedId) return <IncidentsError error={error} onRetry={reload} />;
   if (selectedId && !selected) return (
     <div className="space-y-3 p-4">
-      <p role="status" className="text-sm text-muted-foreground">This incident is not available in the current feed.</p>
-      <button onClick={() => onSelect('')} className="rounded-md border border-border px-3 py-2 text-sm">Back to incidents</button>
+      <p role="status" className="text-sm text-muted-foreground">{archiveSelected.failed ? t('ui.missingIncidentError') : t('ui.missingIncident')}</p>
+      <button onClick={() => onSelect('')} className="rounded-md border border-border px-3 py-2 text-sm">{t('ui.backIncidents')}</button>
     </div>
   );
   if (incidents.length === 0) return <IncidentsEmpty onRefresh={reload} />;
@@ -42,7 +47,7 @@ export function IncidentPanel({ selectedId, onSelect, onOpenMap }: {
   return (
     <div className="flex flex-col h-full">
       <div className="flex items-center justify-between p-4 border-b border-border">
-        <h2 className="text-sm font-bold tracking-tight">ACTIVE INCIDENTS</h2>
+        <h2 className="text-sm font-bold tracking-tight">{t('ui.activeIncidents')}</h2>
         <StatusBadge variant="critical" pulse>{incidents.filter(i => i.status !== 'resolved').length} ACTIVE</StatusBadge>
       </div>
 
@@ -51,7 +56,7 @@ export function IncidentPanel({ selectedId, onSelect, onOpenMap }: {
           <>
           <div className="flex flex-wrap items-end gap-3 border-b border-border p-4">
             <label className="flex min-w-0 flex-1 flex-col gap-1 text-xs text-muted-foreground">
-              Search incidents
+              {t('ui.searchIncidents')}
               <input value={search} onChange={event => { setSearch(event.target.value); setPage(1); }} placeholder="ID, location or description"
                 className="rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground" />
             </label>
@@ -59,12 +64,12 @@ export function IncidentPanel({ selectedId, onSelect, onOpenMap }: {
               Severity
               <select value={severity} onChange={event => { setSeverity(event.target.value); setPage(1); }}
                 className="rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground">
-                <option value="all">All severities</option>
+                <option value="all">{t('ui.allSeverities')}</option>
                 {['critical', 'high', 'medium', 'low'].map(value => <option key={value} value={value}>{value}</option>)}
               </select>
             </label>
             <button onClick={() => { setSearch(''); setSeverity('all'); setPage(1); }}
-              className="rounded-md border border-border px-3 py-2 text-xs">Reset filters</button>
+              className="rounded-md border border-border px-3 py-2 text-xs">{t('ui.reset')}</button>
           </div>
           <p className="px-4 pt-3 text-xs text-muted-foreground">{filtered.length} of {incidents.length} loaded incidents</p>
           {filtered.length === 0 && <p role="status" className="p-4 text-sm text-muted-foreground">No incidents match these filters.</p>}
@@ -107,12 +112,13 @@ export function IncidentPanel({ selectedId, onSelect, onOpenMap }: {
 }
 
 function IncidentDetail({ incident, onBack, onOpenMap }: { incident: Incident; onBack: () => void; onOpenMap?: () => void }) {
+  const { t } = useI18n();
   return (
     <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="p-4 space-y-4">
       <button onClick={onBack} className="text-xs text-muted-foreground hover:text-foreground transition-colors">
-        ← Back to all incidents
+        ← {t('ui.backIncidents')}
       </button>
-      {onOpenMap && <button onClick={onOpenMap} className="ml-3 rounded-md border border-border px-3 py-2 text-xs">Open map</button>}
+      {onOpenMap && <button onClick={onOpenMap} className="ml-3 rounded-md border border-border px-3 py-2 text-xs">{t('ui.openMapAction')}</button>}
 
       <div>
         <div className="flex items-center justify-between mb-2">
