@@ -6,7 +6,9 @@ import { useState } from 'react';
 import { FileText, Download, Clock, MapPin, ArrowRight } from 'lucide-react';
 import { StatusBadge, type BadgeVariant } from './StatusBadge';
 import { useIncidents } from '@/hooks/useIncidents';
+import { useIncidentArchive } from '@/hooks/useIncidentArchive';
 import { IncidentsLoading, IncidentsError, IncidentsEmpty } from './IncidentsDataState';
+import { useI18n } from '@/i18n/I18nProvider';
 
 const statusVariant: Record<string, 'critical' | 'warning' | 'info' | 'success'> = {
   unverified: 'warning',
@@ -19,7 +21,10 @@ const statusVariant: Record<string, 'critical' | 'warning' | 'info' | 'success'>
 };
 
 export function IncidentHistoryPanel({ onOpenIncident }: { onOpenIncident?: (id: string) => void }) {
-  const { incidents, loading, error, reload } = useIncidents();
+  const { t } = useI18n();
+  const { incidents: liveIncidents, loading, error, reload } = useIncidents();
+  const archive = useIncidentArchive();
+  const incidents = archive.records ?? liveIncidents;
   const [query, setQuery] = useState('');
   const [severity, setSeverity] = useState('all');
   const [status, setStatus] = useState('all');
@@ -27,9 +32,9 @@ export function IncidentHistoryPanel({ onOpenIncident }: { onOpenIncident?: (id:
   const [page, setPage] = useState(1);
   const pageSize = 20;
 
-  if (loading) return <IncidentsLoading label="Loading incident history from Firestore…" />;
-  if (error) return <IncidentsError error={error} onRetry={reload} />;
-  if (incidents.length === 0) return <IncidentsEmpty onRefresh={reload} />;
+  if (loading && !archive.records) return <IncidentsLoading label="Loading incident history from Firestore…" />;
+  if (error && !archive.records) return <IncidentsError error={error} onRetry={reload} />;
+  if (incidents.length === 0 && !archive.records) return <IncidentsEmpty onRefresh={reload} />;
 
   // Newest first, based on the real detection timestamp.
   const term = query.trim().toLowerCase();
@@ -79,7 +84,7 @@ export function IncidentHistoryPanel({ onOpenIncident }: { onOpenIncident?: (id:
       <div className="flex items-center justify-between p-4 border-b border-border">
         <div className="flex items-center gap-2">
           <FileText className="w-4 h-4 text-info" />
-          <h2 className="text-sm font-bold tracking-tight">INCIDENT HISTORY</h2>
+          <h2 className="text-sm font-bold tracking-tight">{t('ui.history')}</h2>
           <span className="text-[10px] font-mono text-muted-foreground">{history.length} OF {incidents.length} RECORDS</span>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -87,36 +92,58 @@ export function IncidentHistoryPanel({ onOpenIncident }: { onOpenIncident?: (id:
           onClick={() => generateReport('text')} disabled={!history.length}
           className="flex items-center gap-1.5 px-3 py-1.5 bg-secondary border border-border rounded-lg text-xs font-mono hover:bg-muted transition-colors"
         >
-          <Download className="w-3 h-3" /> Text
+          <Download className="w-3 h-3" /> {t('ui.text')}
         </button>
         <button onClick={() => generateReport('csv')} disabled={!history.length}
           className="flex items-center gap-1.5 px-3 py-1.5 bg-secondary border border-border rounded-lg text-xs font-mono hover:bg-muted">
-          <Download className="w-3 h-3" /> CSV
+          <Download className="w-3 h-3" /> {t('ui.csv')}
         </button>
         </div>
       </div>
 
+      <div className="space-y-2 border-b border-border p-3">
+        <p className="text-xs text-muted-foreground">
+          {archive.records
+            ? t('ui.archiveNote')
+            : t('ui.liveFeed')}
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {!archive.records && <button disabled={archive.loading} onClick={() => void archive.loadPage()}
+            className="rounded-md border border-border px-3 py-2 text-xs disabled:opacity-50">
+            {archive.loading ? t('ui.loading') : t('ui.browseArchive')}
+          </button>}
+          {archive.records && archive.hasMore && <button disabled={archive.loading} onClick={() => void archive.loadPage()}
+            className="rounded-md border border-border px-3 py-2 text-xs disabled:opacity-50">
+            {archive.loading ? t('ui.loading') : t('ui.nextRecords')}
+          </button>}
+          {archive.records && !archive.hasMore && <span className="text-xs text-muted-foreground">{t('ui.endArchive')}</span>}
+          {archive.records && <button onClick={() => { archive.reset(); setPage(1); }}
+            className="rounded-md border border-border px-3 py-2 text-xs">{t('ui.returnLive')}</button>}
+        </div>
+        {archive.error && <p role="alert" className="text-xs text-warning">{t('ui.archiveError')}</p>}
+      </div>
+
       <div className="flex flex-wrap items-end gap-3 border-b border-border p-4 text-xs text-muted-foreground">
-        <label className="flex min-w-40 flex-1 flex-col gap-1">Search history
+        <label className="flex min-w-40 flex-1 flex-col gap-1">{t('ui.searchHistory')}
           <input value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} placeholder="ID or location"
             className="rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground" />
         </label>
-        <label className="flex flex-col gap-1">Severity
+        <label className="flex flex-col gap-1">{t('ui.severity')}
           <select value={severity} onChange={event => { setSeverity(event.target.value); setPage(1); }} className="rounded-md border border-border bg-background px-2 py-2 text-foreground">
-            <option value="all">All severities</option>{['critical', 'high', 'medium', 'low'].map(value => <option key={value} value={value}>{value}</option>)}
+            <option value="all">{t('ui.all')}</option>{['critical', 'high', 'medium', 'low'].map(value => <option key={value} value={value}>{value}</option>)}
           </select>
         </label>
-        <label className="flex flex-col gap-1">Status
+        <label className="flex flex-col gap-1">{t('ui.status')}
           <select value={status} onChange={event => { setStatus(event.target.value); setPage(1); }} className="rounded-md border border-border bg-background px-2 py-2 text-foreground">
-            <option value="all">All statuses</option>{statuses.map(value => <option key={value} value={value}>{value.replace(/_/g, ' ')}</option>)}
+            <option value="all">{t('ui.all')}</option>{statuses.map(value => <option key={value} value={value}>{value.replace(/_/g, ' ')}</option>)}
           </select>
         </label>
-        <label className="flex flex-col gap-1">Sort
+        <label className="flex flex-col gap-1">{t('ui.sort')}
           <select value={order} onChange={event => { setOrder(event.target.value as 'newest' | 'oldest'); setPage(1); }} className="rounded-md border border-border bg-background px-2 py-2 text-foreground">
-            <option value="newest">Newest first</option><option value="oldest">Oldest first</option>
+            <option value="newest">{t('ui.newest')}</option><option value="oldest">{t('ui.oldest')}</option>
           </select>
         </label>
-        <button onClick={resetFilters} className="rounded-md border border-border px-3 py-2 text-foreground">Reset filters</button>
+        <button onClick={resetFilters} className="rounded-md border border-border px-3 py-2 text-foreground">{t('ui.reset')}</button>
       </div>
 
       <div className="flex-1 overflow-y-auto">
@@ -167,7 +194,7 @@ export function IncidentHistoryPanel({ onOpenIncident }: { onOpenIncident?: (id:
                 </div>
                 <p className="text-xs text-muted-foreground mt-1.5">{inc.description}</p>
                 {onOpenIncident && <button onClick={() => onOpenIncident(inc.id)} className="mt-2 inline-flex items-center gap-1 text-xs text-primary underline">
-                  Open incident <ArrowRight className="h-3 w-3" />
+                  {t('ui.open')} · {t('nav.incidents')} <ArrowRight className="h-3 w-3" />
                 </button>}
               </div>
             </motion.div>
@@ -176,10 +203,10 @@ export function IncidentHistoryPanel({ onOpenIncident }: { onOpenIncident?: (id:
       </div>
       {pageCount > 1 && <nav aria-label="Incident history pages" className="flex items-center justify-between gap-2 border-t border-border p-3 text-xs">
         <button disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}
-          className="rounded-md border border-border px-3 py-2 disabled:opacity-40">Previous</button>
-        <span aria-live="polite">Page {currentPage} of {pageCount}</span>
+          className="rounded-md border border-border px-3 py-2 disabled:opacity-40">{t('ui.previous')}</button>
+        <span aria-live="polite">{t('ui.page')} {currentPage} / {pageCount}</span>
         <button disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}
-          className="rounded-md border border-border px-3 py-2 disabled:opacity-40">Next</button>
+          className="rounded-md border border-border px-3 py-2 disabled:opacity-40">{t('ui.next')}</button>
       </nav>}
     </div>
   );
