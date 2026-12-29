@@ -10,6 +10,7 @@ import { useVehicles } from '@/hooks/useVehicles';
 import { useStations } from '@/hooks/useStations';
 import { computeRoute } from '@/hooks/useRoute';
 import { Loader2, AlertTriangle } from 'lucide-react';
+import { hasMapLocation } from '@/lib/mapLocations';
 
 const vehicleIcons: Record<string, string> = {
   fire_engine: '🚒',
@@ -129,7 +130,7 @@ export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: st
       hasPoint = true;
     });
 
-    incidents.forEach((inc) => {
+    incidents.filter(inc => hasMapLocation(inc.location)).forEach((inc) => {
       const marker = new maps.Marker({
         position: { lat: inc.location.lat, lng: inc.location.lng },
         map,
@@ -157,7 +158,7 @@ export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: st
     });
 
     vehicles.forEach((v) => {
-      if (!v.location) return; // only real reported GPS fixes are plotted
+      if (!v.location || !hasMapLocation(v.location)) return;
       const marker = new maps.Marker({
         position: v.location,
         map,
@@ -187,7 +188,7 @@ export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: st
 
   // Real driving routes for vehicles that have a GPS fix and an assigned incident.
   const routeKey = vehicles
-    .filter((v) => v.location && v.assignedIncidentId)
+    .filter((v) => v.location && hasMapLocation(v.location) && v.assignedIncidentId)
     .map((v) => `${v.id}:${v.location!.lat.toFixed(4)},${v.location!.lng.toFixed(4)}->${v.assignedIncidentId}`)
     .join('|');
 
@@ -200,10 +201,10 @@ export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: st
     linesRef.current.forEach((l) => l.setMap(null));
     linesRef.current = [];
 
-    const pending = vehicles.filter((v) => v.location && v.assignedIncidentId);
+    const pending = vehicles.filter((v) => v.location && hasMapLocation(v.location) && v.assignedIncidentId);
     pending.forEach(async (v) => {
       const incident = incidents.find((i) => i.id === v.assignedIncidentId);
-      if (!incident) return;
+      if (!incident || !hasMapLocation(incident.location)) return;
       try {
         const route = await computeRoute(v.location!, { lat: incident.location.lat, lng: incident.location.lng });
         if (cancelled || !route.polyline) return;
@@ -287,3 +288,4 @@ export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: st
     </div>
   );
 }
+
