@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
-import { getNotifications, getCityConfig } from '@/data/mockData';
+import { getCityConfig } from '@/data/mockData';
+import { useIncidentNotifications } from '@/hooks/useIncidentNotifications';
 import { useVehicles } from '@/hooks/useVehicles';
 import { useIncidents } from '@/hooks/useIncidents';
 import { IncidentsLoading, IncidentsError, IncidentsEmpty } from './IncidentsDataState';
@@ -38,12 +39,11 @@ export function CommandOverview({ onSelectIncident, onNavigate }: {
 }) {
   const { incidents, loading: incidentsLoading, error: incidentsError, reload: reloadIncidents } = useIncidents();
   const { vehicles, error: vehiclesError } = useVehicles();
-  const notifications = getNotifications();
+  const { notifications, unread: unreadAlerts, status: notificationStatus } = useIncidentNotifications();
   const cityConfig = getCityConfig();
 
   const activeIncidents = incidents.filter(i => i.status !== 'resolved').length;
   const deployedVehicles = vehicles.filter(v => v.status === 'dispatched' || v.status === 'en_route' || v.status === 'arrived').length;
-  const unreadAlerts = notifications.filter(n => !n.read).length;
 
   return (
     <div className="flex flex-col h-full overflow-y-auto">
@@ -66,7 +66,7 @@ export function CommandOverview({ onSelectIncident, onNavigate }: {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
           <StatCard icon={Flame} label="Active Incidents" value={incidentsLoading ? '…' : incidentsError ? '!' : activeIncidents} sub={incidentsError ? 'Data unavailable' : `${incidents.length} total today`} variant="critical" />
           <StatCard icon={Truck} label="Deployed Units" value={vehiclesError ? '!' : deployedVehicles} sub={vehiclesError ? 'Fleet feed unavailable' : `${vehicles.length} registered units`} variant="warning" />
-          <StatCard icon={Bell} label="Sample Alerts" value={unreadAlerts} sub={`${notifications.length} sample notifications`} variant="info" />
+          <StatCard icon={Bell} label="Unread Updates" value={notificationStatus === 'error' ? '!' : unreadAlerts} sub={notificationStatus === 'stale' ? 'Cached incident feed' : `${notifications.length} incident updates`} variant="info" />
           <StatCard icon={Shield} label="Units with Location" value={vehiclesError ? '!' : vehicles.filter(v => v.location).length} sub={vehiclesError ? 'Fleet feed unavailable' : 'Locations in fleet feed'} variant="success" />
         </div>
 
