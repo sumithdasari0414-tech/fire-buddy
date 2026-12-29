@@ -37,27 +37,27 @@ export function DashboardSearch({ activeTab, onNavigate }: {
   };
 
   return <>
-    <button onClick={() => changeOpen(true)} aria-label="Search dashboard panels"
+    <button onClick={() => changeOpen(true)} aria-label={t('ui.searchPanels')}
       className="inline-flex items-center gap-2 rounded-md border border-border px-2.5 py-1.5 text-xs text-muted-foreground hover:text-foreground">
       <Search className="h-4 w-4" />
-      <span className="hidden sm:inline">Search panels</span>
+      <span className="hidden sm:inline">{t('ui.searchPanels')}</span>
       <kbd className="hidden md:inline rounded border border-border px-1 font-mono">Ctrl/⌘ K</kbd>
     </button>
     <Dialog open={open} onOpenChange={changeOpen}>
       <DialogContent className="max-w-md">
-        <DialogTitle>Search dashboard panels</DialogTitle>
-        <DialogDescription>Find a panel by its name.</DialogDescription>
+        <DialogTitle>{t('ui.searchPanels')}</DialogTitle>
+        <DialogDescription>{t('ui.panelName')}</DialogDescription>
         <input autoFocus value={query} onChange={event => setQuery(event.target.value)}
-          aria-label="Panel name" placeholder="Search panels…"
+          aria-label={t('ui.panelName')} placeholder={t('ui.searchPanels')}
           className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm" />
         <div className="max-h-72 overflow-y-auto space-y-1">
-          {!results.length && <p role="status" className="p-3 text-sm text-muted-foreground">No matching panels.</p>}
+          {!results.length && <p role="status" className="p-3 text-sm text-muted-foreground">{t('ui.noPanels')}</p>}
           {results.map(item => <button key={item.id}
             onClick={() => { onNavigate(item.id); changeOpen(false); }}
             className="flex w-full items-center gap-3 rounded-md px-3 py-2 text-left text-sm hover:bg-secondary focus-visible:bg-secondary">
             <item.icon className="h-4 w-4" />
             <span>{item.display}</span>
-            {activeTab === item.id && <span className="ml-auto text-xs text-muted-foreground">Current</span>}
+            {activeTab === item.id && <span className="ml-auto text-xs text-muted-foreground">{t('ui.current')}</span>}
           </button>)}
         </div>
       </DialogContent>
