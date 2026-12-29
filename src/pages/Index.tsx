@@ -1,4 +1,5 @@
 import { Component, lazy, Suspense, useState, useCallback, type ReactNode } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Menu } from 'lucide-react';
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar';
@@ -27,6 +28,11 @@ const EmergencyContactsPanel = lazy(() => import('@/components/dashboard/Emergen
 const DispatcherConsole = lazy(() => import('@/components/dashboard/DispatcherConsole').then(m => ({ default: m.DispatcherConsole })));
 const StaffAccessPanel = lazy(() => import('@/components/dashboard/StaffAccessPanel').then(m => ({ default: m.StaffAccessPanel })));
 
+const dashboardViews = new Set([
+  'overview', 'sos', 'detection', 'incidents', 'location', 'map', 'stations', 'proximity',
+  'vehicles', 'callers', 'tollfree', 'history', 'notifications', 'chat', 'dispatch', 'staff', 'contacts', 'safety',
+]);
+
 class PanelErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
 
@@ -51,21 +57,29 @@ class PanelErrorBoundary extends Component<{ children: ReactNode }, { failed: bo
 }
 
 const Index = () => {
-  const [activeTab, setActiveTab] = useState('overview');
-  const [selectedIncident, setSelectedIncident] = useState<string>('INC-001');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const requestedView = searchParams.get('view') ?? 'overview';
+  const activeTab = dashboardViews.has(requestedView) ? requestedView : 'overview';
+  const [selectedIncident, setSelectedIncident] = useState<string>('');
   const [city, setCity] = useState<CityKey>(getCurrentCity());
   const [refreshKey, setRefreshKey] = useState(0);
   const [menuOpen, setMenuOpen] = useState(false);
 
   const navigate = useCallback((tab: string) => {
-    setActiveTab(tab);
+    if (!dashboardViews.has(tab)) return;
+    setSearchParams(previous => {
+      const next = new URLSearchParams(previous);
+      if (tab === 'overview') next.delete('view');
+      else next.set('view', tab);
+      return next;
+    });
     setMenuOpen(false);
-  }, []);
+  }, [setSearchParams]);
 
   const handleCityChange = useCallback((newCity: CityKey) => {
     setCurrentCity(newCity);
     setCity(newCity);
-    setSelectedIncident('INC-001');
+    setSelectedIncident('');
     setRefreshKey(k => k + 1);
   }, []);
 
@@ -96,7 +110,7 @@ const Index = () => {
               <p className="text-xs text-muted-foreground mt-0.5 font-mono">Real-time incident & vehicle positions</p>
             </div>
             <div className="flex-1 p-4">
-              <IncidentMap key={refreshKey} onSelectIncident={(id) => { setSelectedIncident(id); setActiveTab('incidents'); }} />
+              <IncidentMap key={refreshKey} onSelectIncident={(id) => { setSelectedIncident(id); navigate('incidents'); }} />
             </div>
           </div>
         );
