@@ -7,6 +7,7 @@ import { useIncidents } from '@/hooks/useIncidents';
 import { hasMapLocation } from '@/lib/mapLocations';
 import { useI18n } from '@/i18n/I18nProvider';
 import { useIncidentById } from '@/hooks/useIncidentById';
+import { incidentLabel } from '@/i18n/incidentLabelTranslations';
 
 export function MapWorkspace({ onSelectIncident, onCityChange, selectedIncidentId }: {
   onSelectIncident?: (id: string) => void;
@@ -72,7 +73,7 @@ export function MapWorkspace({ onSelectIncident, onCityChange, selectedIncidentI
             {incidentQuery && <button onClick={() => setIncidentQuery('')} className="rounded-md border border-border px-3 py-2 text-xs">{t('ui.clear')}</button>}
             {!matching.length && <p role="status" className="text-sm text-muted-foreground">{t('ui.noMatches')}</p>}
             {matching.map(incident => <div key={incident.id} className="flex items-center justify-between gap-2 rounded-md border border-border p-2">
-              <div className="min-w-0"><p className="text-sm font-medium">{incident.id} · {incident.severity}</p>
+              <div className="min-w-0"><p className="text-sm font-medium">{incident.id} · {incidentLabel(incident.severity, t)}</p>
                 <p className="truncate text-xs text-muted-foreground">{incident.location.street} · {incident.location.city || 'City unavailable'}</p>
                 {!hasMapLocation(incident.location) && <p className="text-xs text-warning">{t('ui.coordinates')}</p>}
               </div>
