@@ -2,7 +2,8 @@
 // FIRMS incidents, verified fire stations and emergency vehicles with real GPS fixes.
 // Routes drawn here are real driving routes returned by the secure backend routing
 // function — nothing is estimated or simulated in the browser.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import type { Incident } from '@/data/mockData';
 import { loadGoogleMaps } from '@/lib/googleMaps';
 import { getCityConfig } from '@/data/mockData';
 import { useIncidents } from '@/hooks/useIncidents';
@@ -38,7 +39,7 @@ const darkStyle: google.maps.MapTypeStyle[] = [
   { featureType: 'administrative', elementType: 'geometry.stroke', stylers: [{ color: '#3a3a44' }] },
 ];
 
-export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: string) => void }) {
+export function LiveGoogleMap({ onSelectIncident, extraIncident }: { onSelectIncident?: (id: string) => void; extraIncident?: Incident | null }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<google.maps.Map | null>(null);
   const markersRef = useRef<google.maps.Marker[]>([]);
@@ -47,7 +48,9 @@ export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: st
   const [ready, setReady] = useState(false);
   const [mapError, setMapError] = useState<string | null>(null);
 
-  const { incidents, loading, error } = useIncidents();
+  const { incidents: feedIncidents, loading, error } = useIncidents();
+  const incidents = useMemo(() => extraIncident && !feedIncidents.some(i => i.id === extraIncident.id)
+    ? [...feedIncidents, extraIncident] : feedIncidents, [feedIncidents, extraIncident]);
   const { vehicles } = useVehicles();
   const { stations } = useStations();
   const city = getCityConfig();
@@ -288,4 +291,3 @@ export function LiveGoogleMap({ onSelectIncident }: { onSelectIncident?: (id: st
     </div>
   );
 }
-
