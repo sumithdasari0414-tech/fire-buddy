@@ -1,4 +1,6 @@
 import type { LifecycleStatus } from '@/integrations/firebase/vehicles';
+import { indianCities, type CityKey, type CityConfig } from './indianCityCatalog';
+export { indianCities, type CityKey, type CityConfig } from './indianCityCatalog';
 
 export interface Incident {
   id: string;
@@ -84,35 +86,15 @@ export interface EmergencyCaller {
   accuracy: string;
 }
 
-export type CityKey = 'hyderabad' | 'delhi' | 'mumbai' | 'bangalore' | 'chennai' | 'kolkata' | 'pune' | 'ahmedabad';
-
-export interface CityConfig {
-  key: CityKey;
-  name: string;
-  state: string;
-  center: { lat: number; lng: number };
-}
-
-export const indianCities: CityConfig[] = [
-  { key: 'hyderabad', name: 'Hyderabad', state: 'Telangana', center: { lat: 17.3850, lng: 78.4867 } },
-  { key: 'delhi', name: 'New Delhi', state: 'Delhi', center: { lat: 28.6139, lng: 77.2090 } },
-  { key: 'mumbai', name: 'Mumbai', state: 'Maharashtra', center: { lat: 19.0760, lng: 72.8777 } },
-  { key: 'bangalore', name: 'Bengaluru', state: 'Karnataka', center: { lat: 12.9716, lng: 77.5946 } },
-  { key: 'chennai', name: 'Chennai', state: 'Tamil Nadu', center: { lat: 13.0827, lng: 80.2707 } },
-  { key: 'kolkata', name: 'Kolkata', state: 'West Bengal', center: { lat: 22.5726, lng: 88.3639 } },
-  { key: 'pune', name: 'Pune', state: 'Maharashtra', center: { lat: 18.5204, lng: 73.8567 } },
-  { key: 'ahmedabad', name: 'Ahmedabad', state: 'Gujarat', center: { lat: 23.0225, lng: 72.5714 } },
-];
-
 // ===== CITY-SPECIFIC DATA =====
 
-const cityData: Record<CityKey, {
+const cityData: Partial<Record<CityKey, {
   incidents: Incident[];
   stations: FireStation[];
   notifications: Notification[];
   logs: IncidentLog[];
   callers: EmergencyCaller[];
-}> = {
+}>> = {
   hyderabad: {
     incidents: [
       {
@@ -477,11 +459,11 @@ export function getCityConfig(): CityConfig {
 // ===== DYNAMIC ACCESSORS =====
 // Incidents and fire stations now come from Firestore (NASA FIRMS detections and
 // verified station records) — no mock accessors remain for them.
-export function getNotifications(): Notification[] { return cityData[currentCity].notifications; }
+export function getNotifications(): Notification[] { return cityData[currentCity]?.notifications ?? []; }
 // Incident history is derived from the Firestore incident feed — no mock logs.
-export function getCallers(): EmergencyCaller[] { return cityData[currentCity].callers; }
-export const mockNotifications = cityData.hyderabad.notifications;
-export const incidentLogs = cityData.hyderabad.logs;
+export function getCallers(): EmergencyCaller[] { return cityData[currentCity]?.callers ?? []; }
+export const mockNotifications = cityData.hyderabad!.notifications;
+export const incidentLogs = cityData.hyderabad!.logs;
 
 export const emergencyExits = [
   { floor: 'Ground', exits: ['Main entrance (North)', 'Service exit (East)', 'Fire escape stairwell A'] },
