@@ -29,7 +29,7 @@ export function IncidentHistoryPanel({ onOpenIncident }: { onOpenIncident?: (id:
 
   if (loading) return <IncidentsLoading label="Loading incident history from Firestore…" />;
   if (error) return <IncidentsError error={error} onRetry={reload} />;
-  if (incidents.length === 0) return <IncidentsEmpty />;
+  if (incidents.length === 0) return <IncidentsEmpty onRefresh={reload} />;
 
   // Newest first, based on the real detection timestamp.
   const term = query.trim().toLowerCase();
@@ -44,7 +44,16 @@ export function IncidentHistoryPanel({ onOpenIncident }: { onOpenIncident?: (id:
   const visibleHistory = history.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const resetFilters = () => { setQuery(''); setSeverity('all'); setStatus('all'); setOrder('newest'); setPage(1); };
 
-  const generateReport = () => {
+  const generateReport = (format: 'text' | 'csv') => {
+    if (format === 'csv') {
+      const quote = (value: string) => `"${value.replace(/"/g, '""')}"`;
+      const rows = [
+        ['Timestamp', 'Incident ID', 'Severity', 'Status', 'Street', 'City', 'Description'],
+        ...history.map(inc => [inc.timestamp, inc.id, inc.severity, inc.status, inc.location.street, inc.location.city, inc.description]),
+      ];
+      downloadReport(rows.map(row => row.map(quote).join(',')).join('\r\n'), 'text/csv;charset=utf-8', 'csv');
+      return;
+    }
     const report = history
       .map(
         (inc) =>
@@ -52,14 +61,15 @@ export function IncidentHistoryPanel({ onOpenIncident }: { onOpenIncident?: (id:
       )
       .join('\n\n');
 
-    const blob = new Blob(
-      [`FIREBUDDY INCIDENT REPORT\nGenerated: ${new Date().toISOString()}\nRecords: ${history.length} of ${incidents.length}\n${'='.repeat(60)}\n\n${report}`],
-      { type: 'text/plain' },
-    );
+    downloadReport(`FIREBUDDY INCIDENT REPORT\nGenerated: ${new Date().toISOString()}\nRecords: ${history.length} of ${incidents.length}\n${'='.repeat(60)}\n\n${report}`, 'text/plain', 'txt');
+  };
+
+  const downloadReport = (content: string, type: string, extension: string) => {
+    const blob = new Blob([content], { type });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `firewatch-report-${new Date().toISOString().slice(0, 10)}.txt`;
+    a.download = `firebuddy-report-${new Date().toISOString().slice(0, 10)}.${extension}`;
     a.click();
     URL.revokeObjectURL(url);
   };
@@ -72,12 +82,18 @@ export function IncidentHistoryPanel({ onOpenIncident }: { onOpenIncident?: (id:
           <h2 className="text-sm font-bold tracking-tight">INCIDENT HISTORY</h2>
           <span className="text-[10px] font-mono text-muted-foreground">{history.length} OF {incidents.length} RECORDS</span>
         </div>
+        <div className="flex flex-wrap gap-2">
         <button
-          onClick={generateReport} disabled={!history.length}
+          onClick={() => generateReport('text')} disabled={!history.length}
           className="flex items-center gap-1.5 px-3 py-1.5 bg-secondary border border-border rounded-lg text-xs font-mono hover:bg-muted transition-colors"
         >
-          <Download className="w-3 h-3" /> EXPORT REPORT
+          <Download className="w-3 h-3" /> Text
         </button>
+        <button onClick={() => generateReport('csv')} disabled={!history.length}
+          className="flex items-center gap-1.5 px-3 py-1.5 bg-secondary border border-border rounded-lg text-xs font-mono hover:bg-muted">
+          <Download className="w-3 h-3" /> CSV
+        </button>
+        </div>
       </div>
 
       <div className="flex flex-wrap items-end gap-3 border-b border-border p-4 text-xs text-muted-foreground">
