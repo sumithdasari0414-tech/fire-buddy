@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Send, Bot, User, Shield } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { invokeFirebaseFunction } from '@/integrations/firebase/edgeFunctions';
 
 type Message = { role: 'assistant' | 'user'; content: string };
@@ -11,7 +12,7 @@ const initialMessages: Message[] = [{
   content: 'I can share general safety guidance. I do not know your building exits or whether emergency services have been contacted. If you are in immediate danger, move to safety and contact your local emergency number now. Do not wait for this chat.',
 }];
 
-const unavailableMessage = 'Guidance is unavailable right now. If you are in immediate danger, move to safety and contact your local emergency number. Do not rely on this chat for live incident information.';
+const unavailableMessage = 'The assistant is unavailable. If you can leave safely, follow the posted exit route and avoid lifts during a fire. Call your local emergency number from a safe place. In India, call 112. Do not wait for this chat.';
 
 export function EmergencyChat() {
   const [messages, setMessages] = useState<Message[]>(initialMessages);
@@ -56,6 +57,11 @@ export function EmergencyChat() {
           <h2 className="text-sm font-bold tracking-tight">AI EMERGENCY ASSISTANT</h2>
           <p className="text-[10px] text-muted-foreground font-mono">GENERAL GUIDANCE · NO LIVE DISPATCH</p>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border bg-secondary/30 px-4 py-2 text-xs text-muted-foreground">
+        <span>General information only. Avoid sharing personal emergency details.</span>
+        <Link to="/public" className="text-primary underline">Open public safety guide</Link>
       </div>
 
       <div className="flex-1 overflow-y-auto p-4 space-y-4">
@@ -108,6 +114,7 @@ export function EmergencyChat() {
       <div className="p-4 border-t border-border">
         <div className="flex gap-2">
           <input
+            aria-label="Ask for general safety guidance"
             value={input}
             onChange={(event) => setInput(event.target.value)}
             onKeyDown={(event) => event.key === 'Enter' && !event.shiftKey && (event.preventDefault(), void send())}
@@ -125,6 +132,11 @@ export function EmergencyChat() {
             <Send className="w-4 h-4" />
           </button>
         </div>
+        <div className="mt-2 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+          <span>{input.length}/1200 characters</span>
+          <button disabled={isTyping || messages.length === 1} onClick={() => { setMessages(initialMessages); setInput(''); }}
+            className="underline disabled:opacity-50">Clear conversation</button>
+        </div>
         <div className="flex gap-2 mt-2 overflow-x-auto">
           {['First aid for burns', 'How to stay calm', 'What should I do if I see smoke?'].map((question) => (
             <button
@@ -141,5 +153,6 @@ export function EmergencyChat() {
     </div>
   );
 }
+
 
 
