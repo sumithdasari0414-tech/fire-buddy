@@ -9,6 +9,7 @@ import { useIncidents } from '@/hooks/useIncidents';
 import { useIncidentArchive } from '@/hooks/useIncidentArchive';
 import { IncidentsLoading, IncidentsError, IncidentsEmpty } from './IncidentsDataState';
 import { useI18n } from '@/i18n/I18nProvider';
+import { incidentLabel } from '@/i18n/incidentLabelTranslations';
 
 const statusVariant: Record<string, 'critical' | 'warning' | 'info' | 'success'> = {
   unverified: 'warning',
@@ -130,12 +131,12 @@ export function IncidentHistoryPanel({ onOpenIncident }: { onOpenIncident?: (id:
         </label>
         <label className="flex flex-col gap-1">{t('ui.severity')}
           <select value={severity} onChange={event => { setSeverity(event.target.value); setPage(1); }} className="rounded-md border border-border bg-background px-2 py-2 text-foreground">
-            <option value="all">{t('ui.all')}</option>{['critical', 'high', 'medium', 'low'].map(value => <option key={value} value={value}>{value}</option>)}
+            <option value="all">{t('ui.all')}</option>{['critical', 'high', 'medium', 'low'].map(value => <option key={value} value={value}>{incidentLabel(value, t)}</option>)}
           </select>
         </label>
         <label className="flex flex-col gap-1">{t('ui.status')}
           <select value={status} onChange={event => { setStatus(event.target.value); setPage(1); }} className="rounded-md border border-border bg-background px-2 py-2 text-foreground">
-            <option value="all">{t('ui.all')}</option>{statuses.map(value => <option key={value} value={value}>{value.replace(/_/g, ' ')}</option>)}
+            <option value="all">{t('ui.all')}</option>{statuses.map(value => <option key={value} value={value}>{incidentLabel(value, t)}</option>)}
           </select>
         </label>
         <label className="flex flex-col gap-1">{t('ui.sort')}
@@ -186,9 +187,9 @@ export function IncidentHistoryPanel({ onOpenIncident }: { onOpenIncident?: (id:
                     </div>
                   </div>
                   <div className="flex gap-1.5 flex-shrink-0">
-                    <StatusBadge variant={inc.severity as BadgeVariant}>{inc.severity}</StatusBadge>
+                    <StatusBadge variant={inc.severity as BadgeVariant}>{incidentLabel(inc.severity, t)}</StatusBadge>
                     <StatusBadge variant={statusVariant[inc.status] ?? 'info'}>
-                      {inc.status.replace('_', ' ')}
+                      {incidentLabel(inc.status, t)}
                     </StatusBadge>
                   </div>
                 </div>
