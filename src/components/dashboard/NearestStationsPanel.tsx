@@ -7,6 +7,8 @@ import { useRoute, formatDistance, formatDuration } from '@/hooks/useRoute';
 import { StatusBadge } from './StatusBadge';
 import { IncidentsLoading, IncidentsError, IncidentsEmpty } from './IncidentsDataState';
 import { Building, Phone, Truck, Clock, MapPin, ExternalLink } from 'lucide-react';
+import { useIncidentById } from '@/hooks/useIncidentById';
+import { useI18n } from '@/i18n/I18nProvider';
 
 /** Real route ETA from verified station coordinates to the incident. */
 function StationEta({
@@ -34,9 +36,11 @@ function StationEta({
 }
 
 export function NearestStationsPanel({ incidentId }: { incidentId?: string }) {
+  const { t } = useI18n();
   const { incidents, loading, error, reload } = useIncidents();
   const { stations, loading: stationsLoading, error: stationsError, reload: reloadStations } = useStations();
-  const incident = incidents.find((i) => i.id === incidentId) || incidents[0];
+  const archived = useIncidentById(incidentId && !incidents.some(i => i.id === incidentId) ? incidentId : undefined);
+  const incident = incidentId ? incidents.find(i => i.id === incidentId) ?? archived.incident : incidents[0];
 
   const sortedStations = useMemo(() => {
     if (!incident) return [];
@@ -45,10 +49,12 @@ export function NearestStationsPanel({ incidentId }: { incidentId?: string }) {
       .sort((a, b) => a.distance - b.distance);
   }, [incident, stations]);
 
-  if (loading || stationsLoading) return <IncidentsLoading />;
-  if (error) return <IncidentsError error={error} onRetry={reload} />;
+  if (loading || stationsLoading || archived.loading) return <IncidentsLoading />;
+  if (error && !incident) return <IncidentsError error={error} onRetry={reload} />;
   if (stationsError) return <IncidentsError error={stationsError} onRetry={reloadStations} />;
-  if (!incident) return <IncidentsEmpty />;
+  if (!incident) return incidentId
+    ? <p role="status" className="p-4 text-sm text-muted-foreground">{t('location.missing')}</p>
+    : <IncidentsEmpty />;
 
   return (
     <div className="flex flex-col h-full">
