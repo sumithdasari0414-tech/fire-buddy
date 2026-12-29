@@ -2,6 +2,16 @@
 
 Checked items indicate code or documentation implemented in the branch. They do not imply hosted acceptance. The last ten items require a deployment or an operating team.
 
+## Latest dashboard improvements
+
+- [x] Search dashboard panels from the header or with Ctrl/Command + K.
+- [x] Paginate incident history while exporting all matching loaded records.
+- [x] Paginate the incident list and reset its filters.
+- [x] Explain when a linked incident is unavailable in the current feed.
+- [x] Display valid coordinate directions and show unavailable coordinates explicitly.
+
+The incident feed currently loads up to 50 records. History exports cover the loaded, filtered records only.
+
 ## Navigation and maps
 
 1. [x] Restore the dashboard at the root route.
@@ -66,4 +76,3 @@ Checked items indicate code or documentation implemented in the branch. They do 
 48. [ ] Assign a support owner and backup with coverage hours.
 49. [ ] Record the release decision and observed results.
 50. [ ] Confirm the operating team is ready before offering dispatch to the public.
-
