@@ -21,3 +21,9 @@ Dashboard city selection changes the street reference center. Incident and vehic
 The public guide offers English, Hindi, Telugu, Tamil, Kannada, Malayalam, Bengali, Marathi, Gujarati, Punjabi, Urdu, Assamese and Odia. Urdu uses right-to-left layout. The dashboard offers the same language choices, with English fallback for untranslated interface text. Some dashboard translations depend on the configured translation provider.
 
 Have native speakers review safety guidance and interface translations before public release. The standalone Lovable information site is a separate deployment and does not automatically receive these repository changes.
+
+## Standalone guide
+
+Open `public/firebuddy-guide.html` in a browser to use the guide without installing the dashboard. It includes the language selector, searchable place catalogue and on-demand maps. Internet access is needed for OpenStreetMap. The file can also be served as a static page. Sharing a hosted link requires hosting the file first.
+
+After changing the guide translations or city catalogue, run `npm run guide:build` to regenerate this file. The source template is `scripts/public-guide.template.html`.
