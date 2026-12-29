@@ -5,7 +5,7 @@ import { useVehicles } from '@/hooks/useVehicles';
 import { useIncidents } from '@/hooks/useIncidents';
 import { IncidentsLoading, IncidentsError, IncidentsEmpty } from './IncidentsDataState';
 import { StatusBadge, type BadgeVariant } from './StatusBadge';
-import { IncidentMap } from './IncidentMap';
+import { MapWorkspace } from './MapWorkspace';
 import { SosEmergencyButton } from './SosEmergencyButton';
 import { Flame, Truck, Bell, Shield, Phone, MapPin, Activity, Camera, Building, FileText, Navigation } from 'lucide-react';
 
@@ -70,8 +70,8 @@ export function CommandOverview({ onSelectIncident, onNavigate }: {
           <StatCard icon={Shield} label="Units with Location" value={vehiclesError ? '!' : vehicles.filter(v => v.location).length} sub={vehiclesError ? 'Fleet feed unavailable' : 'Locations in fleet feed'} variant="success" />
         </div>
 
-        <div className="rounded-lg border border-border overflow-hidden" style={{ height: '340px' }}>
-          <IncidentMap onSelectIncident={(id) => { onSelectIncident(id); onNavigate('incidents'); }} />
+        <div className="rounded-lg border border-border overflow-hidden" style={{ height: '420px' }}>
+          <MapWorkspace onSelectIncident={(id) => { onSelectIncident(id); onNavigate('incidents'); }} />
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
