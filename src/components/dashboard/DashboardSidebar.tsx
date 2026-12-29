@@ -47,16 +47,16 @@ export function DashboardSidebar({ activeTab, onTabChange, citySelector, mobile 
         </div>
         {!collapsed && (
           <div className="flex flex-col">
-            <span className="text-sm font-bold text-foreground tracking-tight">FIREWATCH</span>
-            <span className="text-[10px] font-mono text-muted-foreground tracking-widest">HASSANTUK SYSTEM</span>
+            <span className="text-sm font-bold text-foreground tracking-tight">FIREBUDDY</span>
+            <span className="text-[10px] font-mono text-muted-foreground tracking-widest">DASHBOARD</span>
           </div>
         )}
       </div>
 
       {!collapsed && (
         <div className="px-3 py-2 border-b border-sidebar-border">
-          <Link to="/" className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground">
-            <ArrowLeft className="w-3 h-3" /> Switch portal
+          <Link to="/public" className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground">
+            <ArrowLeft className="w-3 h-3" /> Public information
           </Link>
         </div>
       )}
