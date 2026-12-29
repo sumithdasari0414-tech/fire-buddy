@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FireBuddy India public guide</title>
+  <style>
+    :root{font-family:system-ui,sans-serif;color:#182230;background:#f5f7fa;line-height:1.55}
+    *{box-sizing:border-box}body{margin:0}header,main{max-width:850px;margin:auto;padding:16px}
+    header{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px}
+    main{padding-bottom:48px}section{background:white;border:1px solid #cbd5e1;border-radius:14px;padding:20px;margin:0 0 16px}
+    h1,h2{line-height:1.2;margin:0 0 12px}h1{font-size:clamp(1.7rem,5vw,2.6rem)}h2{font-size:1.35rem}
+    p,li{margin:8px 0}a{color:#9c3015}button,.call{background:#aa341b;color:white;border:0;border-radius:8px;padding:11px 16px;font:inherit;font-weight:650;cursor:pointer;text-decoration:none;display:inline-block}
+    input,select{font:inherit;padding:8px;border:1px solid #94a3b8;border-radius:7px;background:white;color:#182230;max-width:100%}
+    label{display:block;font-size:.9rem} .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin:12px 0}
+    iframe{width:100%;height:340px;border:1px solid #cbd5e1;border-radius:8px;margin-top:12px}
+    .notice{font-weight:600;color:#79400e}.actions{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+    .skip{position:absolute;left:-9999px}.skip:focus{left:8px;top:8px;background:white;padding:12px;z-index:5}
+    :focus-visible{outline:3px solid #2563eb;outline-offset:3px}[hidden]{display:none!important}
+    @media print{header,.actions,#map-section,.skip{display:none}section{border:0;padding:0}}
+  </style>
+</head>
+<body>
+  <a class="skip" id="skip" href="#guide"></a>
+  <header><strong>FireBuddy</strong><label><span id="language-label"></span> <select id="language"></select></label></header>
+  <main id="guide" tabindex="-1">
+    <section>
+      <h1 id="title"></h1><p id="intro"></p>
+      <a class="call" id="call" href="tel:112"></a>
+      <p class="notice" id="notice"></p>
+      <a id="map-jump" href="#map-section"></a>
+    </section>
+    <section>
+      <h2 id="steps-title"></h2><ol id="steps"></ol><p id="trapped"></p>
+    </section>
+    <section id="map-section">
+      <h2 id="map-title"></h2><p id="map-note"></p>
+      <div class="fields">
+        <label><span id="search-label"></span><input id="search" type="search"></label>
+        <label><span id="city-label"></span><select id="city"></select></label>
+      </div>
+      <p><a id="search-external" target="_blank" rel="noreferrer" hidden></a></p>
+      <div class="actions">
+        <button id="show" type="button"></button>
+        <a id="external" target="_blank" rel="noreferrer"></a>
+      </div>
+      <iframe id="map" title="OpenStreetMap" loading="lazy" hidden></iframe>
+    </section>
+    <section>
+      <div class="actions"><button id="share" type="button"></button><button id="print" type="button"></button></div>
+      <p id="message" role="status"></p>
+      <a id="source" href="https://www.mha.gov.in/emergency-response-support-system-erss" target="_blank" rel="noreferrer"></a>
+    </section>
+  </main>
+  <script id="guide-data" type="application/json">__GUIDE_DATA__</script>
+  <script>
+    const data = JSON.parse(document.getElementById('guide-data').textContent);
+    const el = id => document.getElementById(id);
+    const params = new URLSearchParams(location.search);
+    let lang = Object.hasOwn(data.copy, params.get('lang')) ? params.get('lang') : 'en';
+    let cityKey = data.cities.some(c => c[0] === params.get('city')) ? params.get('city') : 'hyderabad';
+    let mapVisible = false;
+    function saveUrl() {
+      if (!['http:', 'https:'].includes(location.protocol)) return;
+      const url = new URL(location.href);
+      url.searchParams.set('lang', lang); url.searchParams.set('city', cityKey);
+      history.replaceState(null, '', url);
+    }
+    function renderCities() {
+      const query = el('search').value.trim().toLowerCase();
+      const matches = data.cities.filter(c => !query || [c[0], c[1], c[2], c[5]].some(s => s.toLowerCase().includes(query)));
+      el('city').replaceChildren();
+      for (const c of matches) {
+        const option = document.createElement('option');
+        option.value = c[0]; option.textContent = c[1] + ' · ' + c[2];
+        el('city').append(option);
+      }
+      if (matches.some(c => c[0] === cityKey)) el('city').value = cityKey;
+      else if (matches.length) { el('city').selectedIndex = 0; }
+      el('city').disabled = !matches.length;
+      el('search-external').hidden = !!matches.length || !query;
+      el('search-external').href = 'https://www.openstreetmap.org/search?query=' + encodeURIComponent(query + ', India');
+    }
+    function renderMap() {
+      const c = data.cities.find(c => c[0] === cityKey);
+      const lat = c[3], lng = c[4];
+      el('external').href = 'https://www.openstreetmap.org/#map=12/' + lat + '/' + lng;
+      const url = new URL('https://www.openstreetmap.org/export/embed.html');
+      url.searchParams.set('bbox', [lng-.06,lat-.04,lng+.06,lat+.04].join(','));
+      url.searchParams.set('layer', 'mapnik');
+      if (mapVisible) { el('map').src = url.toString(); el('map').hidden = false; }
+    }
+    function render() {
+      const t = data.copy[lang];
+      document.documentElement.lang = lang;
+      document.documentElement.dir = lang === 'ur' ? 'rtl' : 'ltr';
+      document.title = t.title;
+      const labels = {skip:t.skip, 'language-label':t.language, title:t.title, intro:t.intro, call:t.call,
+        notice:t.notice, 'map-jump':t.map, 'steps-title':t.steps, trapped:t.trapped,
+        'map-title':t.map, 'map-note':t.mapNote, 'search-label':data.search[lang],
+        'city-label':t.city, show:t.show, external:t.external, 'search-external':t.external,
+        share:t.share, print:t.print, source:t.source};
+      for (const [id, value] of Object.entries(labels)) el(id).textContent = value;
+      el('steps').replaceChildren(...t.items.map(item => { const li = document.createElement('li'); li.textContent = item; return li; }));
+      el('message').textContent = '';
+      renderCities(); renderMap(); saveUrl();
+    }
+    for (const [code, name] of Object.entries(data.names)) {
+      const opt = document.createElement('option'); opt.value = code; opt.textContent = name; el('language').append(opt);
+    }
+    el('language').value = lang;
+    el('language').onchange = () => { lang = el('language').value; render(); };
+    el('search').oninput = renderCities;
+    el('city').onchange = () => { cityKey = el('city').value; el('search').value = ''; renderCities(); renderMap(); saveUrl(); };
+    el('show').onclick = () => {
+      if (!el('city').disabled) cityKey = el('city').value;
+      el('search').value = ''; renderCities();
+      mapVisible = true; renderMap(); saveUrl();
+    };
+    el('share').onclick = async () => {
+      if (!['http:', 'https:'].includes(location.protocol)) { el('message').textContent = data.copy[lang].shareError; return; }
+      try {
+        saveUrl();
+        if (navigator.share) await navigator.share({title:'FireBuddy', url:location.href});
+        else { await navigator.clipboard.writeText(location.href); el('message').textContent = data.copy[lang].copied; }
+      } catch (e) { if (e.name !== 'AbortError') el('message').textContent = data.copy[lang].shareError; }
+    };
+    el('print').onclick = () => window.print();
+    render();
+  </script>
+</body>
+</html>
