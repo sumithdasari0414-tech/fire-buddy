@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, useCallback } from 'react';
+import { Component, lazy, Suspense, useState, useCallback, type ReactNode } from 'react';
 import { Menu } from 'lucide-react';
 import { Sheet, SheetContent, SheetDescription, SheetTitle, SheetTrigger } from '@/components/ui/sheet';
 import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar';
@@ -26,6 +26,29 @@ const SosAlertsPanel = lazy(() => import('@/components/dashboard/SosAlertsPanel'
 const EmergencyContactsPanel = lazy(() => import('@/components/dashboard/EmergencyContactsPanel').then(m => ({ default: m.EmergencyContactsPanel })));
 const DispatcherConsole = lazy(() => import('@/components/dashboard/DispatcherConsole').then(m => ({ default: m.DispatcherConsole })));
 const StaffAccessPanel = lazy(() => import('@/components/dashboard/StaffAccessPanel').then(m => ({ default: m.StaffAccessPanel })));
+
+class PanelErrorBoundary extends Component<{ children: ReactNode }, { failed: boolean }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    if (this.state.failed) {
+      return (
+        <div role="alert" className="m-4 rounded-lg border border-border bg-card p-4 space-y-3">
+          <h2 className="font-semibold">This panel could not be loaded</h2>
+          <p className="text-sm text-muted-foreground">Choose another panel or reload the page to try again.</p>
+          <button className="rounded-md border border-border px-3 py-2 text-sm" onClick={() => window.location.reload()}>
+            Reload page
+          </button>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 
 const Index = () => {
   const [activeTab, setActiveTab] = useState('overview');
@@ -129,10 +152,12 @@ const Index = () => {
         </div>
         <ConnectionStatusBanner />
         <FirmsStatusBar />
-        <div className="flex-1 overflow-hidden">
-          <Suspense fallback={<div role="status" className="p-4 text-sm text-muted-foreground">Loading panel…</div>}>
-            {renderContent()}
-          </Suspense>
+        <div className="flex-1 min-h-0 overflow-y-auto md:overflow-hidden">
+          <PanelErrorBoundary key={activeTab}>
+            <Suspense fallback={<div role="status" className="p-4 text-sm text-muted-foreground">Loading panel…</div>}>
+              {renderContent()}
+            </Suspense>
+          </PanelErrorBoundary>
         </div>
       </main>
     </div>
