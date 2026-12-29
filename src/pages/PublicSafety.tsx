@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Flame, PhoneCall, DoorOpen, MapPin, Users, LayoutDashboard } from 'lucide-react';
+import { Flame, PhoneCall, DoorOpen, MapPin, Users, LayoutDashboard, Share2, Printer } from 'lucide-react';
 
 const copy = {
   en: {
@@ -11,6 +11,7 @@ const copy = {
     items: ['Use a safe exit and follow the posted evacuation route. Avoid lifts during a fire.', 'Tell the emergency operator your location and what is happening.', 'Go to a safe meeting point. Do not go back into a burning building.'],
     trapped: 'If you cannot escape, close the door, call 112 and tell the operator where you are.',
     dashboard: 'Staff dashboard', language: 'Language', source: 'Official information about 112',
+    share: 'Share guide', print: 'Print guide', copied: 'Guide link copied.', shareError: 'Could not share the link. Copy the page address instead.',
   },
   hi: {
     title: 'भारत में आपातकालीन सहायता', call: '112 पर कॉल करें',
@@ -20,6 +21,7 @@ const copy = {
     items: ['सुरक्षित निकास और निर्धारित रास्ते का उपयोग करें। आग के दौरान लिफ्ट का उपयोग न करें।', 'आपातकालीन ऑपरेटर को अपना स्थान और स्थिति बताएं।', 'सुरक्षित सभा स्थल पर जाएं। जलती इमारत में वापस न जाएं।'],
     trapped: 'यदि बाहर नहीं निकल सकते, तो दरवाजा बंद करें, 112 पर कॉल करें और अपना स्थान बताएं।',
     dashboard: 'स्टाफ डैशबोर्ड', language: 'भाषा', source: '112 की आधिकारिक जानकारी',
+    share: 'मार्गदर्शिका साझा करें', print: 'प्रिंट करें', copied: 'लिंक कॉपी हो गया।', shareError: 'लिंक साझा नहीं हुआ। पेज का पता कॉपी करें।',
   },
   te: {
     title: 'భారతదేశంలో అత్యవసర సహాయం', call: '112 కు కాల్ చేయండి',
@@ -29,13 +31,25 @@ const copy = {
     items: ['సురక్షితమైన నిష్క్రమణ మార్గాన్ని ఉపయోగించండి. అగ్ని ప్రమాదంలో లిఫ్టులను ఉపయోగించవద్దు.', 'మీ స్థానం మరియు పరిస్థితిని అత్యవసర ఆపరేటర్‌కు చెప్పండి.', 'సురక్షితమైన సమావేశ స్థలానికి వెళ్లండి. మంటలు ఉన్న భవనంలోకి తిరిగి వెళ్లవద్దు.'],
     trapped: 'బయటకు వెళ్లలేకపోతే తలుపు మూసి 112 కు కాల్ చేసి మీ స్థానం చెప్పండి.',
     dashboard: 'సిబ్బంది డాష్‌బోర్డ్', language: 'భాష', source: '112 గురించి అధికారిక సమాచారం',
+    share: 'గైడ్ పంచుకోండి', print: 'ప్రింట్ చేయండి', copied: 'లింక్ కాపీ అయింది.', shareError: 'లింక్ పంచుకోలేకపోయాం. పేజీ చిరునామా కాపీ చేయండి.',
   },
 };
 
 export default function PublicSafety() {
   const [language, setLanguage] = useState<keyof typeof copy>('en');
+  const [message, setMessage] = useState('');
   const text = copy[language];
   const icons = [DoorOpen, MapPin, Users];
+  const shareGuide = async () => {
+    const url = new URL('/public', window.location.origin).toString();
+    setMessage('');
+    try {
+      if (navigator.share) await navigator.share({ title: 'FireBuddy', url });
+      else { await navigator.clipboard.writeText(url); setMessage(text.copied); }
+    } catch (error) {
+      if (!(error instanceof DOMException && error.name === 'AbortError')) setMessage(text.shareError);
+    }
+  };
   return (
     <main className="min-h-screen bg-background text-foreground" lang={language}>
       <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-4 py-3 sm:px-8">
@@ -67,7 +81,12 @@ export default function PublicSafety() {
           </ol>
           <p className="rounded-lg border border-border bg-secondary p-4 text-sm">{text.trapped}</p>
         </section>
-        <footer className="flex flex-wrap items-center justify-between gap-4 text-sm text-muted-foreground">
+        <div className="flex flex-wrap gap-3 print:hidden">
+          <button onClick={shareGuide} className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm"><Share2 className="h-4 w-4" /> {text.share}</button>
+          <button onClick={() => window.print()} className="inline-flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm"><Printer className="h-4 w-4" /> {text.print}</button>
+        </div>
+        <p role="status" className="text-sm text-muted-foreground">{message}</p>
+        <footer className="flex flex-wrap items-center justify-between gap-4 text-sm text-muted-foreground print:hidden">
           <a className="underline" href="https://www.mha.gov.in/emergency-response-support-system-erss" target="_blank" rel="noreferrer">{text.source}</a>
           <Link to="/dashboard" className="inline-flex items-center gap-2 underline"><LayoutDashboard className="h-4 w-4" /> {text.dashboard}</Link>
         </footer>
