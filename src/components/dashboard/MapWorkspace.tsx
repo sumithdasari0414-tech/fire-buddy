@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ExternalLink, Map, MapPin } from 'lucide-react';
-import { getCityConfig, indianCities, type CityKey } from '@/data/mockData';
+import { getCityConfig, type CityKey } from '@/data/mockData';
+import { CityPicker } from '@/components/CityPicker';
 import { IncidentMap } from './IncidentMap';
 import { useIncidents } from '@/hooks/useIncidents';
 import { hasMapLocation } from '@/lib/mapLocations';
@@ -37,12 +38,12 @@ export function MapWorkspace({ onSelectIncident, onCityChange, selectedIncidentI
             <MapPin className="h-4 w-4" /> Incident plot
           </button>
         </div>
-        {onCityChange && <label className="flex items-center gap-2 text-xs text-muted-foreground">City
-          <select value={city.key} onChange={event => onCityChange(event.target.value as CityKey)}
-            className="rounded-md border border-border bg-background px-2 py-1.5 text-foreground">
-            {indianCities.map(item => <option key={item.key} value={item.key}>{item.name}</option>)}
-          </select>
-        </label>}
+        {onCityChange && <details className="relative">
+          <summary className="cursor-pointer rounded-md border border-border px-3 py-1.5 text-xs">City · {city.name}</summary>
+          <div className="absolute right-0 z-20 mt-1 w-56 rounded-lg border border-border bg-card p-3 shadow-lg">
+            <CityPicker value={city.key} onChange={onCityChange} />
+          </div>
+        </details>}
         <a href={external} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs text-muted-foreground underline">
           Open {city.name} map <ExternalLink className="h-3 w-3" />
         </a>
