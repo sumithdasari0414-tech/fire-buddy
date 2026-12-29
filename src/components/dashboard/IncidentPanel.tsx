@@ -9,6 +9,7 @@ import { IncidentsLoading, IncidentsError, IncidentsEmpty } from './IncidentsDat
 import { LifecycleControls } from './LifecycleControls';
 import { hasMapLocation } from '@/lib/mapLocations';
 import { useI18n } from '@/i18n/I18nProvider';
+import { incidentLabel } from '@/i18n/incidentLabelTranslations';
 import { Clock, Building, Link2, ExternalLink, Loader2 } from 'lucide-react';
 
 export function IncidentPanel({ selectedId, onSelect, onOpenMap }: {
@@ -65,7 +66,7 @@ export function IncidentPanel({ selectedId, onSelect, onOpenMap }: {
               <select value={severity} onChange={event => { setSeverity(event.target.value); setPage(1); }}
                 className="rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground">
                 <option value="all">{t('ui.allSeverities')}</option>
-                {['critical', 'high', 'medium', 'low'].map(value => <option key={value} value={value}>{value}</option>)}
+                {['critical', 'high', 'medium', 'low'].map(value => <option key={value} value={value}>{incidentLabel(value, t)}</option>)}
               </select>
             </label>
             <button onClick={() => { setSearch(''); setSeverity('all'); setPage(1); }}
@@ -86,7 +87,7 @@ export function IncidentPanel({ selectedId, onSelect, onOpenMap }: {
                 <div className="flex items-start justify-between mb-1.5">
                   <span className="font-mono text-xs font-bold">{inc.id}</span>
                   <StatusBadge variant={inc.severity as BadgeVariant} pulse={inc.severity === 'critical'}>
-                    {inc.severity}
+                    {incidentLabel(inc.severity, t)}
                   </StatusBadge>
                 </div>
                 <p className="text-sm text-foreground font-medium">{inc.location.street}</p>
@@ -124,19 +125,19 @@ function IncidentDetail({ incident, onBack, onOpenMap }: { incident: Incident; o
         <div className="flex items-center justify-between mb-2">
           <span className="font-mono text-lg font-bold">{incident.id}</span>
           <StatusBadge variant={incident.severity as BadgeVariant} pulse={incident.severity === 'critical'}>
-            {incident.severity}
+            {incidentLabel(incident.severity, t)}
           </StatusBadge>
         </div>
         <p className="text-sm text-muted-foreground">{incident.description}</p>
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <InfoCard label="Location" value={incident.location.street} sub={`${incident.location.city} - ${incident.location.pincode}`} />
-        <InfoCard label="Coordinates"
+        <InfoCard label={t('common.location')} value={incident.location.street} sub={`${incident.location.city} - ${incident.location.pincode}`} />
+        <InfoCard label={incidentLabel('coordinates', t)}
           value={hasMapLocation(incident.location) ? `${Math.abs(incident.location.lat).toFixed(4)}°${incident.location.lat < 0 ? 'S' : 'N'}` : 'Unavailable'}
           sub={hasMapLocation(incident.location) ? `${Math.abs(incident.location.lng).toFixed(4)}°${incident.location.lng < 0 ? 'W' : 'E'}` : 'No valid coordinates in feed'} />
-        <InfoCard label="Building" value={incident.buildingType} sub={`Area: ${incident.affectedArea}`} />
-        <InfoCard label="Reported" value={incident.reportedAt} sub={`Status: ${incident.status}`} />
+        <InfoCard label={incidentLabel('building', t)} value={incident.buildingType} sub={incident.affectedArea} />
+        <InfoCard label={incidentLabel('reported', t)} value={incident.reportedAt} sub={`${t('common.status')}: ${incidentLabel(incident.status, t)}`} />
       </div>
 
       <div className="bg-secondary rounded-lg p-3 text-sm text-muted-foreground">
