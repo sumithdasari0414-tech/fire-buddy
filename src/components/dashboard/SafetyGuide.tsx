@@ -1,16 +1,23 @@
 import { motion } from 'framer-motion';
 import { emergencyPrecautions } from '@/data/mockData';
 import { DoorOpen, ShieldCheck } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { useI18n } from '@/i18n/I18nProvider';
+import { LANGUAGES } from '@/i18n/translations';
 
 export function SafetyGuide() {
+  const { lang, t } = useI18n();
   return (
     <div className="flex flex-col h-full overflow-y-auto">
       <div className="p-4 border-b border-border">
-        <h2 className="text-sm font-bold tracking-tight">SAFETY & EMERGENCY PROCEDURES</h2>
-        <p className="text-xs text-muted-foreground mt-1">General guidance. Follow local emergency instructions.</p>
+        <h2 className="text-sm font-bold tracking-tight">{t('nav.safety')}</h2>
+        <Link to={'/public?lang=' + lang} className="mt-2 inline-block text-sm text-primary underline">
+          {t('nav.safety')} · {LANGUAGES.find(item => item.code === lang)?.native}
+        </Link>
+        <p lang="en" className="text-xs text-muted-foreground mt-1">General guidance. Follow local emergency instructions. Additional notes below are in English.</p>
       </div>
 
-      <div className="p-4 space-y-6">
+      <div lang="en" dir="ltr" className="p-4 space-y-6">
         {/* Emergency Exits */}
         <section>
           <div className="flex items-center gap-2 mb-3">
@@ -51,4 +58,3 @@ export function SafetyGuide() {
     </div>
   );
 }
-
