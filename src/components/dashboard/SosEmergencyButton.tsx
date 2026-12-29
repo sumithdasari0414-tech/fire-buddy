@@ -189,6 +189,9 @@ export function SosEmergencyButton() {
                 Confirm within 10 seconds to activate the SOS alert.
               </span>
             </p>
+            <p className="rounded-md border border-warning/40 bg-warning/10 px-3 py-2 text-sm text-warning">
+              This records an alert for FireBuddy staff. It does not contact emergency services. If you need immediate help, call your local emergency number directly.
+            </p>
 
             {/* Large countdown display */}
             <div className="relative flex flex-col items-center">
@@ -250,5 +253,6 @@ export function SosEmergencyButton() {
     </>
   );
 }
+
 
 
