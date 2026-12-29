@@ -1,4 +1,4 @@
-export type Lang = 'en' | 'hi' | 'te' | 'ta' | 'bn' | 'kn' | 'mr' | 'ml' | 'gu' | 'ur';
+export type Lang = 'en' | 'hi' | 'te' | 'ta' | 'bn' | 'kn' | 'mr' | 'ml' | 'gu' | 'ur' | 'pa' | 'as' | 'or';
 
 export const LANGUAGES: { code: Lang; label: string; native: string }[] = [
   { code: 'en', label: 'English', native: 'English' },
@@ -11,11 +11,41 @@ export const LANGUAGES: { code: Lang; label: string; native: string }[] = [
   { code: 'ml', label: 'Malayalam', native: 'മലയാളം' },
   { code: 'gu', label: 'Gujarati', native: 'ગુજરાતી' },
   { code: 'ur', label: 'Urdu', native: 'اردو' },
+  { code: 'pa', label: 'Punjabi', native: 'ਪੰਜਾਬੀ' },
+  { code: 'as', label: 'Assamese', native: 'অসমীয়া' },
+  { code: 'or', label: 'Odia', native: 'ଓଡ଼ିଆ' },
 ];
 
 type Dict = Record<string, string>;
 
 export const translations: Partial<Record<Lang, Dict>> & { en: Dict } = {
+  pa: {
+    'lang.label': 'ਭਾਸ਼ਾ', 'lang.fallback': 'ਕੁਝ ਲਿਖਤ ਅੰਗਰੇਜ਼ੀ ਵਿੱਚ ਹੈ।',
+    'nav.overview': 'ਕਮਾਂਡ ਸੈਂਟਰ', 'nav.sos': 'SOS ਚੇਤਾਵਨੀਆਂ', 'nav.detection': 'ਅੱਗ ਦੀ ਪਛਾਣ',
+    'nav.incidents': 'ਘਟਨਾਵਾਂ', 'nav.location': 'ਸਥਾਨ', 'nav.map': 'ਨਕਸ਼ਾ',
+    'nav.stations': 'ਅੱਗ ਬੁਝਾਊ ਸਟੇਸ਼ਨ', 'nav.proximity': 'ਨੇੜਲੀਆਂ ਸੇਵਾਵਾਂ', 'nav.vehicles': 'ਵਾਹਨ ਟਰੈਕਰ',
+    'nav.callers': 'ਕਾਲਰ ਟਰੈਕਿੰਗ', 'nav.tollfree': 'ਟੋਲ-ਫ੍ਰੀ ਲਾਈਨ', 'nav.history': 'ਘਟਨਾ ਰਿਕਾਰਡ',
+    'nav.notifications': 'ਸੂਚਨਾਵਾਂ', 'nav.chat': 'ਸਹਾਇਕ', 'nav.safety': 'ਸੁਰੱਖਿਆ ਮਾਰਗਦਰਸ਼ਕ',
+    'nav.contacts': 'ਐਮਰਜੈਂਸੀ ਸੰਪਰਕ', 'nav.dispatch': 'ਡਿਸਪੈਚਰ ਕੰਸੋਲ', 'nav.staff': 'ਸਟਾਫ',
+  },
+  as: {
+    'lang.label': 'ভাষা', 'lang.fallback': 'কিছুমান লেখা ইংৰাজীত আছে।',
+    'nav.overview': 'কমান্ড চেণ্টাৰ', 'nav.sos': 'SOS সতৰ্কবাণী', 'nav.detection': 'জুই চিনাক্তকৰণ',
+    'nav.incidents': 'ঘটনা', 'nav.location': 'স্থান', 'nav.map': 'মানচিত্ৰ',
+    'nav.stations': 'অগ্নিনিৰ্বাপণ কেন্দ্ৰ', 'nav.proximity': 'ওচৰৰ সেৱা', 'nav.vehicles': 'যান অনুসৰণ',
+    'nav.callers': 'কলাৰৰ তথ্য', 'nav.tollfree': 'টোল-ফ্ৰী লাইন', 'nav.history': 'ঘটনাৰ নথি',
+    'nav.notifications': 'জাননী', 'nav.chat': 'সহায়ক', 'nav.safety': 'সুৰক্ষা নিৰ্দেশিকা',
+    'nav.contacts': 'জৰুৰী যোগাযোগ', 'nav.dispatch': 'ডিস্পেচাৰ কনছোল', 'nav.staff': 'কৰ্মচাৰী',
+  },
+  or: {
+    'lang.label': 'ଭାଷା', 'lang.fallback': 'କିଛି ଲେଖା ଇଂରାଜୀରେ ଅଛି।',
+    'nav.overview': 'କମାଣ୍ଡ ସେଣ୍ଟର', 'nav.sos': 'SOS ସତର୍କତା', 'nav.detection': 'ଅଗ୍ନି ଚିହ୍ନଟ',
+    'nav.incidents': 'ଘଟଣା', 'nav.location': 'ସ୍ଥାନ', 'nav.map': 'ମାନଚିତ୍ର',
+    'nav.stations': 'ଅଗ୍ନିଶମ କେନ୍ଦ୍ର', 'nav.proximity': 'ନିକଟ ସେବା', 'nav.vehicles': 'ଯାନ ଟ୍ରାକର',
+    'nav.callers': 'କଲର ଟ୍ରାକିଂ', 'nav.tollfree': 'ଟୋଲ-ଫ୍ରି ଲାଇନ', 'nav.history': 'ଘଟଣା ରେକର୍ଡ',
+    'nav.notifications': 'ବିଜ୍ଞପ୍ତି', 'nav.chat': 'ସହାୟକ', 'nav.safety': 'ସୁରକ୍ଷା ମାର୍ଗଦର୍ଶିକା',
+    'nav.contacts': 'ଜରୁରୀ ଯୋଗାଯୋଗ', 'nav.dispatch': 'ଡିସପାଚର କନସୋଲ', 'nav.staff': 'କର୍ମଚାରୀ',
+  },
   en: {
     'app.title': 'FireWatch Emergency System',
     'app.tagline': 'AI-powered fire detection & response',
@@ -257,4 +287,3 @@ export const translations: Partial<Record<Lang, Dict>> & { en: Dict } = {
     'common.status': 'অবস্থা',
   },
 };
-
