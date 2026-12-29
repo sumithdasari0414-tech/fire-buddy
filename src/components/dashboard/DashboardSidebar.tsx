@@ -6,7 +6,7 @@ import { useI18n } from '@/i18n/I18nProvider';
 
 type NavItem = { id: string; label: string; icon: React.ElementType; badge?: number };
 
-const navItems: NavItem[] = [
+export const navItems: NavItem[] = [
   { id: 'overview', label: 'Command Center', icon: LayoutDashboard },
   { id: 'sos', label: 'SOS Alerts', icon: Siren },
   { id: 'detection', label: 'Fire Detection', icon: Camera },
@@ -102,4 +102,3 @@ export function DashboardSidebar({ activeTab, onTabChange, citySelector, mobile 
     </aside>
   );
 }
-
