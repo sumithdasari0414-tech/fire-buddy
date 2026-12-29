@@ -24,6 +24,8 @@ export function IncidentHistoryPanel({ onOpenIncident }: { onOpenIncident?: (id:
   const [severity, setSeverity] = useState('all');
   const [status, setStatus] = useState('all');
   const [order, setOrder] = useState<'newest' | 'oldest'>('newest');
+  const [page, setPage] = useState(1);
+  const pageSize = 20;
 
   if (loading) return <IncidentsLoading label="Loading incident history from Firestore…" />;
   if (error) return <IncidentsError error={error} onRetry={reload} />;
@@ -37,7 +39,10 @@ export function IncidentHistoryPanel({ onOpenIncident }: { onOpenIncident?: (id:
     return matches && (severity === 'all' || incident.severity === severity) && (status === 'all' || incident.status === status);
   }).sort((a, b) => order === 'newest' ? b.timestamp.localeCompare(a.timestamp) : a.timestamp.localeCompare(b.timestamp));
   const statuses = [...new Set(incidents.map(incident => incident.status))].sort();
-  const resetFilters = () => { setQuery(''); setSeverity('all'); setStatus('all'); setOrder('newest'); };
+  const pageCount = Math.max(1, Math.ceil(history.length / pageSize));
+  const currentPage = Math.min(page, pageCount);
+  const visibleHistory = history.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const resetFilters = () => { setQuery(''); setSeverity('all'); setStatus('all'); setOrder('newest'); setPage(1); };
 
   const generateReport = () => {
     const report = history
@@ -77,21 +82,21 @@ export function IncidentHistoryPanel({ onOpenIncident }: { onOpenIncident?: (id:
 
       <div className="flex flex-wrap items-end gap-3 border-b border-border p-4 text-xs text-muted-foreground">
         <label className="flex min-w-40 flex-1 flex-col gap-1">Search history
-          <input value={query} onChange={event => setQuery(event.target.value)} placeholder="ID or location"
+          <input value={query} onChange={event => { setQuery(event.target.value); setPage(1); }} placeholder="ID or location"
             className="rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground" />
         </label>
         <label className="flex flex-col gap-1">Severity
-          <select value={severity} onChange={event => setSeverity(event.target.value)} className="rounded-md border border-border bg-background px-2 py-2 text-foreground">
+          <select value={severity} onChange={event => { setSeverity(event.target.value); setPage(1); }} className="rounded-md border border-border bg-background px-2 py-2 text-foreground">
             <option value="all">All severities</option>{['critical', 'high', 'medium', 'low'].map(value => <option key={value} value={value}>{value}</option>)}
           </select>
         </label>
         <label className="flex flex-col gap-1">Status
-          <select value={status} onChange={event => setStatus(event.target.value)} className="rounded-md border border-border bg-background px-2 py-2 text-foreground">
+          <select value={status} onChange={event => { setStatus(event.target.value); setPage(1); }} className="rounded-md border border-border bg-background px-2 py-2 text-foreground">
             <option value="all">All statuses</option>{statuses.map(value => <option key={value} value={value}>{value.replace(/_/g, ' ')}</option>)}
           </select>
         </label>
         <label className="flex flex-col gap-1">Sort
-          <select value={order} onChange={event => setOrder(event.target.value as 'newest' | 'oldest')} className="rounded-md border border-border bg-background px-2 py-2 text-foreground">
+          <select value={order} onChange={event => { setOrder(event.target.value as 'newest' | 'oldest'); setPage(1); }} className="rounded-md border border-border bg-background px-2 py-2 text-foreground">
             <option value="newest">Newest first</option><option value="oldest">Oldest first</option>
           </select>
         </label>
@@ -103,7 +108,7 @@ export function IncidentHistoryPanel({ onOpenIncident }: { onOpenIncident?: (id:
         <div className="relative pl-8 pr-4 py-4">
           <div className="absolute left-6 top-0 bottom-0 w-px bg-border" />
 
-          {history.map((inc, i) => (
+          {visibleHistory.map((inc, i) => (
             <motion.div
               key={inc.id}
               initial={{ opacity: 0, x: -10 }}
@@ -153,9 +158,15 @@ export function IncidentHistoryPanel({ onOpenIncident }: { onOpenIncident?: (id:
           ))}
         </div>
       </div>
+      {pageCount > 1 && <nav aria-label="Incident history pages" className="flex items-center justify-between gap-2 border-t border-border p-3 text-xs">
+        <button disabled={currentPage === 1} onClick={() => setPage(currentPage - 1)}
+          className="rounded-md border border-border px-3 py-2 disabled:opacity-40">Previous</button>
+        <span aria-live="polite">Page {currentPage} of {pageCount}</span>
+        <button disabled={currentPage === pageCount} onClick={() => setPage(currentPage + 1)}
+          className="rounded-md border border-border px-3 py-2 disabled:opacity-40">Next</button>
+      </nav>}
     </div>
   );
 }
-
 
 
